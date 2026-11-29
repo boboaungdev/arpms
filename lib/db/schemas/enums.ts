@@ -2,6 +2,8 @@ import { pgEnum } from "drizzle-orm/pg-core"
 
 export const unitTypeEnum = pgEnum("unit_type", ["flat", "shop"])
 
+export const userRoleEnum = pgEnum("user_role", ["admin", "manager", "viewer"])
+
 export const billingCadenceEnum = pgEnum("billing_cadence", [
   "weekly",
   "four_weekly",

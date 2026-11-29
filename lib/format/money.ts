@@ -1,63 +1,16 @@
-import type { CurrencyCode, FxRates } from "@/lib/mock-db/types"
-
-export const DEFAULT_CURRENCY: CurrencyCode = "GBP"
-
-export const CURRENCY_META: Record<
-  CurrencyCode,
-  {
-    code: CurrencyCode
-    symbol: string
-    label: string
-    locale: string
-  }
-> = {
-  GBP: { code: "GBP", symbol: "£", label: "British Pound", locale: "en-GB" },
-  USD: { code: "USD", symbol: "$", label: "US Dollar", locale: "en-US" },
-  THB: { code: "THB", symbol: "฿", label: "Thai Baht", locale: "th-TH" },
-  EUR: { code: "EUR", symbol: "€", label: "Euro", locale: "en-IE" },
-}
-
-export const SUPPORTED_CURRENCIES: CurrencyCode[] = ["GBP", "USD", "THB", "EUR"]
-
-export function isSupportedCurrency(value?: string | null): value is CurrencyCode {
-  return (
-    value === "GBP" || value === "USD" || value === "THB" || value === "EUR"
-  )
-}
-
-export function convertMinorFromGbp(
-  amountMinorGbp: number,
-  targetCurrency: CurrencyCode,
-  fxRates: FxRates
-): number {
-  const rate = fxRates[targetCurrency] ?? 1
-  return Math.round(amountMinorGbp * rate)
-}
-
-export function convertMinorToGbp(
-  amountMinorInCurrency: number,
-  sourceCurrency: CurrencyCode,
-  fxRates: FxRates
-): number {
-  const rate = fxRates[sourceCurrency] ?? 1
-  if (rate <= 0) return amountMinorInCurrency
-  return Math.round(amountMinorInCurrency / rate)
-}
+export const GBP_CURRENCY_CODE = "GBP" as const
+export const GBP_SYMBOL = "£" as const
 
 export function formatMoneyFromGbp(
   amountMinorGbp: number,
-  currency: CurrencyCode,
-  fxRates: FxRates,
   options?: { compact?: boolean; signed?: boolean }
 ): string {
-  const convertedMinor = convertMinorFromGbp(amountMinorGbp, currency, fxRates)
-  const majorValue = convertedMinor / 100
-  const meta = CURRENCY_META[currency]
+  const majorValue = amountMinorGbp / 100
 
   if (options?.compact && Math.abs(majorValue) >= 1000) {
-    const formattedCompact = new Intl.NumberFormat(meta.locale, {
+    const formattedCompact = new Intl.NumberFormat("en-GB", {
       style: "currency",
-      currency,
+      currency: "GBP",
       notation: "compact",
       maximumFractionDigits: 1,
     }).format(majorValue)
@@ -66,9 +19,9 @@ export function formatMoneyFromGbp(
       : formattedCompact
   }
 
-  const formatted = new Intl.NumberFormat(meta.locale, {
+  const formatted = new Intl.NumberFormat("en-GB", {
     style: "currency",
-    currency,
+    currency: "GBP",
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(majorValue)
@@ -85,11 +38,6 @@ export function parseMajorToMinor(input: string | number): number {
   return Math.round(numeric * 100)
 }
 
-export function formatMajorInput(
-  amountMinorGbp: number,
-  currency: CurrencyCode,
-  fxRates: FxRates
-): string {
-  const convertedMinor = convertMinorFromGbp(amountMinorGbp, currency, fxRates)
-  return (convertedMinor / 100).toFixed(2)
+export function formatMajorInput(amountMinorGbp: number): string {
+  return (amountMinorGbp / 100).toFixed(2)
 }

@@ -24,14 +24,14 @@ import {
   ComplianceRowActions,
   DeleteOperationalButton,
 } from "@/features/arpms/components/compliance-and-notes-panels"
+import { getPortfolioDataset } from "@/features/arpms/repositories"
 import {
+  listComplianceViews,
+  listOperationalEntryViews,
   pickParam,
   resolveArpmsContext,
   type ArpmsSearchParams,
-  listComplianceViews,
-  listOperationalEntryViews,
 } from "@/features/arpms/services"
-import { getPortfolioDataset } from "@/features/arpms/repositories"
 import { formatDisplayDate } from "@/lib/format/date"
 import { formatMoneyFromGbp } from "@/lib/format/money"
 import { buildConsoleHref } from "@/lib/format/url"
@@ -87,17 +87,14 @@ export default async function CompliancePage({
           <AddOperationalEntryDialog
             properties={dataset.properties}
             units={dataset.units}
-            activeCurrency={ctx.currency}
           />
           <AddComplianceDialog
             properties={dataset.properties}
             units={dataset.units}
-            activeCurrency={ctx.currency}
           />
         </div>
       </div>
 
-      {/* Compliance Certificates Table */}
       <Card>
         <CardHeader className="border-b">
           <CardTitle className="flex items-center gap-2 text-sm">
@@ -170,11 +167,7 @@ export default async function CompliancePage({
                   </TableCell>
                   <TableCell className="text-right font-mono text-xs tabular-nums">
                     {c.record.costMinorGbp > 0
-                      ? formatMoneyFromGbp(
-                          c.record.costMinorGbp,
-                          ctx.currency,
-                          ctx.fxRates
-                        )
+                      ? formatMoneyFromGbp(c.record.costMinorGbp)
                       : "—"}
                   </TableCell>
                   <TableCell className="text-right">
@@ -190,7 +183,6 @@ export default async function CompliancePage({
         </CardContent>
       </Card>
 
-      {/* Maintenance, Claims & Handover Notes */}
       <Card>
         <CardHeader className="border-b">
           <CardTitle className="flex items-center gap-2 text-sm">
@@ -221,7 +213,7 @@ export default async function CompliancePage({
                   <TableCell className="font-mono text-xs text-muted-foreground">
                     {formatDisplayDate(item.entry.entryDate)}
                   </TableCell>
-                  <TableCell className="font-medium text-xs">
+                  <TableCell className="text-xs font-medium">
                     {item.unit ? (
                       <Link
                         href={buildConsoleHref(
@@ -251,7 +243,7 @@ export default async function CompliancePage({
                     </Badge>
                   </TableCell>
                   <TableCell>
-                    <div className="font-medium text-xs">{item.entry.title}</div>
+                    <div className="text-xs font-medium">{item.entry.title}</div>
                     <div className="text-[11px] text-muted-foreground">
                       {item.entry.notes}
                     </div>
@@ -266,11 +258,7 @@ export default async function CompliancePage({
                   </TableCell>
                   <TableCell className="text-right font-mono text-xs tabular-nums">
                     {item.entry.amountMinorGbp > 0
-                      ? formatMoneyFromGbp(
-                          item.entry.amountMinorGbp,
-                          ctx.currency,
-                          ctx.fxRates
-                        )
+                      ? formatMoneyFromGbp(item.entry.amountMinorGbp)
                       : "—"}
                   </TableCell>
                   <TableCell className="text-right">

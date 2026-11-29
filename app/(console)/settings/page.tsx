@@ -9,7 +9,8 @@ import {
   resolveArpmsContext,
   type ArpmsSearchParams,
 } from "@/features/arpms/services"
-import { FxSettingsForm } from "@/features/currency/components/fx-settings-form"
+import { ChangePasswordCard } from "@/features/auth/components/change-password-card"
+import { requireSession } from "@/features/auth/services"
 
 export default async function SettingsPage({
   searchParams,
@@ -17,61 +18,46 @@ export default async function SettingsPage({
   searchParams: Promise<ArpmsSearchParams>
 }) {
   const sp = await searchParams
-  const ctx = await resolveArpmsContext(sp)
+  const [session, ctx] = await Promise.all([
+    requireSession(),
+    resolveArpmsContext(sp),
+  ])
   const overview = await buildPortfolioOverview({
     taxYear: ctx.taxYear,
     scope: ctx.scope,
-    currency: ctx.currency,
-    fxRates: ctx.fxRates,
   })
-
-  const isPgLive = overview.storageMode === "supabase_postgres"
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-lg font-semibold tracking-tight">
-          Database, Automation, CSV Import &amp; Settings
+          Account, Database, Automation &amp; CSV Import
         </h1>
         <p className="text-xs text-muted-foreground">
-          Supabase PostgreSQL + Drizzle ORM connection, Thursday W.COMM schedule
-          automation, legacy CSV import, FX rates, and seed reset.
+          Manage your password, Supabase PostgreSQL connection, Thursday W.COMM
+          schedule automation, and CSV property imports. Base accounting
+          currency is locked to British Pound (GBP £).
         </p>
       </div>
 
-      {/* Supabase + Drizzle Connection Status */}
+      <ChangePasswordCard user={session.user} />
+
       <Card>
         <CardHeader className="flex flex-row items-center justify-between border-b">
           <CardTitle className="flex items-center gap-2 text-sm">
             <Database className="size-4" />
             Database Layer Status (Supabase PostgreSQL + Drizzle ORM)
           </CardTitle>
-          <Badge variant={isPgLive ? "outline" : "secondary"} className="font-mono text-[11px]">
-            {isPgLive
-              ? "Connected: Supabase PostgreSQL"
-              : "Fallback: In-Memory Store"}
+          <Badge variant="outline" className="font-mono text-[11px]">
+            Connected: Supabase PostgreSQL
           </Badge>
         </CardHeader>
-        <CardContent className="space-y-2 pt-3 text-xs text-muted-foreground">
-          {isPgLive ? (
-            <p className="text-emerald-600 dark:text-emerald-400">
-              All repositories in <code>features/arpms/repositories/</code> are reading
-              and writing directly to your Supabase PostgreSQL pooler via Drizzle ORM.
-            </p>
-          ) : (
-            <div className="space-y-1.5">
-              <p>
-                <code>.env.local</code> still contains the{" "}
-                <code>[YOUR-PASSWORD]</code> placeholder, so repositories gracefully
-                use the in-memory store until your database password is set.
-              </p>
-              <p className="font-mono text-[11px] text-foreground">
-                1. Update DATABASE_URL in .env.local &nbsp;→&nbsp; 2. Run{" "}
-                <code>npm run db:push</code> &nbsp;→&nbsp; 3. Run{" "}
-                <code>npm run db:seed</code>
-              </p>
-            </div>
-          )}
+        <CardContent className="pt-3 text-xs text-muted-foreground">
+          <p className="text-emerald-600 dark:text-emerald-400">
+            All repositories in <code>features/arpms/repositories/</code> and{" "}
+            <code>features/auth/repositories/</code> read and write directly to
+            your Supabase PostgreSQL database via Drizzle ORM.
+          </p>
         </CardContent>
       </Card>
 
@@ -84,8 +70,6 @@ export default async function SettingsPage({
       />
 
       <CsvImporterPanel taxYearId={ctx.taxYear.id} />
-
-      <FxSettingsForm fxRates={ctx.fxRates} />
     </div>
   )
 }

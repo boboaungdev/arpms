@@ -1,7 +1,5 @@
 import { getPortfolioDataset } from "@/features/arpms/repositories"
 import type {
-  CurrencyCode,
-  FxRates,
   PortfolioOverviewModel,
   PropertyRollupView,
   PropertyTreeNode,
@@ -50,8 +48,6 @@ export async function getPropertyTree(
 export async function buildPortfolioOverview(params: {
   taxYear: TaxYear
   scope: ResolvedScopeContext
-  currency: CurrencyCode
-  fxRates: FxRates
 }): Promise<PortfolioOverviewModel> {
   const dataset = await getPortfolioDataset(params.taxYear.id)
   const propMap = new Map(dataset.properties.map((p) => [p.id, p]))
@@ -191,10 +187,7 @@ export async function buildPortfolioOverview(params: {
     taxYear: params.taxYear,
     taxYears: dataset.taxYears,
     scope: params.scope,
-    currency: params.currency,
-    fxRates: params.fxRates,
     automationRule: dataset.automationRule,
-    storageMode: dataset.storageMode,
     propertyRollups,
     unitSnapshots,
     totals: {

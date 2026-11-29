@@ -11,8 +11,9 @@ import {
   rolloverNewTaxYearAction,
   runNextWeekAutomationAction,
 } from "@/features/arpms/actions/automation.actions"
+import type { AutomationRule, TaxYear } from "@/features/arpms/types"
+import { getCurrentUkTaxYearStartYear } from "@/lib/format/date"
 import { buildConsoleHref } from "@/lib/format/url"
-import type { AutomationRule, TaxYear } from "@/lib/mock-db/types"
 
 export function AutomationPanel({
   taxYear,
@@ -34,9 +35,10 @@ export function AutomationPanel({
     message: string
   } | null>(null)
 
+  const fallbackYear = getCurrentUkTaxYearStartYear()
   const latestStartYear = Math.max(
-    2020,
-    ...taxYears.map((y) => Number(y.startDate.slice(0, 4)) || 2020)
+    fallbackYear,
+    ...taxYears.map((y) => Number(y.startDate.slice(0, 4)) || fallbackYear)
   )
   const nextTaxStartYear = latestStartYear + 1
 

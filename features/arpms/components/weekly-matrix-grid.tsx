@@ -5,22 +5,17 @@ import Link from "next/link"
 import { cn } from "cn"
 
 import { Badge } from "@/components/ui/badge"
-import type { UnitSnapshotView } from "@/features/arpms/types"
+import type { TaxYear, UnitSnapshotView } from "@/features/arpms/types"
 import { generateWeeklyThursdays } from "@/lib/format/date"
 import { formatMoneyFromGbp } from "@/lib/format/money"
 import { buildConsoleHref } from "@/lib/format/url"
-import type { CurrencyCode, FxRates, TaxYear } from "@/lib/mock-db/types"
 
 export function WeeklyMatrixGrid({
   taxYear,
   snapshots,
-  currency,
-  fxRates,
 }: {
   taxYear: TaxYear
   snapshots: UnitSnapshotView[]
-  currency: CurrencyCode
-  fxRates: FxRates
 }) {
   const [filterText, setFilterText] = React.useState("")
   const [quarter, setQuarter] = React.useState<"all" | "q1" | "q2" | "q3" | "q4">(
@@ -43,10 +38,7 @@ export function WeeklyMatrixGrid({
             : quarter === "q4"
               ? 39
               : 0
-    const endIdx =
-      quarter === "all"
-        ? 52
-        : startIdx + 13
+    const endIdx = quarter === "all" ? 52 : startIdx + 13
     return thursdays
       .map((date, idx) => ({ weekNumber: idx + 1, date }))
       .slice(startIdx, endIdx)
@@ -164,7 +156,7 @@ export function WeeklyMatrixGrid({
                       {snap.unit.displayName}
                     </Link>
                     <div className="flex items-center justify-between gap-1 text-[10px] text-muted-foreground">
-                      <span className="truncate max-w-[130px]">
+                      <span className="max-w-[130px] truncate">
                         {snap.currentTenantDisplay}
                       </span>
                       <Badge
@@ -187,12 +179,10 @@ export function WeeklyMatrixGrid({
                     )}
                   >
                     {snap.activeTenancy
-                      ? formatMoneyFromGbp(
-                          snap.activeBalanceMinorGbp,
-                          currency,
-                          fxRates,
-                          { compact: true, signed: true }
-                        )
+                      ? formatMoneyFromGbp(snap.activeBalanceMinorGbp, {
+                          compact: true,
+                          signed: true,
+                        })
                       : "Void"}
                   </td>
 
@@ -228,16 +218,10 @@ export function WeeklyMatrixGrid({
                           key={wk.weekNumber}
                           className="border-r border-border/40 bg-emerald-500/20 px-1 py-1 text-center font-mono text-[10px] font-semibold text-emerald-700 tabular-nums dark:text-emerald-300"
                           title={`${cell.tenantDisplay} — Paid ${formatMoneyFromGbp(
-                            cell.rentPaidMinorGbp,
-                            currency,
-                            fxRates
+                            cell.rentPaidMinorGbp
                           )} on ${cell.weekCommencing}`}
                         >
-                          {formatMoneyFromGbp(
-                            cell.rentPaidMinorGbp,
-                            currency,
-                            fxRates
-                          )}
+                          {formatMoneyFromGbp(cell.rentPaidMinorGbp)}
                         </td>
                       )
                     }

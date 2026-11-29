@@ -1,7 +1,5 @@
 import type {
   AutomationRule,
-  CurrencyCode,
-  FxRates,
   Property,
   RentalUnit,
   RentPayment,
@@ -76,10 +74,7 @@ export interface PortfolioOverviewModel {
   taxYear: TaxYear
   taxYears: TaxYear[]
   scope: ResolvedScopeContext
-  currency: CurrencyCode
-  fxRates: FxRates
   automationRule: AutomationRule
-  storageMode: "supabase_postgres" | "in_memory_fallback"
   propertyRollups: PropertyRollupView[]
   unitSnapshots: UnitSnapshotView[]
   totals: {

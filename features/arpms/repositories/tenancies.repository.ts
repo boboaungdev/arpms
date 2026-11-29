@@ -1,9 +1,8 @@
-import { and, eq, ne } from "drizzle-orm"
+import { and, asc, eq, ne } from "drizzle-orm"
 
+import type { Tenancy } from "@/features/arpms/types"
 import { getDb } from "@/lib/db"
 import { tenancies } from "@/lib/db/schemas"
-import { getMockDb, mutateMockDb } from "@/lib/mock-db/store"
-import type { Tenancy } from "@/features/arpms/types"
 
 function mapDbTenancy(row: typeof tenancies.$inferSelect): Tenancy {
   return {
@@ -28,14 +27,15 @@ function mapDbTenancy(row: typeof tenancies.$inferSelect): Tenancy {
 
 export async function findAllTenancies(): Promise<Tenancy[]> {
   const db = getDb()
-  if (!db) return [...getMockDb().tenancies]
-  const rows = await db.select().from(tenancies)
+  const rows = await db
+    .select()
+    .from(tenancies)
+    .orderBy(asc(tenancies.startDate))
   return rows.map(mapDbTenancy)
 }
 
 export async function findTenancyById(id: string): Promise<Tenancy | null> {
   const db = getDb()
-  if (!db) return getMockDb().tenancies.find((t) => t.id === id) ?? null
   const [row] = await db.select().from(tenancies).where(eq(tenancies.id, id))
   return row ? mapDbTenancy(row) : null
 }
@@ -45,18 +45,6 @@ export async function closeActiveTenanciesForUnit(
   endDate: string
 ): Promise<void> {
   const db = getDb()
-  if (!db) {
-    mutateMockDb((mock) => {
-      for (const t of mock.tenancies) {
-        if (t.unitId === unitId && t.status !== "ended") {
-          t.status = "ended"
-          t.endDate = endDate
-        }
-      }
-    })
-    return
-  }
-
   await db
     .update(tenancies)
     .set({ status: "ended", endDate })
@@ -65,13 +53,6 @@ export async function closeActiveTenanciesForUnit(
 
 export async function insertTenancy(tenancy: Tenancy): Promise<Tenancy> {
   const db = getDb()
-  if (!db) {
-    mutateMockDb((mock) => {
-      mock.tenancies.push(tenancy)
-    })
-    return tenancy
-  }
-
   const [inserted] = await db
     .insert(tenancies)
     .values({
@@ -101,15 +82,6 @@ export async function updateTenancyFields(
   patch: Partial<Tenancy>
 ): Promise<Tenancy | null> {
   const db = getDb()
-  if (!db) {
-    return mutateMockDb((mock) => {
-      const existing = mock.tenancies.find((t) => t.id === tenancyId)
-      if (!existing) return null
-      Object.assign(existing, patch)
-      return { ...existing }
-    })
-  }
-
   const updateData: Partial<typeof tenancies.$inferInsert> = {}
   if (patch.tenantNames !== undefined) updateData.tenantNames = patch.tenantNames
   if (patch.displayName !== undefined) updateData.displayName = patch.displayName
@@ -145,17 +117,8 @@ export async function updateTenancyFields(
 export async function bulkUpdateOpeningBalances(
   updates: Array<{ tenancyId: string; openingBalanceMinorGbp: number }>
 ): Promise<void> {
+  if (updates.length === 0) return
   const db = getDb()
-  if (!db) {
-    mutateMockDb((mock) => {
-      for (const u of updates) {
-        const t = mock.tenancies.find((x) => x.id === u.tenancyId)
-        if (t) t.openingBalanceMinorGbp = u.openingBalanceMinorGbp
-      }
-    })
-    return
-  }
-
   await db.transaction(async (tx) => {
     for (const u of updates) {
       await tx

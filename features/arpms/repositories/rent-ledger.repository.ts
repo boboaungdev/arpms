@@ -1,13 +1,16 @@
-import { and, eq, gte } from "drizzle-orm"
+import { and, asc, desc, eq, gte } from "drizzle-orm"
 
-import { getDb } from "@/lib/db"
-import { rentPayments, taxYears, weeklyRentCharges } from "@/lib/db/schemas"
-import { getMockDb, mutateMockDb } from "@/lib/mock-db/store"
 import type {
   RentPayment,
   TaxYear,
   WeeklyRentCharge,
 } from "@/features/arpms/types"
+import { getDb } from "@/lib/db"
+import { rentPayments, taxYears, weeklyRentCharges } from "@/lib/db/schemas"
+import {
+  buildUkTaxYearRecord,
+  getCurrentUkTaxYearStartYear,
+} from "@/lib/format/date"
 
 function mapDbCharge(
   row: typeof weeklyRentCharges.$inferSelect
@@ -44,18 +47,25 @@ function mapDbPayment(row: typeof rentPayments.$inferSelect): RentPayment {
 
 export async function findAllTaxYears(): Promise<TaxYear[]> {
   const db = getDb()
-  if (!db) return [...getMockDb().taxYears]
-  return db.select().from(taxYears)
+  const rows = await db
+    .select()
+    .from(taxYears)
+    .orderBy(desc(taxYears.startDate))
+
+  if (rows.length > 0) return rows
+
+  // Ensure an active UK financial year always exists on a fresh database.
+  const fallback = buildUkTaxYearRecord(getCurrentUkTaxYearStartYear())
+  await db
+    .insert(taxYears)
+    .values(fallback)
+    .onConflictDoNothing({ target: taxYears.id })
+
+  return db.select().from(taxYears).orderBy(desc(taxYears.startDate))
 }
 
 export async function insertTaxYear(ty: TaxYear): Promise<TaxYear> {
   const db = getDb()
-  if (!db) {
-    mutateMockDb((mock) => {
-      mock.taxYears.push(ty)
-    })
-    return ty
-  }
   const [inserted] = await db.insert(taxYears).values(ty).returning()
   return inserted
 }
@@ -65,13 +75,6 @@ export async function updateTaxYearEndDate(
   endDate: string
 ): Promise<void> {
   const db = getDb()
-  if (!db) {
-    mutateMockDb((mock) => {
-      const ty = mock.taxYears.find((y) => y.id === taxYearId)
-      if (ty) ty.endDate = endDate
-    })
-    return
-  }
   await db.update(taxYears).set({ endDate }).where(eq(taxYears.id, taxYearId))
 }
 
@@ -79,13 +82,11 @@ export async function findWeeklyChargesByTaxYear(
   taxYearId: string
 ): Promise<WeeklyRentCharge[]> {
   const db = getDb()
-  if (!db) {
-    return getMockDb().weeklyCharges.filter((c) => c.taxYearId === taxYearId)
-  }
   const rows = await db
     .select()
     .from(weeklyRentCharges)
     .where(eq(weeklyRentCharges.taxYearId, taxYearId))
+    .orderBy(asc(weeklyRentCharges.weekNumber))
   return rows.map(mapDbCharge)
 }
 
@@ -94,12 +95,6 @@ export async function insertWeeklyCharges(
 ): Promise<void> {
   if (charges.length === 0) return
   const db = getDb()
-  if (!db) {
-    mutateMockDb((mock) => {
-      mock.weeklyCharges.push(...charges)
-    })
-    return
-  }
 
   await db.transaction(async (tx) => {
     for (let i = 0; i < charges.length; i += 250) {
@@ -131,23 +126,6 @@ export async function convertFutureVoidChargesToTenancy(
   weeklyRentMinorGbp: number
 ): Promise<void> {
   const db = getDb()
-  if (!db) {
-    mutateMockDb((mock) => {
-      for (const chg of mock.weeklyCharges) {
-        if (
-          chg.unitId === unitId &&
-          chg.isVoid &&
-          chg.weekCommencing >= fromDateInclusive
-        ) {
-          chg.isVoid = false
-          chg.tenancyId = tenancyId
-          chg.expectedRentMinorGbp = weeklyRentMinorGbp
-        }
-      }
-    })
-    return
-  }
-
   await db
     .update(weeklyRentCharges)
     .set({
@@ -169,21 +147,6 @@ export async function markFutureChargesVoidForTenancy(
   fromDateInclusive: string
 ): Promise<void> {
   const db = getDb()
-  if (!db) {
-    mutateMockDb((mock) => {
-      for (const chg of mock.weeklyCharges) {
-        if (
-          chg.tenancyId === tenancyId &&
-          chg.weekCommencing >= fromDateInclusive
-        ) {
-          chg.tenancyId = null
-          chg.isVoid = true
-        }
-      }
-    })
-    return
-  }
-
   await db
     .update(weeklyRentCharges)
     .set({ tenancyId: null, isVoid: true })
@@ -199,13 +162,11 @@ export async function findRentPaymentsByTaxYear(
   taxYearId: string
 ): Promise<RentPayment[]> {
   const db = getDb()
-  if (!db) {
-    return getMockDb().rentPayments.filter((p) => p.taxYearId === taxYearId)
-  }
   const rows = await db
     .select()
     .from(rentPayments)
     .where(eq(rentPayments.taxYearId, taxYearId))
+    .orderBy(desc(rentPayments.paymentDate))
   return rows.map(mapDbPayment)
 }
 
@@ -213,13 +174,6 @@ export async function insertRentPayment(
   payment: RentPayment
 ): Promise<RentPayment> {
   const db = getDb()
-  if (!db) {
-    mutateMockDb((mock) => {
-      mock.rentPayments.push(payment)
-    })
-    return payment
-  }
-
   const [inserted] = await db
     .insert(rentPayments)
     .values({
@@ -242,14 +196,6 @@ export async function insertRentPayment(
 
 export async function deleteRentPaymentById(paymentId: string): Promise<boolean> {
   const db = getDb()
-  if (!db) {
-    return mutateMockDb((mock) => {
-      const idx = mock.rentPayments.findIndex((p) => p.id === paymentId)
-      if (idx === -1) return false
-      mock.rentPayments.splice(idx, 1)
-      return true
-    })
-  }
   const deleted = await db
     .delete(rentPayments)
     .where(eq(rentPayments.id, paymentId))

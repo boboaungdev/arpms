@@ -1,27 +1,27 @@
 import { Suspense } from "react"
 
 import { ArpmsReportToolbar } from "@/features/arpms/components/a4-reports"
-import {
-  ARPMS_REPORT_TEMPLATES,
-  isArpmsReportTemplateId,
-} from "@/features/arpms/types"
 import { MonthlyReportView } from "@/features/arpms/components/monthly-report-view"
 import { PortfolioCharts } from "@/features/arpms/components/portfolio-charts"
 import { YearEndSummaryView } from "@/features/arpms/components/year-end-summary-view"
+import { getPortfolioDataset } from "@/features/arpms/repositories"
 import {
-  pickParam,
-  resolveArpmsContext,
-  type ArpmsSearchParams,
   buildMonthlyReport,
   buildPortfolioOverview,
   buildYearEndSummary,
   getUnitSnapshotById,
   listComplianceViews,
   listOperationalEntryViews,
+  pickParam,
+  resolveArpmsContext,
+  type ArpmsSearchParams,
 } from "@/features/arpms/services"
-import { getPortfolioDataset } from "@/features/arpms/repositories"
+import {
+  ARPMS_REPORT_TEMPLATES,
+  isArpmsReportTemplateId,
+} from "@/features/arpms/types"
 import { formatDisplayDate } from "@/lib/format/date"
-import { CURRENCY_META, formatMoneyFromGbp } from "@/lib/format/money"
+import { formatMoneyFromGbp } from "@/lib/format/money"
 
 export default async function ReportsPage({
   searchParams,
@@ -49,31 +49,28 @@ export default async function ReportsPage({
     (ctx.scope.unitIds.length === 1
       ? dataset.units.find((u) => u.id === ctx.scope.unitIds[0])
       : undefined) ??
-    dataset.units.find((u) => u.id === "unit-173-1") ??
     dataset.units[0]
 
   const [
     overview,
     monthlyReport,
     yearEndSummary,
-    unitSnapRaw,
+    unitSnap,
     compliance,
     opEntries,
   ] = await Promise.all([
     buildPortfolioOverview({
       taxYear: ctx.taxYear,
       scope: ctx.scope,
-      currency: ctx.currency,
-      fxRates: ctx.fxRates,
     }),
     buildMonthlyReport(ctx.taxYear, ctx.month, ctx.scope.unitIds),
     buildYearEndSummary(ctx.taxYear, ctx.scope.unitIds),
-    getUnitSnapshotById(selectedUnit.id, ctx.taxYear.id),
+    selectedUnit
+      ? getUnitSnapshotById(selectedUnit.id, ctx.taxYear.id)
+      : Promise.resolve(null),
     listComplianceViews(ctx.taxYear, ctx.scope.unitIds),
     listOperationalEntryViews(ctx.scope.unitIds),
   ])
-
-  const unitSnap = unitSnapRaw!
 
   const currentQuery: Record<string, string | undefined> = {
     fy: ctx.taxYear.id,
@@ -83,20 +80,17 @@ export default async function ReportsPage({
     approvedBy: pickParam(sp.approvedBy),
   }
 
-  const currencyMeta = CURRENCY_META[ctx.currency]
-
   return (
     <Suspense fallback={<div className="p-4 text-xs">Loading Report Studio...</div>}>
       <ArpmsReportToolbar
         activeTemplate={template}
         units={dataset.units}
-        selectedUnitId={selectedUnit.id}
+        selectedUnitId={selectedUnit?.id ?? ""}
         preparedBy={preparedBy}
         approvedBy={approvedBy}
       >
         <article className="a4-sheet flex flex-col justify-between text-[11px] leading-snug text-neutral-900">
           <div>
-            {/* Formal ARPMS Letterhead */}
             <header className="border-b-2 border-neutral-900 pb-3">
               <div className="flex items-start justify-between gap-4">
                 <div>
@@ -106,7 +100,7 @@ export default async function ReportsPage({
                   <h2 className="mt-0.5 text-lg font-bold tracking-tight text-neutral-950">
                     {template === "monthly"
                       ? `${templateMeta.title} — ${monthlyReport.monthLabel}`
-                      : template === "unit_statement"
+                      : template === "unit_statement" && unitSnap
                         ? `${templateMeta.title} — ${unitSnap.unit.displayName}`
                         : templateMeta.title}
                   </h2>
@@ -119,9 +113,7 @@ export default async function ReportsPage({
                   <div className="font-bold text-neutral-900">
                     ARPMS-{ctx.taxYear.shortCode}-{template.toUpperCase()}
                   </div>
-                  <div className="text-neutral-600">
-                    Currency: {ctx.currency} ({currencyMeta.symbol})
-                  </div>
+                  <div className="text-neutral-600">Currency: GBP (£)</div>
                   <div className="text-neutral-600">
                     Units: {ctx.scope.unitIds.length}
                   </div>
@@ -148,12 +140,10 @@ export default async function ReportsPage({
                 </div>
                 <div className="text-right">
                   <span className="font-semibold uppercase text-neutral-500">
-                    FX Reference:
+                    Accounting Base:
                   </span>{" "}
                   <span className="font-mono text-neutral-900">
-                    {ctx.currency === "GBP"
-                      ? "Base GBP (1.0000)"
-                      : `1 GBP = ${ctx.fxRates[ctx.currency]} ${ctx.currency}`}
+                    British Pound (GBP £)
                   </span>
                 </div>
               </div>
@@ -163,137 +153,111 @@ export default async function ReportsPage({
               {template === "monthly" ? (
                 <MonthlyReportView
                   report={monthlyReport}
-                  currency={ctx.currency}
-                  fxRates={ctx.fxRates}
                   currentQuery={currentQuery}
                 />
               ) : null}
 
               {template === "year_end" ? (
-                <YearEndSummaryView
-                  summary={yearEndSummary}
-                  currency={ctx.currency}
-                  fxRates={ctx.fxRates}
-                />
+                <YearEndSummaryView summary={yearEndSummary} />
               ) : null}
 
               {template === "unit_statement" ? (
-                <div className="space-y-3">
-                  <div className="grid grid-cols-4 gap-2 border border-neutral-300 bg-neutral-50 p-2.5 text-[10px]">
-                    <div>
-                      <div className="text-neutral-500">Current Occupancy</div>
-                      <div className="font-semibold">
-                        {unitSnap.currentTenantDisplay}
+                unitSnap ? (
+                  <div className="space-y-3">
+                    <div className="grid grid-cols-4 gap-2 border border-neutral-300 bg-neutral-50 p-2.5 text-[10px]">
+                      <div>
+                        <div className="text-neutral-500">Current Occupancy</div>
+                        <div className="font-semibold">
+                          {unitSnap.currentTenantDisplay}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-neutral-500">Weekly Rent</div>
+                        <div className="font-mono font-semibold">
+                          {formatMoneyFromGbp(unitSnap.unit.weeklyRentMinorGbp)}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-neutral-500">Total Collected</div>
+                        <div className="font-mono font-semibold text-emerald-700">
+                          {formatMoneyFromGbp(unitSnap.collectedMinorGbp)}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-neutral-500">
+                          Tenancy Bal. / Void Loss
+                        </div>
+                        <div className="font-mono font-semibold">
+                          {unitSnap.activeTenancy
+                            ? formatMoneyFromGbp(unitSnap.activeBalanceMinorGbp, {
+                                signed: true,
+                              })
+                            : "Empty"}{" "}
+                          {unitSnap.voidLossMinorGbp > 0
+                            ? `(Void ${formatMoneyFromGbp(
+                                unitSnap.voidLossMinorGbp
+                              )})`
+                            : ""}
+                        </div>
                       </div>
                     </div>
-                    <div>
-                      <div className="text-neutral-500">Weekly Rent</div>
-                      <div className="font-mono font-semibold">
-                        {formatMoneyFromGbp(
-                          unitSnap.unit.weeklyRentMinorGbp,
-                          ctx.currency,
-                          ctx.fxRates
-                        )}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-neutral-500">Total Collected</div>
-                      <div className="font-mono font-semibold text-emerald-700">
-                        {formatMoneyFromGbp(
-                          unitSnap.collectedMinorGbp,
-                          ctx.currency,
-                          ctx.fxRates
-                        )}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-neutral-500">
-                        Tenancy Bal. / Void Loss
-                      </div>
-                      <div className="font-mono font-semibold">
-                        {unitSnap.activeTenancy
-                          ? formatMoneyFromGbp(
-                              unitSnap.activeBalanceMinorGbp,
-                              ctx.currency,
-                              ctx.fxRates,
-                              { signed: true }
-                            )
-                          : "Empty"}{" "}
-                        {unitSnap.voidLossMinorGbp > 0
-                          ? `(Void ${formatMoneyFromGbp(
-                              unitSnap.voidLossMinorGbp,
-                              ctx.currency,
-                              ctx.fxRates
-                            )})`
-                          : ""}
-                      </div>
-                    </div>
-                  </div>
 
-                  <table className="a4-table w-full border-collapse border border-neutral-300 text-[10px]">
-                    <thead>
-                      <tr className="border-b border-neutral-300 bg-neutral-100">
-                        <th className="px-2 py-1 text-left">Wk</th>
-                        <th className="px-2 py-1 text-left">W.COMM</th>
-                        <th className="px-2 py-1 text-left">Tenant / Status</th>
-                        <th className="px-2 py-1 text-right">Paid</th>
-                        <th className="px-2 py-1 text-right">Weekly</th>
-                        <th className="px-2 py-1 text-right">Diff</th>
-                        <th className="px-2 py-1 text-right">Cumm Bal.</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {unitSnap.weeklyRows.map((r) => (
-                        <tr
-                          key={r.chargeId}
-                          className="border-b border-neutral-200"
-                        >
-                          <td className="px-2 py-0.5 font-mono">{r.weekNumber}</td>
-                          <td className="px-2 py-0.5 font-mono">
-                            {r.weekCommencing}
-                          </td>
-                          <td className="px-2 py-0.5">{r.tenantDisplay}</td>
-                          <td className="px-2 py-0.5 text-right font-mono">
-                            {formatMoneyFromGbp(
-                              r.rentPaidMinorGbp,
-                              ctx.currency,
-                              ctx.fxRates
-                            )}
-                          </td>
-                          <td className="px-2 py-0.5 text-right font-mono">
-                            {formatMoneyFromGbp(
-                              r.expectedRentMinorGbp,
-                              ctx.currency,
-                              ctx.fxRates
-                            )}
-                          </td>
-                          <td className="px-2 py-0.5 text-right font-mono">
-                            {formatMoneyFromGbp(
-                              r.weeklyDiffMinorGbp,
-                              ctx.currency,
-                              ctx.fxRates,
-                              { signed: true }
-                            )}
-                          </td>
-                          <td className="px-2 py-0.5 text-right font-mono font-semibold">
-                            {r.tenancyBalanceMinorGbp !== null
-                              ? formatMoneyFromGbp(
-                                  r.tenancyBalanceMinorGbp,
-                                  ctx.currency,
-                                  ctx.fxRates,
-                                  { signed: true }
-                                )
-                              : `Void ${formatMoneyFromGbp(
-                                  r.voidRunningMinorGbp ?? 0,
-                                  ctx.currency,
-                                  ctx.fxRates
-                                )}`}
-                          </td>
+                    <table className="a4-table w-full border-collapse border border-neutral-300 text-[10px]">
+                      <thead>
+                        <tr className="border-b border-neutral-300 bg-neutral-100">
+                          <th className="px-2 py-1 text-left">Wk</th>
+                          <th className="px-2 py-1 text-left">W.COMM</th>
+                          <th className="px-2 py-1 text-left">Tenant / Status</th>
+                          <th className="px-2 py-1 text-right">Paid</th>
+                          <th className="px-2 py-1 text-right">Weekly</th>
+                          <th className="px-2 py-1 text-right">Diff</th>
+                          <th className="px-2 py-1 text-right">Cumm Bal.</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                      </thead>
+                      <tbody>
+                        {unitSnap.weeklyRows.map((r) => (
+                          <tr
+                            key={r.chargeId}
+                            className="border-b border-neutral-200"
+                          >
+                            <td className="px-2 py-0.5 font-mono">
+                              {r.weekNumber}
+                            </td>
+                            <td className="px-2 py-0.5 font-mono">
+                              {r.weekCommencing}
+                            </td>
+                            <td className="px-2 py-0.5">{r.tenantDisplay}</td>
+                            <td className="px-2 py-0.5 text-right font-mono">
+                              {formatMoneyFromGbp(r.rentPaidMinorGbp)}
+                            </td>
+                            <td className="px-2 py-0.5 text-right font-mono">
+                              {formatMoneyFromGbp(r.expectedRentMinorGbp)}
+                            </td>
+                            <td className="px-2 py-0.5 text-right font-mono">
+                              {formatMoneyFromGbp(r.weeklyDiffMinorGbp, {
+                                signed: true,
+                              })}
+                            </td>
+                            <td className="px-2 py-0.5 text-right font-mono font-semibold">
+                              {r.tenancyBalanceMinorGbp !== null
+                                ? formatMoneyFromGbp(r.tenancyBalanceMinorGbp, {
+                                    signed: true,
+                                  })
+                                : `Void ${formatMoneyFromGbp(
+                                    r.voidRunningMinorGbp ?? 0
+                                  )}`}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <div className="border border-neutral-300 bg-neutral-50 p-4 text-center text-xs text-neutral-600">
+                    No rental units recorded yet. Add a property and unit in
+                    Properties &amp; Units to generate a unit statement.
+                  </div>
+                )
               ) : null}
 
               {template === "arrears_void" ? (
@@ -328,28 +292,18 @@ export default async function ReportsPage({
                               {s.currentTenantDisplay}
                             </td>
                             <td className="px-2 py-1 text-right font-mono">
-                              {formatMoneyFromGbp(
-                                s.unit.weeklyRentMinorGbp,
-                                ctx.currency,
-                                ctx.fxRates
-                              )}
+                              {formatMoneyFromGbp(s.unit.weeklyRentMinorGbp)}
                             </td>
                             <td className="px-2 py-1 text-right font-mono text-rose-700">
                               {s.activeArrearsMinorGbp > 0
                                 ? `-${formatMoneyFromGbp(
-                                    s.activeArrearsMinorGbp,
-                                    ctx.currency,
-                                    ctx.fxRates
+                                    s.activeArrearsMinorGbp
                                   )}`
                                 : "—"}
                             </td>
                             <td className="px-2 py-1 text-right font-mono text-amber-700">
                               {s.voidLossMinorGbp > 0
-                                ? formatMoneyFromGbp(
-                                    s.voidLossMinorGbp,
-                                    ctx.currency,
-                                    ctx.fxRates
-                                  )
+                                ? formatMoneyFromGbp(s.voidLossMinorGbp)
                                 : "—"}
                             </td>
                           </tr>
@@ -421,11 +375,7 @@ export default async function ReportsPage({
                           <td className="px-2 py-1">{o.entry.notes}</td>
                           <td className="px-2 py-1 text-right font-mono">
                             {o.entry.amountMinorGbp > 0
-                              ? formatMoneyFromGbp(
-                                  o.entry.amountMinorGbp,
-                                  ctx.currency,
-                                  ctx.fxRates
-                                )
+                              ? formatMoneyFromGbp(o.entry.amountMinorGbp)
                               : "—"}
                           </td>
                         </tr>

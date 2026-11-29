@@ -10,31 +10,23 @@ import type { PortfolioOverviewModel } from "@/features/arpms/types"
 import { formatMoneyFromGbp } from "@/lib/format/money"
 
 export function KpiStrip({ model }: { model: PortfolioOverviewModel }) {
-  const { totals, currency, fxRates } = model
+  const { totals } = model
 
   const items = [
     {
       label: "Rent Collected",
-      value: formatMoneyFromGbp(totals.collectedMinorGbp, currency, fxRates),
+      value: formatMoneyFromGbp(totals.collectedMinorGbp),
       sub: `Scheduled total ${formatMoneyFromGbp(
-        totals.totalScheduledMinorGbp,
-        currency,
-        fxRates
+        totals.totalScheduledMinorGbp
       )} (${totals.collectionRatePct}%)`,
       icon: ArrowUpRight,
       tone: "text-emerald-600 dark:text-emerald-400",
     },
     {
       label: "Active Tenant Arrears",
-      value: formatMoneyFromGbp(
-        totals.activeArrearsMinorGbp,
-        currency,
-        fxRates
-      ),
+      value: formatMoneyFromGbp(totals.activeArrearsMinorGbp),
       sub: `${model.arrearsWatchlist.length} unit(s) owing · Credits ${formatMoneyFromGbp(
-        totals.activeCreditMinorGbp,
-        currency,
-        fxRates
+        totals.activeCreditMinorGbp
       )}`,
       icon: AlertTriangle,
       tone:
@@ -44,7 +36,7 @@ export function KpiStrip({ model }: { model: PortfolioOverviewModel }) {
     },
     {
       label: "Void Loss (Vacant)",
-      value: formatMoneyFromGbp(totals.voidLossMinorGbp, currency, fxRates),
+      value: formatMoneyFromGbp(totals.voidLossMinorGbp),
       sub: `Separated from tenant debt · ${totals.vacantUnitCount} currently empty`,
       icon: Wallet,
       tone: "text-amber-600 dark:text-amber-400",

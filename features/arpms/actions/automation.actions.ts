@@ -14,10 +14,13 @@ import {
   parseLegacyDirectoryCsv,
 } from "@/features/arpms/services"
 import type { ActionResult } from "@/features/arpms/types"
+import { requireActionSession } from "@/features/auth/services"
 
 export async function runNextWeekAutomationAction(
   taxYearId: string
 ): Promise<ActionResult> {
+  const auth = await requireActionSession()
+  if (!auth.ok) return { ok: false, message: auth.message }
   const res = await generateNextWeekCycle(taxYearId)
   revalidatePath("/", "layout")
   return {
@@ -32,6 +35,8 @@ export async function runNextWeekAutomationAction(
 export async function catchUpWeek52AutomationAction(
   taxYearId: string
 ): Promise<ActionResult> {
+  const auth = await requireActionSession()
+  if (!auth.ok) return { ok: false, message: auth.message }
   const res = await catchUpTaxYearWeeks(taxYearId, 52)
   revalidatePath("/", "layout")
   return {
@@ -47,6 +52,8 @@ export async function rolloverNewTaxYearAction(
   startYear: number,
   initialWeeks = 4
 ): Promise<ActionResult> {
+  const auth = await requireActionSession()
+  if (!auth.ok) return { ok: false, message: auth.message }
   const parsed = rolloverNewTaxYearSchema.safeParse({ startYear, initialWeeks })
   if (!parsed.success) {
     return {
@@ -72,6 +79,8 @@ export async function importCsvDirectoryAction(
   csvText: string,
   taxYearId: string
 ): Promise<ActionResult> {
+  const auth = await requireActionSession()
+  if (!auth.ok) return { ok: false, message: auth.message }
   const parsedInput = importCsvDirectorySchema.safeParse({ csvText, taxYearId })
   if (!parsedInput.success) {
     return {

@@ -17,13 +17,13 @@ import { AutomationPanel } from "@/features/arpms/components/automation-panel"
 import { RecordPaymentDialog } from "@/features/arpms/components/record-payment-dialog"
 import { DeletePaymentButton } from "@/features/arpms/components/unit-statement-actions"
 import { WeeklyMatrixGrid } from "@/features/arpms/components/weekly-matrix-grid"
+import { getPortfolioDataset } from "@/features/arpms/repositories"
 import {
+  buildPortfolioOverview,
   pickParam,
   resolveArpmsContext,
   type ArpmsSearchParams,
-  buildPortfolioOverview,
 } from "@/features/arpms/services"
-import { getPortfolioDataset } from "@/features/arpms/repositories"
 import { formatDisplayDate } from "@/lib/format/date"
 import { formatMoneyFromGbp } from "@/lib/format/money"
 import { buildConsoleHref } from "@/lib/format/url"
@@ -41,8 +41,6 @@ export default async function WeeklyLedgerPage({
     buildPortfolioOverview({
       taxYear: ctx.taxYear,
       scope: ctx.scope,
-      currency: ctx.currency,
-      fxRates: ctx.fxRates,
     }),
   ])
 
@@ -82,8 +80,6 @@ export default async function WeeklyLedgerPage({
             taxYearId={ctx.taxYear.id}
             units={dataset.units}
             tenancies={dataset.tenancies}
-            activeCurrency={ctx.currency}
-            fxRates={ctx.fxRates}
           />
           <Button
             size="sm"
@@ -125,8 +121,6 @@ export default async function WeeklyLedgerPage({
           <WeeklyMatrixGrid
             taxYear={ctx.taxYear}
             snapshots={overview.unitSnapshots}
-            currency={ctx.currency}
-            fxRates={ctx.fxRates}
           />
         </TabsContent>
 
@@ -187,12 +181,7 @@ export default async function WeeklyLedgerPage({
                           {p.referenceNo} {p.notes ? `· ${p.notes}` : ""}
                         </TableCell>
                         <TableCell className="text-right font-mono text-xs font-semibold text-emerald-600 tabular-nums dark:text-emerald-400">
-                          +
-                          {formatMoneyFromGbp(
-                            p.amountMinorGbp,
-                            ctx.currency,
-                            ctx.fxRates
-                          )}
+                          +{formatMoneyFromGbp(p.amountMinorGbp)}
                         </TableCell>
                         <TableCell className="text-right">
                           <DeletePaymentButton

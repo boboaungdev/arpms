@@ -15,11 +15,15 @@ export function isDatabaseConfigured(): boolean {
   return url.startsWith("postgres://") || url.startsWith("postgresql://")
 }
 
-export function getDb(): PostgresJsDatabase<typeof schema> | null {
-  if (!isDatabaseConfigured()) return null
+export function getDb(): PostgresJsDatabase<typeof schema> {
+  if (!isDatabaseConfigured()) {
+    throw new Error(
+      "DATABASE_URL is not configured or still contains [YOUR-PASSWORD]. Configure a valid PostgreSQL connection string."
+    )
+  }
 
   if (!globalThis.__arpmsDrizzleDb) {
-    const url = process.env.DATABASE_URL!
+    const url = process.env.DATABASE_URL!.trim()
     // Supabase Transaction Pooler (port 6543 / PgBouncer) requires prepare: false
     const client =
       globalThis.__arpmsPgSql ??

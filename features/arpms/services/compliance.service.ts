@@ -13,11 +13,10 @@ import type {
   RentalUnit,
   TaxYear,
 } from "@/features/arpms/types"
-import { daysUntilDate } from "@/lib/format/date"
+import { daysUntilDate, getReferenceTodayIso } from "@/lib/format/date"
 
-function getComplianceReferenceIso(taxYear: TaxYear): string {
-  if (taxYear.id === "fy-2020-21") return "2021-03-18"
-  return new Date().toISOString().slice(0, 10)
+function getComplianceReferenceIso(): string {
+  return getReferenceTodayIso()
 }
 
 export function buildComplianceViewsFromData(params: {
@@ -27,7 +26,7 @@ export function buildComplianceViewsFromData(params: {
   complianceRecords: ComplianceRecord[]
   allowedUnitIds?: string[]
 }): ComplianceView[] {
-  const refIso = getComplianceReferenceIso(params.taxYear)
+  const refIso = getComplianceReferenceIso()
   const unitSet = params.allowedUnitIds ? new Set(params.allowedUnitIds) : null
   const allowedPropIds = unitSet
     ? new Set(

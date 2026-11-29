@@ -17,7 +17,6 @@ import {
   insertUnit,
   markComplianceRecordRenewed,
   markFutureChargesVoidForTenancy,
-  resetPortfolioDatabase,
   updateTenancyFields,
   updateUnitFields,
 } from "@/features/arpms/repositories"
@@ -31,10 +30,9 @@ import type {
   UpdateTenancyInput,
 } from "@/features/arpms/schemas"
 import type { ActionResult, BillingCadence } from "@/features/arpms/types"
-import { getCurrencyContext } from "@/features/currency/repositories/currency.repository"
 import { isValidIsoDate, snapToThursdayWcomm } from "@/lib/format/date"
-import { convertMinorToGbp, parseMajorToMinor } from "@/lib/format/money"
-import { createMockId } from "@/lib/mock-db/store"
+import { parseMajorToMinor } from "@/lib/format/money"
+import { createId } from "@/lib/utils"
 import { getActiveTenancyForUnit } from "./ledger-math.service"
 import { findAllTenancies } from "@/features/arpms/repositories"
 
@@ -44,13 +42,7 @@ export async function recordRentPaymentService(
   const unit = await findUnitById(input.unitId)
   if (!unit) return { ok: false, message: "Unit not found." }
 
-  const { activeCurrency, fxRates } = await getCurrencyContext()
-  const minorSelected = parseMajorToMinor(input.amountMajor)
-  const amountMinorGbp = convertMinorToGbp(
-    minorSelected,
-    activeCurrency,
-    fxRates
-  )
+  const amountMinorGbp = parseMajorToMinor(input.amountMajor)
 
   const wcomm =
     input.weekCommencing && isValidIsoDate(input.weekCommencing)
@@ -69,7 +61,7 @@ export async function recordRentPaymentService(
   const tenancyId = chargeForWeek?.tenancyId ?? activeTenancy?.id ?? null
 
   await insertRentPayment({
-    id: createMockId("pay"),
+    id: createId("pay"),
     taxYearId: input.taxYearId,
     unitId: unit.id,
     tenancyId,
@@ -103,7 +95,7 @@ export async function createPropertyService(
   input: CreatePropertyInput
 ): Promise<ActionResult> {
   const existing = await findAllProperties()
-  const propId = createMockId("prop")
+  const propId = createId("prop")
   await insertProperty({
     id: propId,
     code: `PROP-${String(existing.length + 1).padStart(2, "0")}`,
@@ -126,19 +118,14 @@ export async function createUnitService(
   const property = await findPropertyById(input.propertyId)
   if (!property) return { ok: false, message: "Property not found." }
 
-  const { activeCurrency, fxRates } = await getCurrencyContext()
-  const weeklyRentMinorGbp = convertMinorToGbp(
-    parseMajorToMinor(input.weeklyRentMajor),
-    activeCurrency,
-    fxRates
-  )
+  const weeklyRentMinorGbp = parseMajorToMinor(input.weeklyRentMajor)
 
   const shortProp = property.name.replace(
     / (Rd|St|Cres|Road|Street|Crescent)$/i,
     ""
   )
   const displayName = `${shortProp}, ${input.unitLabel}`
-  const unitId = createMockId("unit")
+  const unitId = createId("unit")
 
   await insertUnit({
     id: unitId,
@@ -164,22 +151,9 @@ export async function moveInTenancyService(
   const unit = await findUnitById(input.unitId)
   if (!unit) return { ok: false, message: "Unit not found." }
 
-  const { activeCurrency, fxRates } = await getCurrencyContext()
-  const weeklyRentMinorGbp = convertMinorToGbp(
-    parseMajorToMinor(input.weeklyRentMajor),
-    activeCurrency,
-    fxRates
-  )
-  const openingBalanceMinorGbp = convertMinorToGbp(
-    parseMajorToMinor(input.openingBalanceMajor),
-    activeCurrency,
-    fxRates
-  )
-  const depositMinorGbp = convertMinorToGbp(
-    parseMajorToMinor(input.depositMajor),
-    activeCurrency,
-    fxRates
-  )
+  const weeklyRentMinorGbp = parseMajorToMinor(input.weeklyRentMajor)
+  const openingBalanceMinorGbp = parseMajorToMinor(input.openingBalanceMajor)
+  const depositMinorGbp = parseMajorToMinor(input.depositMajor)
 
   const tenantNames = input.tenantNamesRaw
     .split(/[,&]+/)
@@ -189,7 +163,7 @@ export async function moveInTenancyService(
 
   await closeActiveTenanciesForUnit(unit.id, input.startDate)
 
-  const tenancyId = createMockId("ten")
+  const tenancyId = createId("ten")
   const agreedPcmMinorGbp =
     input.billingCadence === "pcm"
       ? Math.round((weeklyRentMinorGbp * 52) / 12)
@@ -234,22 +208,13 @@ export async function updateTenancyService(
   const existing = await findTenancyById(input.tenancyId)
   if (!existing) return { ok: false, message: "Tenancy not found." }
 
-  const { activeCurrency, fxRates } = await getCurrencyContext()
   const weeklyMinor =
     input.weeklyRentMajor !== undefined
-      ? convertMinorToGbp(
-          parseMajorToMinor(input.weeklyRentMajor),
-          activeCurrency,
-          fxRates
-        )
+      ? parseMajorToMinor(input.weeklyRentMajor)
       : undefined
   const depositMinor =
     input.depositMajor !== undefined
-      ? convertMinorToGbp(
-          parseMajorToMinor(input.depositMajor),
-          activeCurrency,
-          fxRates
-        )
+      ? parseMajorToMinor(input.depositMajor)
       : undefined
 
   const names = input.tenantNamesRaw
@@ -300,15 +265,10 @@ export async function vacateUnitService(
 export async function createComplianceRecordService(
   input: CreateComplianceRecordInput
 ): Promise<ActionResult> {
-  const { activeCurrency, fxRates } = await getCurrencyContext()
-  const costMinorGbp = convertMinorToGbp(
-    parseMajorToMinor(input.costMajor),
-    activeCurrency,
-    fxRates
-  )
+  const costMinorGbp = parseMajorToMinor(input.costMajor)
 
   await insertComplianceRecord({
-    id: createMockId("comp"),
+    id: createId("comp"),
     propertyId: input.propertyId,
     unitId: input.unitId || undefined,
     certType: input.certType,
@@ -348,18 +308,11 @@ export async function deleteComplianceRecordService(
 export async function createOperationalEntryService(
   input: CreateOperationalEntryInput
 ): Promise<ActionResult> {
-  const { activeCurrency, fxRates } = await getCurrencyContext()
   const amountMinorGbp =
-    input.kind === "note"
-      ? 0
-      : convertMinorToGbp(
-          parseMajorToMinor(input.amountMajor),
-          activeCurrency,
-          fxRates
-        )
+    input.kind === "note" ? 0 : parseMajorToMinor(input.amountMajor)
 
   await insertOperationalEntry({
-    id: createMockId("op"),
+    id: createId("op"),
     propertyId: input.propertyId,
     unitId: input.unitId || undefined,
     entryDate: input.entryDate,
@@ -383,12 +336,4 @@ export async function deleteOperationalEntryService(
   return ok
     ? { ok: true, message: "Operational record deleted." }
     : { ok: false, message: "Entry not found." }
-}
-
-export async function resetPortfolioService(): Promise<ActionResult> {
-  await resetPortfolioDatabase()
-  return {
-    ok: true,
-    message: "Restored 24-unit FY 2020–21 ARPMS portfolio seed.",
-  }
 }

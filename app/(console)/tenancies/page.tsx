@@ -15,13 +15,13 @@ import {
   EditTenancyDialog,
   MoveInTenantDialog,
 } from "@/features/arpms/components/property-unit-dialogs"
+import { getPortfolioDataset } from "@/features/arpms/repositories"
 import {
+  buildPortfolioOverview,
   pickParam,
   resolveArpmsContext,
   type ArpmsSearchParams,
-  buildPortfolioOverview,
 } from "@/features/arpms/services"
-import { getPortfolioDataset } from "@/features/arpms/repositories"
 import { formatDisplayDate } from "@/lib/format/date"
 import { formatMoneyFromGbp } from "@/lib/format/money"
 import { buildConsoleHref } from "@/lib/format/url"
@@ -39,8 +39,6 @@ export default async function TenanciesPage({
     buildPortfolioOverview({
       taxYear: ctx.taxYear,
       scope: ctx.scope,
-      currency: ctx.currency,
-      fxRates: ctx.fxRates,
     }),
   ])
 
@@ -71,14 +69,9 @@ export default async function TenanciesPage({
           </p>
         </div>
 
-        <MoveInTenantDialog
-          units={dataset.units}
-          activeCurrency={ctx.currency}
-          fxRates={ctx.fxRates}
-        />
+        <MoveInTenantDialog units={dataset.units} />
       </div>
 
-      {/* Summary Cards */}
       <div className="grid gap-3 sm:grid-cols-3">
         <Card size="sm">
           <CardContent className="space-y-1 py-1">
@@ -87,16 +80,14 @@ export default async function TenanciesPage({
             </div>
             <div className="font-mono text-xl font-semibold">
               {
-                allTenancyRows.filter(
-                  (r) => r.ts.tenancy.status !== "ended"
-                ).length
+                allTenancyRows.filter((r) => r.ts.tenancy.status !== "ended")
+                  .length
               }
             </div>
             <div className="text-[11px] text-muted-foreground">
               {
-                allTenancyRows.filter(
-                  (r) => r.ts.tenancy.status === "ended"
-                ).length
+                allTenancyRows.filter((r) => r.ts.tenancy.status === "ended")
+                  .length
               }{" "}
               historical ended tenancies preserved
             </div>
@@ -109,11 +100,7 @@ export default async function TenanciesPage({
               Active Deposits / Bonds Held
             </div>
             <div className="font-mono text-xl font-semibold text-sky-600 tabular-nums dark:text-sky-400">
-              {formatMoneyFromGbp(
-                totalDepositsMinor,
-                ctx.currency,
-                ctx.fxRates
-              )}
+              {formatMoneyFromGbp(totalDepositsMinor)}
             </div>
             <div className="text-[11px] text-muted-foreground">
               Extracted from legacy unit notes into structured records
@@ -127,11 +114,7 @@ export default async function TenanciesPage({
               Agency Held Funds / Claims
             </div>
             <div className="font-mono text-xl font-semibold tabular-nums">
-              {formatMoneyFromGbp(
-                overview.totals.heldClaimsMinorGbp,
-                ctx.currency,
-                ctx.fxRates
-              )}
+              {formatMoneyFromGbp(overview.totals.heldClaimsMinorGbp)}
             </div>
             <div className="text-[11px] text-muted-foreground">
               Includes Move Holmes door claim (£260.00)
@@ -184,7 +167,8 @@ export default async function TenanciesPage({
                   <TableCell>
                     <div className="font-medium">{ts.tenancy.displayName}</div>
                     <div className="max-w-xs truncate text-[11px] text-muted-foreground">
-                      {ts.tenancy.notes || ts.tenancy.paymentSource.replace("_", " ")}
+                      {ts.tenancy.notes ||
+                        ts.tenancy.paymentSource.replace("_", " ")}
                     </div>
                   </TableCell>
                   <TableCell>
@@ -215,24 +199,16 @@ export default async function TenanciesPage({
                   </TableCell>
                   <TableCell className="text-right font-mono text-xs tabular-nums">
                     <div>
-                      {formatMoneyFromGbp(
-                        ts.tenancy.weeklyRentMinorGbp,
-                        ctx.currency,
-                        ctx.fxRates
-                      )}
-                      /wk
+                      {formatMoneyFromGbp(ts.tenancy.weeklyRentMinorGbp)}/wk
                     </div>
                     <div className="text-[10px] text-muted-foreground">
                       {ts.tenancy.billingCadence.replace("_", " ")}
                     </div>
                   </TableCell>
                   <TableCell className="text-right font-mono text-xs tabular-nums">
-                    {formatMoneyFromGbp(
-                      ts.openingBalanceMinorGbp,
-                      ctx.currency,
-                      ctx.fxRates,
-                      { signed: true }
-                    )}
+                    {formatMoneyFromGbp(ts.openingBalanceMinorGbp, {
+                      signed: true,
+                    })}
                   </TableCell>
                   <TableCell
                     className={`text-right font-mono text-xs font-semibold tabular-nums ${
@@ -241,23 +217,16 @@ export default async function TenanciesPage({
                         : "text-sky-600 dark:text-sky-400"
                     }`}
                   >
-                    {formatMoneyFromGbp(
-                      ts.closingBalanceMinorGbp,
-                      ctx.currency,
-                      ctx.fxRates,
-                      { signed: true }
-                    )}
+                    {formatMoneyFromGbp(ts.closingBalanceMinorGbp, {
+                      signed: true,
+                    })}
                   </TableCell>
                   <TableCell className="text-right font-mono text-xs tabular-nums">
                     {ts.tenancy.depositMinorGbp > 0 ? (
                       <div className="inline-flex items-center gap-1">
                         <ShieldCheck className="size-3 text-emerald-600" />
                         <span>
-                          {formatMoneyFromGbp(
-                            ts.tenancy.depositMinorGbp,
-                            ctx.currency,
-                            ctx.fxRates
-                          )}
+                          {formatMoneyFromGbp(ts.tenancy.depositMinorGbp)}
                         </span>
                       </div>
                     ) : (
@@ -265,11 +234,7 @@ export default async function TenanciesPage({
                     )}
                   </TableCell>
                   <TableCell className="text-right">
-                    <EditTenancyDialog
-                      tenancy={ts.tenancy}
-                      activeCurrency={ctx.currency}
-                      fxRates={ctx.fxRates}
-                    />
+                    <EditTenancyDialog tenancy={ts.tenancy} />
                   </TableCell>
                 </TableRow>
               ))}

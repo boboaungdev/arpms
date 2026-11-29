@@ -4,19 +4,17 @@ import * as React from "react"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useTheme } from "next-themes"
-import { Calendar, Moon, Printer, Sun } from "lucide-react"
+import { Calendar, LogOut, Moon, Printer, Sun } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import { CurrencySwitcher } from "@/features/currency/components/currency-switcher"
-import type { PropertyTreeNode } from "@/features/arpms/types"
-import { buildConsoleHref } from "@/lib/format/url"
 import type {
-  CurrencyCode,
-  FxRates,
+  PropertyTreeNode,
   RentalUnit,
   TaxYear,
   Tenancy,
-} from "@/lib/mock-db/types"
+} from "@/features/arpms/types"
+import { logoutAction } from "@/features/auth/actions/auth.actions"
+import { buildConsoleHref } from "@/lib/format/url"
 import { RecordPaymentDialog } from "./record-payment-dialog"
 
 export function ConsoleTopbar({
@@ -24,22 +22,18 @@ export function ConsoleTopbar({
   units,
   tenancies,
   taxYears,
-  activeCurrency,
-  fxRates,
 }: {
   propertyTree: PropertyTreeNode[]
   units: RentalUnit[]
   tenancies: Tenancy[]
   taxYears: TaxYear[]
-  activeCurrency: CurrencyCode
-  fxRates: FxRates
 }) {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const { resolvedTheme, setTheme } = useTheme()
 
-  const activeFyId = searchParams.get("fy") || taxYears[0]?.id || "fy-2020-21"
+  const activeFyId = searchParams.get("fy") || taxYears[0]?.id || ""
   const unitMatch = pathname.match(/^\/units\/([^/]+)$/)
   const scopeKey = unitMatch
     ? `unit:${unitMatch[1]}`
@@ -84,7 +78,6 @@ export function ConsoleTopbar({
   return (
     <header className="no-print sticky top-0 z-30 flex flex-wrap items-center justify-between gap-2 border-b border-border bg-background/95 px-4 py-2 backdrop-blur">
       <div className="flex flex-wrap items-center gap-2">
-        {/* Tax Year Selector */}
         <label className="sr-only" htmlFor="topbar-fy">
           Tax Year
         </label>
@@ -106,7 +99,6 @@ export function ConsoleTopbar({
           </select>
         </div>
 
-        {/* Scope Selector */}
         <label className="sr-only" htmlFor="topbar-scope">
           Scope
         </label>
@@ -137,7 +129,9 @@ export function ConsoleTopbar({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <CurrencySwitcher activeCurrency={activeCurrency} />
+        <span className="inline-flex h-7 items-center border border-border bg-muted/40 px-2 font-mono text-[11px] font-medium text-muted-foreground">
+          £ GBP
+        </span>
 
         <Button
           size="sm"
@@ -152,8 +146,6 @@ export function ConsoleTopbar({
           taxYearId={activeFyId}
           units={units}
           tenancies={tenancies}
-          activeCurrency={activeCurrency}
-          fxRates={fxRates}
           defaultUnitId={defaultUnitId}
         />
 
@@ -168,6 +160,12 @@ export function ConsoleTopbar({
           <Sun className="size-3.5 scale-100 dark:scale-0" />
           <Moon className="absolute size-3.5 scale-0 dark:scale-100" />
         </Button>
+
+        <form action={logoutAction} className="lg:hidden">
+          <Button size="icon-sm" variant="outline" type="submit" aria-label="Sign out">
+            <LogOut className="size-3.5" />
+          </Button>
+        </form>
       </div>
     </header>
   )

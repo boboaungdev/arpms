@@ -10,9 +10,9 @@ import { Input } from "@/components/ui/input"
 import {
   ARPMS_REPORT_TEMPLATES,
   type ArpmsReportTemplateId,
+  type RentalUnit,
 } from "@/features/arpms/types"
 import { buildConsoleHref } from "@/lib/format/url"
-import type { RentalUnit } from "@/lib/mock-db/types"
 
 export function ArpmsReportToolbar({
   activeTemplate,
@@ -135,14 +135,19 @@ export function ArpmsReportToolbar({
               </span>
               <select
                 value={selectedUnitId}
+                disabled={units.length === 0}
                 onChange={(e) => pushParams({ unit: e.target.value })}
-                className="h-7 border border-input bg-background px-2 text-xs outline-none"
+                className="h-7 border border-input bg-background px-2 text-xs outline-none disabled:opacity-50"
               >
-                {units.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.displayName}
-                  </option>
-                ))}
+                {units.length === 0 ? (
+                  <option value="">No units added</option>
+                ) : (
+                  units.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.displayName}
+                    </option>
+                  ))
+                )}
               </select>
             </div>
           ) : (

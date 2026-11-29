@@ -13,6 +13,7 @@ import {
   vacateUnitService,
 } from "@/features/arpms/services"
 import type { ActionResult } from "@/features/arpms/types"
+import { requireActionSession } from "@/features/auth/services"
 
 function cleanStr(val: FormDataEntryValue | null): string {
   return typeof val === "string" ? val.trim() : ""
@@ -22,6 +23,8 @@ export async function moveInTenancyAction(
   _prev: ActionResult | null,
   formData: FormData
 ): Promise<ActionResult> {
+  const auth = await requireActionSession()
+  if (!auth.ok) return { ok: false, message: auth.message }
   const parsed = moveInTenancySchema.safeParse({
     unitId: cleanStr(formData.get("unitId")),
     tenantNamesRaw: cleanStr(formData.get("tenantNamesRaw")),
@@ -51,6 +54,8 @@ export async function updateTenancyAction(
   _prev: ActionResult | null,
   formData: FormData
 ): Promise<ActionResult> {
+  const auth = await requireActionSession()
+  if (!auth.ok) return { ok: false, message: auth.message }
   const weeklyRentVal = formData.get("weeklyRentMajor")
   const depositVal = formData.get("depositMajor")
 
@@ -88,6 +93,8 @@ export async function vacateUnitAction(
   tenancyId: string,
   leaveDateIso: string
 ): Promise<ActionResult> {
+  const auth = await requireActionSession()
+  if (!auth.ok) return { ok: false, message: auth.message }
   const parsed = vacateUnitSchema.safeParse({ tenancyId, leaveDateIso })
   if (!parsed.success) {
     return {

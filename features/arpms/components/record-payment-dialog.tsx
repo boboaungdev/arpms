@@ -18,22 +18,18 @@ import {
 } from "@/components/ui/sheet"
 import { Textarea } from "@/components/ui/textarea"
 import { recordRentPaymentAction } from "@/features/arpms/actions/payment.actions"
-import type { ActionResult } from "@/features/arpms/types"
-import { snapToThursdayWcomm } from "@/lib/format/date"
-import { CURRENCY_META, formatMajorInput } from "@/lib/format/money"
 import type {
-  CurrencyCode,
-  FxRates,
+  ActionResult,
   RentalUnit,
   Tenancy,
-} from "@/lib/mock-db/types"
+} from "@/features/arpms/types"
+import { snapToThursdayWcomm } from "@/lib/format/date"
+import { formatMajorInput } from "@/lib/format/money"
 
 interface RecordPaymentDialogProps {
   taxYearId: string
   units: RentalUnit[]
   tenancies: Tenancy[]
-  activeCurrency: CurrencyCode
-  fxRates: FxRates
   defaultUnitId?: string
   defaultWeekCommencing?: string
   trigger?: React.ReactElement
@@ -54,7 +50,7 @@ function getSuggestedMinorForUnit(
 
 export function RecordPaymentDialog(props: RecordPaymentDialogProps) {
   const [open, setOpen] = React.useState(false)
-  const formKey = `${open ? "open" : "closed"}-${props.defaultUnitId ?? ""}-${props.defaultWeekCommencing ?? ""}-${props.activeCurrency}`
+  const formKey = `${open ? "open" : "closed"}-${props.defaultUnitId ?? ""}-${props.defaultWeekCommencing ?? ""}`
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
@@ -78,8 +74,8 @@ export function RecordPaymentDialog(props: RecordPaymentDialogProps) {
             Record Rent Payment
           </SheetTitle>
           <SheetDescription>
-            Log rent received for a unit. Payments automatically snap to the Thursday
-            W.COMM cycle and recalculate Weekly Diff, Cumulative Balance, and Monthly
+            Log rent received in GBP (£). Payments snap to the Thursday W.COMM
+            cycle and recalculate Weekly Diff, Cumulative Balance, and Monthly
             Reports.
           </SheetDescription>
         </SheetHeader>
@@ -98,8 +94,6 @@ function RecordPaymentForm({
   taxYearId,
   units,
   tenancies,
-  activeCurrency,
-  fxRates,
   defaultUnitId,
   defaultWeekCommencing,
   onClose,
@@ -113,11 +107,7 @@ function RecordPaymentForm({
     defaultWeekCommencing || "2021-02-18"
   )
   const [amountVal, setAmountVal] = React.useState(() =>
-    formatMajorInput(
-      getSuggestedMinorForUnit(initialUnit, tenancies),
-      activeCurrency,
-      fxRates
-    )
+    formatMajorInput(getSuggestedMinorForUnit(initialUnit, tenancies))
   )
 
   const selectedUnit = units.find((u) => u.id === selectedUnitId) ?? units[0]
@@ -131,11 +121,7 @@ function RecordPaymentForm({
     setSelectedUnitId(nextUnitId)
     const nextUnit = units.find((u) => u.id === nextUnitId)
     setAmountVal(
-      formatMajorInput(
-        getSuggestedMinorForUnit(nextUnit, tenancies),
-        activeCurrency,
-        fxRates
-      )
+      formatMajorInput(getSuggestedMinorForUnit(nextUnit, tenancies))
     )
   }
 
@@ -151,7 +137,6 @@ function RecordPaymentForm({
     null
   )
 
-  const currencyMeta = CURRENCY_META[activeCurrency]
   const computedWcomm = snapToThursdayWcomm(paymentDate)
 
   return (
@@ -212,9 +197,7 @@ function RecordPaymentForm({
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="pay-amount">
-          Amount Paid ({activeCurrency} {currencyMeta.symbol})
-        </Label>
+        <Label htmlFor="pay-amount">Amount Paid (GBP £)</Label>
         <Input
           id="pay-amount"
           name="amountMajor"
@@ -231,47 +214,35 @@ function RecordPaymentForm({
             <button
               type="button"
               onClick={() =>
+                setAmountVal(formatMajorInput(selectedUnit.weeklyRentMinorGbp))
+              }
+              className="border border-border bg-muted/50 px-2 py-0.5 font-mono text-[10px] hover:bg-muted"
+            >
+              1 Wk (£{(selectedUnit.weeklyRentMinorGbp / 100).toFixed(2)})
+            </button>
+            <button
+              type="button"
+              onClick={() =>
                 setAmountVal(
-                  formatMajorInput(
-                    selectedUnit.weeklyRentMinorGbp,
-                    activeCurrency,
-                    fxRates
-                  )
+                  formatMajorInput(selectedUnit.weeklyRentMinorGbp * 4)
                 )
               }
               className="border border-border bg-muted/50 px-2 py-0.5 font-mono text-[10px] hover:bg-muted"
             >
-              1 Wk ({(selectedUnit.weeklyRentMinorGbp / 100).toFixed(2)})
+              4 Wks (£{((selectedUnit.weeklyRentMinorGbp * 4) / 100).toFixed(2)})
             </button>
             <button
               type="button"
               onClick={() =>
                 setAmountVal(
                   formatMajorInput(
-                    selectedUnit.weeklyRentMinorGbp * 4,
-                    activeCurrency,
-                    fxRates
+                    Math.round((selectedUnit.weeklyRentMinorGbp * 52) / 12)
                   )
                 )
               }
               className="border border-border bg-muted/50 px-2 py-0.5 font-mono text-[10px] hover:bg-muted"
             >
-              4 Wks ({((selectedUnit.weeklyRentMinorGbp * 4) / 100).toFixed(2)})
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                setAmountVal(
-                  formatMajorInput(
-                    Math.round((selectedUnit.weeklyRentMinorGbp * 52) / 12),
-                    activeCurrency,
-                    fxRates
-                  )
-                )
-              }
-              className="border border-border bg-muted/50 px-2 py-0.5 font-mono text-[10px] hover:bg-muted"
-            >
-              PCM ({((selectedUnit.weeklyRentMinorGbp * 52) / 1200).toFixed(2)})
+              PCM (£{((selectedUnit.weeklyRentMinorGbp * 52) / 1200).toFixed(2)})
             </button>
           </div>
         ) : null}

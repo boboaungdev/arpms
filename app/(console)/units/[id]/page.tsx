@@ -30,15 +30,15 @@ import {
 } from "@/features/arpms/components/property-unit-dialogs"
 import { RecordPaymentDialog } from "@/features/arpms/components/record-payment-dialog"
 import { DeletePaymentButton } from "@/features/arpms/components/unit-statement-actions"
+import { getPortfolioDataset } from "@/features/arpms/repositories"
 import {
-  pickParam,
-  resolveArpmsContext,
-  type ArpmsSearchParams,
   getUnitSnapshotById,
   listComplianceViews,
   listOperationalEntryViews,
+  pickParam,
+  resolveArpmsContext,
+  type ArpmsSearchParams,
 } from "@/features/arpms/services"
-import { getPortfolioDataset } from "@/features/arpms/repositories"
 import { formatDisplayDate } from "@/lib/format/date"
 import { formatMoneyFromGbp } from "@/lib/format/money"
 import { buildConsoleHref } from "@/lib/format/url"
@@ -71,7 +71,6 @@ export default async function UnitDetailPage({
 
   return (
     <div className="space-y-5">
-      {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="mb-1">
@@ -91,9 +90,7 @@ export default async function UnitDetailPage({
               {snap.property.name} · {snap.unit.floor}
             </Badge>
             <Badge
-              variant={
-                snap.occupancyStatus === "vacant" ? "secondary" : "outline"
-              }
+              variant={snap.occupancyStatus === "vacant" ? "secondary" : "outline"}
               className="text-[11px]"
             >
               {snap.occupancyStatus === "occupied"
@@ -115,22 +112,14 @@ export default async function UnitDetailPage({
             taxYearId={ctx.taxYear.id}
             units={dataset.units}
             tenancies={dataset.tenancies}
-            activeCurrency={ctx.currency}
-            fxRates={ctx.fxRates}
             defaultUnitId={unit.id}
           />
           {snap.activeTenancy ? (
-            <EditTenancyDialog
-              tenancy={snap.activeTenancy}
-              activeCurrency={ctx.currency}
-              fxRates={ctx.fxRates}
-            />
+            <EditTenancyDialog tenancy={snap.activeTenancy} />
           ) : null}
           <MoveInTenantDialog
             units={dataset.units}
             defaultUnitId={unit.id}
-            activeCurrency={ctx.currency}
-            fxRates={ctx.fxRates}
             trigger={
               <Button size="sm" variant="outline">
                 {snap.activeTenancy ? "New Turnover Move-In" : "Move In Tenant"}
@@ -155,7 +144,6 @@ export default async function UnitDetailPage({
         </div>
       </div>
 
-      {/* Snapshot Summary Cards (mirrors the left snapshot box in old sheet) */}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <Card size="sm">
           <CardContent className="space-y-1 py-1">
@@ -163,18 +151,12 @@ export default async function UnitDetailPage({
               Weekly Rent Rate
             </div>
             <div className="font-mono text-lg font-semibold tabular-nums">
-              {formatMoneyFromGbp(
-                snap.unit.weeklyRentMinorGbp,
-                ctx.currency,
-                ctx.fxRates
-              )}
+              {formatMoneyFromGbp(snap.unit.weeklyRentMinorGbp)}
             </div>
             <div className="text-[11px] text-muted-foreground">
               PCM eq.{" "}
               {formatMoneyFromGbp(
-                Math.round((snap.unit.weeklyRentMinorGbp * 52) / 12),
-                ctx.currency,
-                ctx.fxRates
+                Math.round((snap.unit.weeklyRentMinorGbp * 52) / 12)
               )}
             </div>
           </CardContent>
@@ -186,19 +168,13 @@ export default async function UnitDetailPage({
               Total Collected ({ctx.taxYear.shortCode})
             </div>
             <div className="font-mono text-lg font-semibold text-emerald-600 tabular-nums dark:text-emerald-400">
-              {formatMoneyFromGbp(
-                snap.collectedMinorGbp,
-                ctx.currency,
-                ctx.fxRates
-              )}
+              {formatMoneyFromGbp(snap.collectedMinorGbp)}
             </div>
             <div className="text-[11px] text-muted-foreground">
               Last paid:{" "}
               {snap.lastPaymentDate
                 ? `${formatDisplayDate(snap.lastPaymentDate)} (${formatMoneyFromGbp(
-                    snap.lastPaymentMinorGbp,
-                    ctx.currency,
-                    ctx.fxRates
+                    snap.lastPaymentMinorGbp
                   )})`
                 : "No payments"}
             </div>
@@ -211,14 +187,11 @@ export default async function UnitDetailPage({
               Scheduled Occupied Rent
             </div>
             <div className="font-mono text-lg font-semibold tabular-nums">
-              {formatMoneyFromGbp(
-                snap.occupiedExpectedMinorGbp,
-                ctx.currency,
-                ctx.fxRates
-              )}
+              {formatMoneyFromGbp(snap.occupiedExpectedMinorGbp)}
             </div>
             <div className="text-[11px] text-muted-foreground">
-              {snap.occupiedWeeksCount} occupied wk(s) / {snap.weeksGenerated} total
+              {snap.occupiedWeeksCount} occupied wk(s) / {snap.weeksGenerated}{" "}
+              total
             </div>
           </CardContent>
         </Card>
@@ -238,12 +211,9 @@ export default async function UnitDetailPage({
               }`}
             >
               {snap.activeTenancy
-                ? formatMoneyFromGbp(
-                    snap.activeBalanceMinorGbp,
-                    ctx.currency,
-                    ctx.fxRates,
-                    { signed: true }
-                  )
+                ? formatMoneyFromGbp(snap.activeBalanceMinorGbp, {
+                    signed: true,
+                  })
                 : "Vacant"}
             </div>
             <div className="text-[11px] text-muted-foreground">
@@ -262,11 +232,7 @@ export default async function UnitDetailPage({
               Void Loss ({snap.voidWeeksCount} wks)
             </div>
             <div className="font-mono text-lg font-semibold text-amber-600 tabular-nums dark:text-amber-400">
-              {formatMoneyFromGbp(
-                snap.voidLossMinorGbp,
-                ctx.currency,
-                ctx.fxRates
-              )}
+              {formatMoneyFromGbp(snap.voidLossMinorGbp)}
             </div>
             <div className="text-[11px] text-muted-foreground">
               Isolated from tenant balance
@@ -275,7 +241,6 @@ export default async function UnitDetailPage({
         </Card>
       </div>
 
-      {/* Tenancy History & Isolation Proof */}
       <Card>
         <CardHeader className="border-b">
           <CardTitle className="text-sm">Tenancy Spells &amp; Deposits</CardTitle>
@@ -335,26 +300,15 @@ export default async function UnitDetailPage({
                       </Badge>
                     </TableCell>
                     <TableCell className="text-right font-mono text-xs tabular-nums">
-                      {formatMoneyFromGbp(
-                        ts.openingBalanceMinorGbp,
-                        ctx.currency,
-                        ctx.fxRates,
-                        { signed: true }
-                      )}
+                      {formatMoneyFromGbp(ts.openingBalanceMinorGbp, {
+                        signed: true,
+                      })}
                     </TableCell>
                     <TableCell className="text-right font-mono text-xs tabular-nums">
-                      {formatMoneyFromGbp(
-                        ts.chargedMinorGbp,
-                        ctx.currency,
-                        ctx.fxRates
-                      )}
+                      {formatMoneyFromGbp(ts.chargedMinorGbp)}
                     </TableCell>
                     <TableCell className="text-right font-mono text-xs font-medium text-emerald-600 tabular-nums dark:text-emerald-400">
-                      {formatMoneyFromGbp(
-                        ts.paidMinorGbp,
-                        ctx.currency,
-                        ctx.fxRates
-                      )}
+                      {formatMoneyFromGbp(ts.paidMinorGbp)}
                     </TableCell>
                     <TableCell
                       className={`text-right font-mono text-xs font-semibold tabular-nums ${
@@ -363,22 +317,15 @@ export default async function UnitDetailPage({
                           : "text-sky-600 dark:text-sky-400"
                       }`}
                     >
-                      {formatMoneyFromGbp(
-                        ts.closingBalanceMinorGbp,
-                        ctx.currency,
-                        ctx.fxRates,
-                        { signed: true }
-                      )}
+                      {formatMoneyFromGbp(ts.closingBalanceMinorGbp, {
+                        signed: true,
+                      })}
                     </TableCell>
                     <TableCell className="text-right font-mono text-xs tabular-nums">
                       {ts.tenancy.depositMinorGbp > 0 ? (
                         <div>
                           <div>
-                            {formatMoneyFromGbp(
-                              ts.tenancy.depositMinorGbp,
-                              ctx.currency,
-                              ctx.fxRates
-                            )}
+                            {formatMoneyFromGbp(ts.tenancy.depositMinorGbp)}
                           </div>
                           <div className="text-[10px] text-muted-foreground">
                             {ts.tenancy.depositHolder}
@@ -396,7 +343,6 @@ export default async function UnitDetailPage({
         </CardContent>
       </Card>
 
-      {/* Compliance & Operational Notes if any */}
       {compliance.length > 0 || notes.length > 0 ? (
         <div className="grid gap-4 lg:grid-cols-2">
           <Card>
@@ -419,9 +365,7 @@ export default async function UnitDetailPage({
                     </div>
                   </div>
                   <Badge
-                    variant={
-                      c.status === "valid" ? "outline" : "destructive"
-                    }
+                    variant={c.status === "valid" ? "outline" : "destructive"}
                     className="font-mono text-[10px]"
                   >
                     {c.status.replace("_", " ")}
@@ -463,7 +407,6 @@ export default async function UnitDetailPage({
         </div>
       ) : null}
 
-      {/* Full 52-Week W.COMM Ledger Table */}
       <Card>
         <CardHeader className="border-b">
           <CardTitle className="flex items-center gap-2 text-sm">
@@ -517,22 +460,14 @@ export default async function UnitDetailPage({
                   <TableCell className="text-right font-mono text-xs font-medium tabular-nums">
                     {row.rentPaidMinorGbp > 0 ? (
                       <span className="text-emerald-600 dark:text-emerald-400">
-                        {formatMoneyFromGbp(
-                          row.rentPaidMinorGbp,
-                          ctx.currency,
-                          ctx.fxRates
-                        )}
+                        {formatMoneyFromGbp(row.rentPaidMinorGbp)}
                       </span>
                     ) : (
                       <span className="text-muted-foreground">£0.00</span>
                     )}
                   </TableCell>
                   <TableCell className="text-right font-mono text-xs tabular-nums">
-                    {formatMoneyFromGbp(
-                      row.expectedRentMinorGbp,
-                      ctx.currency,
-                      ctx.fxRates
-                    )}
+                    {formatMoneyFromGbp(row.expectedRentMinorGbp)}
                   </TableCell>
                   <TableCell
                     className={`text-right font-mono text-xs tabular-nums ${
@@ -543,12 +478,9 @@ export default async function UnitDetailPage({
                           : "text-muted-foreground"
                     }`}
                   >
-                    {formatMoneyFromGbp(
-                      row.weeklyDiffMinorGbp,
-                      ctx.currency,
-                      ctx.fxRates,
-                      { signed: true }
-                    )}
+                    {formatMoneyFromGbp(row.weeklyDiffMinorGbp, {
+                      signed: true,
+                    })}
                   </TableCell>
                   <TableCell
                     className={`text-right font-mono text-xs font-semibold tabular-nums ${
@@ -560,21 +492,14 @@ export default async function UnitDetailPage({
                     }`}
                   >
                     {row.tenancyBalanceMinorGbp !== null
-                      ? formatMoneyFromGbp(
-                          row.tenancyBalanceMinorGbp,
-                          ctx.currency,
-                          ctx.fxRates,
-                          { signed: true }
-                        )
+                      ? formatMoneyFromGbp(row.tenancyBalanceMinorGbp, {
+                          signed: true,
+                        })
                       : "—"}
                   </TableCell>
                   <TableCell className="text-right font-mono text-xs text-amber-600 tabular-nums dark:text-amber-400">
                     {row.voidRunningMinorGbp !== null
-                      ? formatMoneyFromGbp(
-                          row.voidRunningMinorGbp,
-                          ctx.currency,
-                          ctx.fxRates
-                        )
+                      ? formatMoneyFromGbp(row.voidRunningMinorGbp)
                       : "—"}
                   </TableCell>
                   <TableCell className="text-right">
@@ -583,19 +508,13 @@ export default async function UnitDetailPage({
                         <DeletePaymentButton
                           key={p.id}
                           paymentId={p.id}
-                          label={formatMoneyFromGbp(
-                            p.amountMinorGbp,
-                            ctx.currency,
-                            ctx.fxRates
-                          )}
+                          label={formatMoneyFromGbp(p.amountMinorGbp)}
                         />
                       ))}
                       <RecordPaymentDialog
                         taxYearId={ctx.taxYear.id}
                         units={dataset.units}
                         tenancies={dataset.tenancies}
-                        activeCurrency={ctx.currency}
-                        fxRates={ctx.fxRates}
                         defaultUnitId={unit.id}
                         defaultWeekCommencing={row.weekCommencing}
                         trigger={

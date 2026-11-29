@@ -1,24 +1,16 @@
-import {
-  findAllProperties,
-  findAllTaxYears,
-  findAllUnits,
-} from "@/features/arpms/repositories"
+import { getPortfolioDataset } from "@/features/arpms/repositories"
 import type {
-  CurrencyCode,
-  FxRates,
   Property,
   RentalUnit,
   ResolvedScopeContext,
   TaxYear,
 } from "@/features/arpms/types"
-import { getCurrencyContext } from "@/features/currency/repositories/currency.repository"
 import { getUkTaxYearMonths } from "@/lib/format/date"
 
 export interface ArpmsSearchParams {
   fy?: string | string[]
   scope?: string | string[]
   month?: string | string[]
-  currency?: string | string[]
   q?: string | string[]
   tab?: string | string[]
   template?: string | string[]
@@ -137,17 +129,10 @@ export async function resolveArpmsContext(
   taxYears: TaxYear[]
   month: string
   scope: ResolvedScopeContext
-  currency: CurrencyCode
-  fxRates: FxRates
 }> {
-  const [taxYears, properties, units, currencyCtx] = await Promise.all([
-    findAllTaxYears(),
-    findAllProperties(),
-    findAllUnits(),
-    getCurrencyContext(pickParam(rawSearchParams.currency)),
-  ])
-
   const rawFy = pickParam(rawSearchParams.fy)
+  const { taxYears, properties, units } = await getPortfolioDataset(rawFy)
+
   const taxYear =
     (rawFy ? taxYears.find((y) => y.id === rawFy) : undefined) ?? taxYears[0]
   const month = resolveMonthForTaxYear(
@@ -165,7 +150,5 @@ export async function resolveArpmsContext(
     taxYears,
     month,
     scope,
-    currency: currencyCtx.activeCurrency,
-    fxRates: currencyCtx.fxRates,
   }
 }

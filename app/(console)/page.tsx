@@ -27,13 +27,13 @@ import { AutomationPanel } from "@/features/arpms/components/automation-panel"
 import { KpiStrip } from "@/features/arpms/components/kpi-strip"
 import { PortfolioCharts } from "@/features/arpms/components/portfolio-charts"
 import { RecordPaymentDialog } from "@/features/arpms/components/record-payment-dialog"
+import { getPortfolioDataset } from "@/features/arpms/repositories"
 import {
+  buildPortfolioOverview,
   pickParam,
   resolveArpmsContext,
   type ArpmsSearchParams,
-  buildPortfolioOverview,
 } from "@/features/arpms/services"
-import { getPortfolioDataset } from "@/features/arpms/repositories"
 import { formatDisplayDate } from "@/lib/format/date"
 import { formatMoneyFromGbp } from "@/lib/format/money"
 import { buildConsoleHref } from "@/lib/format/url"
@@ -51,8 +51,6 @@ export default async function ArpmsOverviewPage({
     buildPortfolioOverview({
       taxYear: ctx.taxYear,
       scope: ctx.scope,
-      currency: ctx.currency,
-      fxRates: ctx.fxRates,
     }),
   ])
 
@@ -64,7 +62,6 @@ export default async function ArpmsOverviewPage({
 
   return (
     <div className="space-y-5">
-      {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-2">
@@ -75,7 +72,7 @@ export default async function ArpmsOverviewPage({
               {model.taxYear.label}
             </Badge>
             <Badge variant="secondary" className="font-mono text-[11px]">
-              {model.currency}
+              GBP (£)
             </Badge>
           </div>
           <p className="mt-0.5 text-xs text-muted-foreground">
@@ -116,7 +113,6 @@ export default async function ArpmsOverviewPage({
         </div>
       </div>
 
-      {/* Automation Bar */}
       <AutomationPanel
         taxYear={model.taxYear}
         taxYears={model.taxYears}
@@ -125,7 +121,6 @@ export default async function ArpmsOverviewPage({
         unitsBehindWeek52={model.totals.unitsBehindWeek52}
       />
 
-      {/* Compliance & Notice Alert Strip */}
       {model.complianceAlerts.length > 0 ? (
         <div className="flex flex-wrap items-center justify-between gap-2 border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs">
           <div className="flex items-center gap-2">
@@ -150,13 +145,10 @@ export default async function ArpmsOverviewPage({
         </div>
       ) : null}
 
-      {/* KPI Strip */}
       <KpiStrip model={model} />
 
-      {/* SVG Charts & Cashflow Breakdown */}
       <PortfolioCharts model={model} />
 
-      {/* Property Rollups */}
       <Card>
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 border-b">
           <div>
@@ -206,44 +198,26 @@ export default async function ArpmsOverviewPage({
                   </TableCell>
                   <TableCell className="text-center font-mono text-xs">
                     <Badge
-                      variant={
-                        prop.vacantCount > 0 ? "secondary" : "outline"
-                      }
+                      variant={prop.vacantCount > 0 ? "secondary" : "outline"}
                       className="font-mono text-[10px]"
                     >
                       {prop.occupiedCount}/{prop.unitCount}
                     </Badge>
                   </TableCell>
                   <TableCell className="text-right font-mono text-xs tabular-nums">
-                    {formatMoneyFromGbp(
-                      prop.occupiedExpectedMinorGbp,
-                      model.currency,
-                      model.fxRates
-                    )}
+                    {formatMoneyFromGbp(prop.occupiedExpectedMinorGbp)}
                   </TableCell>
                   <TableCell className="text-right font-mono text-xs text-amber-600 tabular-nums dark:text-amber-400">
                     {prop.voidLossMinorGbp > 0
-                      ? formatMoneyFromGbp(
-                          prop.voidLossMinorGbp,
-                          model.currency,
-                          model.fxRates
-                        )
+                      ? formatMoneyFromGbp(prop.voidLossMinorGbp)
                       : "—"}
                   </TableCell>
                   <TableCell className="text-right font-mono text-xs font-semibold text-emerald-600 tabular-nums dark:text-emerald-400">
-                    {formatMoneyFromGbp(
-                      prop.collectedMinorGbp,
-                      model.currency,
-                      model.fxRates
-                    )}
+                    {formatMoneyFromGbp(prop.collectedMinorGbp)}
                   </TableCell>
                   <TableCell className="text-right font-mono text-xs text-rose-600 tabular-nums dark:text-rose-400">
                     {prop.activeArrearsMinorGbp > 0
-                      ? `-${formatMoneyFromGbp(
-                          prop.activeArrearsMinorGbp,
-                          model.currency,
-                          model.fxRates
-                        )}`
+                      ? `-${formatMoneyFromGbp(prop.activeArrearsMinorGbp)}`
                       : "—"}
                   </TableCell>
                   <TableCell className="text-right font-mono text-xs font-medium tabular-nums">
@@ -256,7 +230,6 @@ export default async function ArpmsOverviewPage({
         </CardContent>
       </Card>
 
-      {/* Bottom Split: Arrears Watchlist + Recent Rent Payments */}
       <div className="grid gap-4 lg:grid-cols-12">
         <Card className="lg:col-span-6">
           <CardHeader className="border-b">
@@ -306,27 +279,16 @@ export default async function ArpmsOverviewPage({
                         </div>
                       </TableCell>
                       <TableCell className="text-right font-mono text-xs tabular-nums">
-                        {formatMoneyFromGbp(
-                          snap.unit.weeklyRentMinorGbp,
-                          model.currency,
-                          model.fxRates
-                        )}
+                        {formatMoneyFromGbp(snap.unit.weeklyRentMinorGbp)}
                       </TableCell>
                       <TableCell className="text-right font-mono text-xs font-semibold text-rose-600 tabular-nums dark:text-rose-400">
-                        -
-                        {formatMoneyFromGbp(
-                          snap.activeArrearsMinorGbp,
-                          model.currency,
-                          model.fxRates
-                        )}
+                        -{formatMoneyFromGbp(snap.activeArrearsMinorGbp)}
                       </TableCell>
                       <TableCell className="text-right">
                         <RecordPaymentDialog
                           taxYearId={model.taxYear.id}
                           units={dataset.units}
                           tenancies={dataset.tenancies}
-                          activeCurrency={model.currency}
-                          fxRates={model.fxRates}
                           defaultUnitId={snap.unit.id}
                           trigger={
                             <Button size="xs" variant="outline">
@@ -390,12 +352,7 @@ export default async function ArpmsOverviewPage({
                       </div>
                     </TableCell>
                     <TableCell className="text-right font-mono text-xs font-semibold text-emerald-600 tabular-nums dark:text-emerald-400">
-                      +
-                      {formatMoneyFromGbp(
-                        item.payment.amountMinorGbp,
-                        model.currency,
-                        model.fxRates
-                      )}
+                      +{formatMoneyFromGbp(item.payment.amountMinorGbp)}
                     </TableCell>
                   </TableRow>
                 ))}

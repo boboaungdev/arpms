@@ -1,9 +1,8 @@
-import { eq } from "drizzle-orm"
+import { asc, eq } from "drizzle-orm"
 
+import type { Property, RentalUnit } from "@/features/arpms/types"
 import { getDb } from "@/lib/db"
 import { properties, rentalUnits } from "@/lib/db/schemas"
-import { getMockDb, mutateMockDb } from "@/lib/mock-db/store"
-import type { Property, RentalUnit } from "@/features/arpms/types"
 
 function mapDbProperty(row: typeof properties.$inferSelect): Property {
   return {
@@ -32,26 +31,21 @@ function mapDbUnit(row: typeof rentalUnits.$inferSelect): RentalUnit {
 
 export async function findAllProperties(): Promise<Property[]> {
   const db = getDb()
-  if (!db) return [...getMockDb().properties]
-  const rows = await db.select().from(properties)
+  const rows = await db
+    .select()
+    .from(properties)
+    .orderBy(asc(properties.code), asc(properties.name))
   return rows.map(mapDbProperty)
 }
 
 export async function findPropertyById(id: string): Promise<Property | null> {
   const db = getDb()
-  if (!db) return getMockDb().properties.find((p) => p.id === id) ?? null
   const [row] = await db.select().from(properties).where(eq(properties.id, id))
   return row ? mapDbProperty(row) : null
 }
 
 export async function insertProperty(prop: Property): Promise<Property> {
   const db = getDb()
-  if (!db) {
-    mutateMockDb((mock) => {
-      mock.properties.push(prop)
-    })
-    return prop
-  }
   const [inserted] = await db
     .insert(properties)
     .values({
@@ -69,14 +63,15 @@ export async function insertProperty(prop: Property): Promise<Property> {
 
 export async function findAllUnits(): Promise<RentalUnit[]> {
   const db = getDb()
-  if (!db) return [...getMockDb().units]
-  const rows = await db.select().from(rentalUnits)
+  const rows = await db
+    .select()
+    .from(rentalUnits)
+    .orderBy(asc(rentalUnits.displayName))
   return rows.map(mapDbUnit)
 }
 
 export async function findUnitById(id: string): Promise<RentalUnit | null> {
   const db = getDb()
-  if (!db) return getMockDb().units.find((u) => u.id === id) ?? null
   const [row] = await db
     .select()
     .from(rentalUnits)
@@ -86,12 +81,6 @@ export async function findUnitById(id: string): Promise<RentalUnit | null> {
 
 export async function insertUnit(unit: RentalUnit): Promise<RentalUnit> {
   const db = getDb()
-  if (!db) {
-    mutateMockDb((mock) => {
-      mock.units.push(unit)
-    })
-    return unit
-  }
   const [inserted] = await db
     .insert(rentalUnits)
     .values({
@@ -113,20 +102,6 @@ export async function updateUnitFields(
   patch: { weeklyRentMinorGbp?: number; notes?: string }
 ): Promise<void> {
   const db = getDb()
-  if (!db) {
-    mutateMockDb((mock) => {
-      const unit = mock.units.find((u) => u.id === unitId)
-      if (!unit) return
-      if (patch.weeklyRentMinorGbp !== undefined) {
-        unit.weeklyRentMinorGbp = patch.weeklyRentMinorGbp
-      }
-      if (patch.notes !== undefined) {
-        unit.notes = patch.notes
-      }
-    })
-    return
-  }
-
   const updateData: Partial<typeof rentalUnits.$inferInsert> = {}
   if (patch.weeklyRentMinorGbp !== undefined) {
     updateData.weeklyRentMinorGbp = patch.weeklyRentMinorGbp
@@ -134,10 +109,10 @@ export async function updateUnitFields(
   if (patch.notes !== undefined) {
     updateData.notes = patch.notes
   }
-  if (Object.keys(updateData).length > 0) {
-    await db
-      .update(rentalUnits)
-      .set(updateData)
-      .where(eq(rentalUnits.id, unitId))
-  }
+  if (Object.keys(updateData).length === 0) return
+
+  await db
+    .update(rentalUnits)
+    .set(updateData)
+    .where(eq(rentalUnits.id, unitId))
 }

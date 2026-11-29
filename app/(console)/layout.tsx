@@ -4,7 +4,7 @@ import { ConsoleSidebar } from "@/features/arpms/components/console-sidebar"
 import { ConsoleTopbar } from "@/features/arpms/components/console-topbar"
 import { getPortfolioDataset } from "@/features/arpms/repositories"
 import { getPropertyTree } from "@/features/arpms/services"
-import { getCurrencyContext } from "@/features/currency/repositories"
+import { requireSession } from "@/features/auth/services"
 
 export const dynamic = "force-dynamic"
 
@@ -13,10 +13,8 @@ export default async function ConsoleLayout({
 }: {
   children: React.ReactNode
 }) {
-  const [dataset, currencyCtx] = await Promise.all([
-    getPortfolioDataset(),
-    getCurrencyContext(),
-  ])
+  const session = await requireSession()
+  const dataset = await getPortfolioDataset()
   const propertyTree = await getPropertyTree(dataset.activeTaxYear?.id)
 
   return (
@@ -26,8 +24,7 @@ export default async function ConsoleLayout({
       >
         <ConsoleSidebar
           propertyTree={propertyTree}
-          currency={currencyCtx.activeCurrency}
-          fxRates={currencyCtx.fxRates}
+          currentUser={session.user}
         />
       </Suspense>
 
@@ -38,8 +35,6 @@ export default async function ConsoleLayout({
             units={dataset.units}
             tenancies={dataset.tenancies}
             taxYears={dataset.taxYears}
-            activeCurrency={currencyCtx.activeCurrency}
-            fxRates={currencyCtx.fxRates}
           />
         </Suspense>
 

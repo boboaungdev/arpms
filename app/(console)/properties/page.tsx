@@ -19,13 +19,13 @@ import {
   MoveInTenantDialog,
 } from "@/features/arpms/components/property-unit-dialogs"
 import { RecordPaymentDialog } from "@/features/arpms/components/record-payment-dialog"
+import { getPortfolioDataset } from "@/features/arpms/repositories"
 import {
+  buildPortfolioOverview,
   pickParam,
   resolveArpmsContext,
   type ArpmsSearchParams,
-  buildPortfolioOverview,
 } from "@/features/arpms/services"
-import { getPortfolioDataset } from "@/features/arpms/repositories"
 import { formatDisplayDate } from "@/lib/format/date"
 import { formatMoneyFromGbp } from "@/lib/format/money"
 import { buildConsoleHref } from "@/lib/format/url"
@@ -43,8 +43,6 @@ export default async function PropertiesPage({
     buildPortfolioOverview({
       taxYear: ctx.taxYear,
       scope: ctx.scope,
-      currency: ctx.currency,
-      fxRates: ctx.fxRates,
     }),
   ])
 
@@ -69,19 +67,11 @@ export default async function PropertiesPage({
 
         <div className="flex flex-wrap items-center gap-2">
           <AddPropertyDialog />
-          <AddUnitDialog
-            properties={dataset.properties}
-            activeCurrency={ctx.currency}
-          />
-          <MoveInTenantDialog
-            units={dataset.units}
-            activeCurrency={ctx.currency}
-            fxRates={ctx.fxRates}
-          />
+          <AddUnitDialog properties={dataset.properties} />
+          <MoveInTenantDialog units={dataset.units} />
         </div>
       </div>
 
-      {/* Master Directory Table */}
       <Card>
         <CardHeader className="border-b">
           <CardTitle className="flex items-center justify-between text-sm">
@@ -152,9 +142,7 @@ export default async function PropertiesPage({
                             Since {formatDisplayDate(snap.activeTenancy.startDate)}
                             {snap.activeTenancy.depositMinorGbp > 0
                               ? ` · Bond ${formatMoneyFromGbp(
-                                  snap.activeTenancy.depositMinorGbp,
-                                  ctx.currency,
-                                  ctx.fxRates
+                                  snap.activeTenancy.depositMinorGbp
                                 )}`
                               : ""}
                           </div>
@@ -193,18 +181,10 @@ export default async function PropertiesPage({
                       )}
                     </TableCell>
                     <TableCell className="text-right font-mono text-xs tabular-nums">
-                      {formatMoneyFromGbp(
-                        snap.unit.weeklyRentMinorGbp,
-                        ctx.currency,
-                        ctx.fxRates
-                      )}
+                      {formatMoneyFromGbp(snap.unit.weeklyRentMinorGbp)}
                     </TableCell>
                     <TableCell className="text-right font-mono text-xs font-medium text-emerald-600 tabular-nums dark:text-emerald-400">
-                      {formatMoneyFromGbp(
-                        snap.collectedMinorGbp,
-                        ctx.currency,
-                        ctx.fxRates
-                      )}
+                      {formatMoneyFromGbp(snap.collectedMinorGbp)}
                     </TableCell>
                     <TableCell
                       className={`text-right font-mono text-xs font-semibold tabular-nums ${
@@ -216,21 +196,14 @@ export default async function PropertiesPage({
                       }`}
                     >
                       {snap.activeTenancy
-                        ? formatMoneyFromGbp(
-                            snap.activeBalanceMinorGbp,
-                            ctx.currency,
-                            ctx.fxRates,
-                            { signed: true }
-                          )
+                        ? formatMoneyFromGbp(snap.activeBalanceMinorGbp, {
+                            signed: true,
+                          })
                         : "—"}
                     </TableCell>
                     <TableCell className="text-right font-mono text-xs text-amber-600 tabular-nums dark:text-amber-400">
                       {snap.voidLossMinorGbp > 0
-                        ? formatMoneyFromGbp(
-                            snap.voidLossMinorGbp,
-                            ctx.currency,
-                            ctx.fxRates
-                          )
+                        ? formatMoneyFromGbp(snap.voidLossMinorGbp)
                         : "—"}
                     </TableCell>
                     <TableCell className="text-right">
@@ -239,8 +212,6 @@ export default async function PropertiesPage({
                           taxYearId={ctx.taxYear.id}
                           units={dataset.units}
                           tenancies={dataset.tenancies}
-                          activeCurrency={ctx.currency}
-                          fxRates={ctx.fxRates}
                           defaultUnitId={snap.unit.id}
                           trigger={
                             <Button size="xs" variant="outline">
@@ -249,17 +220,11 @@ export default async function PropertiesPage({
                           }
                         />
                         {snap.activeTenancy ? (
-                          <EditTenancyDialog
-                            tenancy={snap.activeTenancy}
-                            activeCurrency={ctx.currency}
-                            fxRates={ctx.fxRates}
-                          />
+                          <EditTenancyDialog tenancy={snap.activeTenancy} />
                         ) : (
                           <MoveInTenantDialog
                             units={dataset.units}
                             defaultUnitId={snap.unit.id}
-                            activeCurrency={ctx.currency}
-                            fxRates={ctx.fxRates}
                             trigger={
                               <Button size="xs" variant="secondary">
                                 Move In

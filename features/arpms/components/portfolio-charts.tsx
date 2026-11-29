@@ -8,7 +8,7 @@ export function PortfolioCharts({
   model: PortfolioOverviewModel
   printMode?: boolean
 }) {
-  const { propertyRollups, currency, fxRates, totals } = model
+  const { propertyRollups, totals } = model
 
   const maxVal = Math.max(
     1,
@@ -20,7 +20,6 @@ export function PortfolioCharts({
 
   return (
     <div className="grid gap-4 lg:grid-cols-12">
-      {/* Left: Pure Server-Rendered SVG Collection vs Expected by Property */}
       <div
         className={`border p-4 lg:col-span-7 ${
           printMode
@@ -77,7 +76,7 @@ export function PortfolioCharts({
                     </span>
                   </span>
                   <span className="ml-2 shrink-0 font-mono text-[11px] tabular-nums">
-                    {formatMoneyFromGbp(prop.collectedMinorGbp, currency, fxRates)}{" "}
+                    {formatMoneyFromGbp(prop.collectedMinorGbp)}{" "}
                     <span className="text-muted-foreground">
                       ({prop.collectionRatePct}%)
                     </span>
@@ -90,7 +89,6 @@ export function PortfolioCharts({
                   role="img"
                   aria-label={`${prop.property.name} rent collection vs expected`}
                 >
-                  {/* Top bar: Occupied + Void stacked benchmark */}
                   <rect
                     x="0"
                     y="1"
@@ -114,7 +112,6 @@ export function PortfolioCharts({
                     fill="#f59e0b"
                   />
 
-                  {/* Bottom bar: Collected */}
                   <rect
                     x="0"
                     y="11"
@@ -137,7 +134,6 @@ export function PortfolioCharts({
         </div>
       </div>
 
-      {/* Right: Portfolio Health & Automated Breakdown */}
       <div
         className={`border p-4 lg:col-span-5 ${
           printMode
@@ -160,23 +156,19 @@ export function PortfolioCharts({
           <div className="flex items-center justify-between border-b border-border/60 pb-2">
             <span className="text-muted-foreground">Occupied Rent Billed</span>
             <span className="font-mono font-semibold tabular-nums">
-              {formatMoneyFromGbp(
-                totals.occupiedExpectedMinorGbp,
-                currency,
-                fxRates
-              )}
+              {formatMoneyFromGbp(totals.occupiedExpectedMinorGbp)}
             </span>
           </div>
           <div className="flex items-center justify-between border-b border-border/60 pb-2">
             <span className="text-muted-foreground">Void / Empty Weeks Missed</span>
             <span className="font-mono font-semibold text-amber-600 tabular-nums dark:text-amber-400">
-              {formatMoneyFromGbp(totals.voidExpectedMinorGbp, currency, fxRates)}
+              {formatMoneyFromGbp(totals.voidExpectedMinorGbp)}
             </span>
           </div>
           <div className="flex items-center justify-between border-b border-border/60 pb-2">
             <span className="text-muted-foreground">Total Cash Collected</span>
             <span className="font-mono font-semibold text-emerald-600 tabular-nums dark:text-emerald-400">
-              {formatMoneyFromGbp(totals.collectedMinorGbp, currency, fxRates)}
+              {formatMoneyFromGbp(totals.collectedMinorGbp)}
             </span>
           </div>
           <div className="flex items-center justify-between border-b border-border/60 pb-2">
@@ -184,13 +176,13 @@ export function PortfolioCharts({
               Active Tenant Arrears (Owed)
             </span>
             <span className="font-mono font-semibold text-rose-600 tabular-nums dark:text-rose-400">
-              -{formatMoneyFromGbp(totals.activeArrearsMinorGbp, currency, fxRates)}
+              -{formatMoneyFromGbp(totals.activeArrearsMinorGbp)}
             </span>
           </div>
           <div className="flex items-center justify-between border-b border-border/60 pb-2">
             <span className="text-muted-foreground">Tenancy Overpayments / Credit</span>
             <span className="font-mono font-semibold text-sky-600 tabular-nums dark:text-sky-400">
-              +{formatMoneyFromGbp(totals.activeCreditMinorGbp, currency, fxRates)}
+              +{formatMoneyFromGbp(totals.activeCreditMinorGbp)}
             </span>
           </div>
           <div className="flex items-center justify-between">
@@ -198,7 +190,7 @@ export function PortfolioCharts({
               Agency Held Funds / Claims
             </span>
             <span className="font-mono font-semibold tabular-nums">
-              {formatMoneyFromGbp(totals.heldClaimsMinorGbp, currency, fxRates)}
+              {formatMoneyFromGbp(totals.heldClaimsMinorGbp)}
             </span>
           </div>
         </div>

@@ -11,6 +11,7 @@ import {
   createUnitService,
 } from "@/features/arpms/services"
 import type { ActionResult } from "@/features/arpms/types"
+import { requireActionSession } from "@/features/auth/services"
 
 function cleanStr(val: FormDataEntryValue | null): string {
   return typeof val === "string" ? val.trim() : ""
@@ -20,6 +21,8 @@ export async function createPropertyAction(
   _prev: ActionResult | null,
   formData: FormData
 ): Promise<ActionResult> {
+  const auth = await requireActionSession()
+  if (!auth.ok) return { ok: false, message: auth.message }
   const parsed = createPropertySchema.safeParse({
     name: cleanStr(formData.get("name")),
     street: cleanStr(formData.get("street")),
@@ -44,6 +47,8 @@ export async function createUnitAction(
   _prev: ActionResult | null,
   formData: FormData
 ): Promise<ActionResult> {
+  const auth = await requireActionSession()
+  if (!auth.ok) return { ok: false, message: auth.message }
   const parsed = createUnitSchema.safeParse({
     propertyId: cleanStr(formData.get("propertyId")),
     unitLabel: cleanStr(formData.get("unitLabel")),

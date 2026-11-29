@@ -1,0 +1,83 @@
+import { eq } from "drizzle-orm"
+
+import type { AuthUserDto, AuthUserWithSecrets } from "@/features/auth/types"
+import { getDb } from "@/lib/db"
+import { authUsers } from "@/lib/db/schemas"
+
+function mapDbUser(row: typeof authUsers.$inferSelect): AuthUserWithSecrets {
+  return {
+    id: row.id,
+    username: row.username,
+    passwordHash: row.passwordHash,
+    role: row.role,
+    activeSessionId: row.activeSessionId ?? null,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  }
+}
+
+export function toPublicAuthUserDto(user: AuthUserWithSecrets): AuthUserDto {
+  return {
+    id: user.id,
+    username: user.username,
+    role: user.role,
+    createdAt: user.createdAt,
+    updatedAt: user.updatedAt,
+  }
+}
+
+export async function findAuthUserByUsername(
+  username: string
+): Promise<AuthUserWithSecrets | null> {
+  const normalized = username.trim().toLowerCase()
+  const db = getDb()
+
+  const [row] = await db
+    .select()
+    .from(authUsers)
+    .where(eq(authUsers.username, normalized))
+  return row ? mapDbUser(row) : null
+}
+
+export async function findAuthUserById(
+  userId: string
+): Promise<AuthUserWithSecrets | null> {
+  const db = getDb()
+
+  const [row] = await db
+    .select()
+    .from(authUsers)
+    .where(eq(authUsers.id, userId))
+  return row ? mapDbUser(row) : null
+}
+
+export async function setActiveSessionForUser(
+  userId: string,
+  sessionId: string | null
+): Promise<void> {
+  const db = getDb()
+
+  await db
+    .update(authUsers)
+    .set({ activeSessionId: sessionId, updatedAt: new Date() })
+    .where(eq(authUsers.id, userId))
+}
+
+export async function updateUserPasswordAndSession(
+  userId: string,
+  passwordHash: string,
+  newSessionId: string
+): Promise<AuthUserWithSecrets | null> {
+  const db = getDb()
+
+  const [updated] = await db
+    .update(authUsers)
+    .set({
+      passwordHash,
+      activeSessionId: newSessionId,
+      updatedAt: new Date(),
+    })
+    .where(eq(authUsers.id, userId))
+    .returning()
+  return updated ? mapDbUser(updated) : null
+}

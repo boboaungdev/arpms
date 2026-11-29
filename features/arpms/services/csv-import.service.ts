@@ -12,7 +12,8 @@ import type {
   Property,
   RentalUnit,
 } from "@/features/arpms/types"
-import { createMockId } from "@/lib/mock-db/store"
+import { getReferenceTodayIso } from "@/lib/format/date"
+import { createId } from "@/lib/utils"
 
 export async function importParsedDirectoryRows(
   rows: ParsedDirectoryRow[],
@@ -47,7 +48,7 @@ export async function importParsedDirectoryRows(
 
     if (!property) {
       property = await insertProperty({
-        id: createMockId("prop"),
+        id: createId("prop"),
         code: `PROP-${String(propList.length + 1).padStart(2, "0")}`,
         name: row.propertyName,
         street: row.propertyName,
@@ -68,7 +69,7 @@ export async function importParsedDirectoryRows(
 
     if (!unit) {
       unit = await insertUnit({
-        id: createMockId("unit"),
+        id: createId("unit"),
         propertyId: property.id,
         unitLabel: row.unitLabel,
         displayName: row.addressUnit,
@@ -82,12 +83,12 @@ export async function importParsedDirectoryRows(
 
       if (!row.isVacant) {
         await insertTenancy({
-          id: createMockId("ten"),
+          id: createId("ten"),
           unitId: unit.id,
           tenantNames: row.tenantName.split("&").map((s) => s.trim()),
           displayName: row.tenantName,
           status: "active",
-          startDate: taxYear?.startDate ?? "2020-04-02",
+          startDate: taxYear?.startDate ?? getReferenceTodayIso(),
           weeklyRentMinorGbp: row.weeklyRentMinorGbp,
           billingCadence: "weekly",
           openingBalanceMinorGbp: 0,

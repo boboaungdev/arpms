@@ -156,37 +156,29 @@ export async function buildYearEndSummary(
         collectionRatePct: roundPct(coll, totalSched),
       })
     }
+  }
 
-    if (prop.id === "prop-church-175") {
-      const shopRows = snapshots.filter((s) => s.unit.unitType === "shop")
-      if (shopRows.length > 0) {
-        const occ = shopRows.reduce(
-          (s, r) => s + r.occupiedExpectedMinorGbp,
-          0
-        )
-        const voidExp = shopRows.reduce(
-          (s, r) => s + r.voidExpectedMinorGbp,
-          0
-        )
-        const totalSched = occ + voidExp
-        const coll = shopRows.reduce((s, r) => s + r.collectedMinorGbp, 0)
-        groups.push({
-          groupKey: "commercial-shops",
-          groupLabel: "COMMERCIAL SHOPS (173 & 175 CHURCH)",
-          rows: shopRows,
-          occupiedExpectedMinorGbp: occ,
-          voidExpectedMinorGbp: voidExp,
-          totalScheduledMinorGbp: totalSched,
-          collectedMinorGbp: coll,
-          activeArrearsMinorGbp: shopRows.reduce(
-            (s, r) => s + r.activeArrearsMinorGbp,
-            0
-          ),
-          voidLossMinorGbp: shopRows.reduce((s, r) => s + r.voidLossMinorGbp, 0),
-          collectionRatePct: roundPct(coll, totalSched),
-        })
-      }
-    }
+  const shopRows = snapshots.filter((s) => s.unit.unitType === "shop")
+  if (shopRows.length > 0) {
+    const occ = shopRows.reduce((s, r) => s + r.occupiedExpectedMinorGbp, 0)
+    const voidExp = shopRows.reduce((s, r) => s + r.voidExpectedMinorGbp, 0)
+    const totalSched = occ + voidExp
+    const coll = shopRows.reduce((s, r) => s + r.collectedMinorGbp, 0)
+    groups.push({
+      groupKey: "commercial-shops",
+      groupLabel: "COMMERCIAL SHOPS",
+      rows: shopRows,
+      occupiedExpectedMinorGbp: occ,
+      voidExpectedMinorGbp: voidExp,
+      totalScheduledMinorGbp: totalSched,
+      collectedMinorGbp: coll,
+      activeArrearsMinorGbp: shopRows.reduce(
+        (s, r) => s + r.activeArrearsMinorGbp,
+        0
+      ),
+      voidLossMinorGbp: shopRows.reduce((s, r) => s + r.voidLossMinorGbp, 0),
+      collectionRatePct: roundPct(coll, totalSched),
+    })
   }
 
   const occupiedExpectedMinorGbp = groups.reduce(

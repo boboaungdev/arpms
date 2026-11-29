@@ -8,16 +8,19 @@ import {
   FileSpreadsheet,
   Home,
   LayoutGrid,
+  LogOut,
   Settings,
   ShieldCheck,
+  UserCheck,
   Users,
 } from "lucide-react"
 
 import { cn } from "cn"
 import type { PropertyTreeNode } from "@/features/arpms/types"
+import { logoutAction } from "@/features/auth/actions/auth.actions"
+import type { AuthUserDto } from "@/features/auth/types"
 import { formatMoneyFromGbp } from "@/lib/format/money"
 import { buildConsoleHref } from "@/lib/format/url"
-import type { CurrencyCode, FxRates } from "@/lib/mock-db/types"
 
 const NAV_ITEMS = [
   { href: "/", label: "Control Overview", icon: LayoutGrid },
@@ -31,12 +34,10 @@ const NAV_ITEMS = [
 
 export function ConsoleSidebar({
   propertyTree,
-  currency,
-  fxRates,
+  currentUser,
 }: {
   propertyTree: PropertyTreeNode[]
-  currency: CurrencyCode
-  fxRates: FxRates
+  currentUser: AuthUserDto
 }) {
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -167,7 +168,7 @@ export function ConsoleSidebar({
                       </span>
                       {u.activeArrearsMinorGbp > 0 ? (
                         <span className="shrink-0 font-mono text-[9px] text-rose-600 dark:text-rose-400">
-                          -{formatMoneyFromGbp(u.activeArrearsMinorGbp, currency, fxRates, { compact: true })}
+                          -{formatMoneyFromGbp(u.activeArrearsMinorGbp, { compact: true })}
                         </span>
                       ) : u.occupancyStatus === "vacant" ? (
                         <span className="shrink-0 font-mono text-[9px] text-amber-600 dark:text-amber-400">
@@ -180,6 +181,34 @@ export function ConsoleSidebar({
               </div>
             </div>
           ))}
+        </div>
+      </div>
+
+      {/* Signed-in User & Sign Out */}
+      <div className="border-t border-sidebar-border p-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <UserCheck className="size-3.5 shrink-0 text-emerald-600" />
+            <div className="min-w-0 leading-tight">
+              <div className="truncate font-mono text-xs font-semibold">
+                {currentUser.username}
+              </div>
+              <div className="font-mono text-[10px] uppercase text-muted-foreground">
+                {currentUser.role} · 1-device lock
+              </div>
+            </div>
+          </div>
+
+          <form action={logoutAction}>
+            <button
+              type="submit"
+              title="Sign out"
+              className="inline-flex h-7 items-center gap-1 border border-border bg-background px-2 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              <LogOut className="size-3" />
+              <span>Exit</span>
+            </button>
+          </form>
         </div>
       </div>
     </aside>

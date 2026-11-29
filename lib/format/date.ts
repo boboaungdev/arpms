@@ -66,11 +66,37 @@ export interface UkTaxYearMonth {
   label: string // e.g. "April 2020"
 }
 
+export function getCurrentUkTaxYearStartYear(referenceDate = new Date()): number {
+  const year = referenceDate.getUTCFullYear()
+  const month = referenceDate.getUTCMonth() + 1 // 1..12
+  return month >= 4 ? year : year - 1
+}
+
+export function buildUkTaxYearRecord(startYear: number): {
+  id: string
+  label: string
+  shortCode: string
+  startDate: string
+  endDate: string
+} {
+  const nextShort = String(startYear + 1).slice(-2)
+  const startDate = getFirstThursdayOfTaxYear(startYear)
+  const endDate = addWeeksIso(startDate, 51)
+  return {
+    id: `fy-${startYear}-${nextShort}`,
+    label: `FY ${startYear}–${nextShort}`,
+    shortCode: `${String(startYear).slice(-2)}-${nextShort}`,
+    startDate,
+    endDate,
+  }
+}
+
 /**
  * Returns the 12 UK financial year months (April -> March) for a tax year ID or startDate.
  */
 export function getUkTaxYearMonths(taxYearStartIso: string): UkTaxYearMonth[] {
-  const startYear = Number(taxYearStartIso.slice(0, 4)) || 2020
+  const startYear =
+    Number(taxYearStartIso.slice(0, 4)) || getCurrentUkTaxYearStartYear()
   const months: UkTaxYearMonth[] = []
   for (let offset = 0; offset < 12; offset++) {
     const monthIndex = (3 + offset) % 12 // 3 = April (0-indexed)

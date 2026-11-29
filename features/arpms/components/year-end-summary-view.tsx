@@ -1,16 +1,11 @@
 import * as React from "react"
 import type { YearEndSummaryModel } from "@/features/arpms/types"
 import { formatMoneyFromGbp } from "@/lib/format/money"
-import type { CurrencyCode, FxRates } from "@/lib/mock-db/types"
 
 export function YearEndSummaryView({
   summary,
-  currency,
-  fxRates,
 }: {
   summary: YearEndSummaryModel
-  currency: CurrencyCode
-  fxRates: FxRates
 }) {
   return (
     <div className="space-y-4">
@@ -20,11 +15,7 @@ export function YearEndSummaryView({
             Total Scheduled Rent
           </div>
           <div className="font-mono text-sm font-bold tabular-nums">
-            {formatMoneyFromGbp(
-              summary.totals.totalScheduledMinorGbp,
-              currency,
-              fxRates
-            )}
+            {formatMoneyFromGbp(summary.totals.totalScheduledMinorGbp)}
           </div>
         </div>
         <div>
@@ -32,11 +23,7 @@ export function YearEndSummaryView({
             Total Collected
           </div>
           <div className="font-mono text-sm font-bold text-emerald-700 tabular-nums dark:text-emerald-400">
-            {formatMoneyFromGbp(
-              summary.totals.collectedMinorGbp,
-              currency,
-              fxRates
-            )}{" "}
+            {formatMoneyFromGbp(summary.totals.collectedMinorGbp)}{" "}
             <span className="text-[11px]">
               ({summary.totals.collectionRatePct}%)
             </span>
@@ -47,11 +34,7 @@ export function YearEndSummaryView({
             Void Loss (Empty)
           </div>
           <div className="font-mono text-sm font-bold text-amber-600 tabular-nums dark:text-amber-400">
-            {formatMoneyFromGbp(
-              summary.totals.voidLossMinorGbp,
-              currency,
-              fxRates
-            )}
+            {formatMoneyFromGbp(summary.totals.voidLossMinorGbp)}
           </div>
         </div>
         <div>
@@ -59,12 +42,7 @@ export function YearEndSummaryView({
             Active Arrears
           </div>
           <div className="font-mono text-sm font-bold text-rose-600 tabular-nums dark:text-rose-400">
-            -
-            {formatMoneyFromGbp(
-              summary.totals.activeArrearsMinorGbp,
-              currency,
-              fxRates
-            )}
+            -{formatMoneyFromGbp(summary.totals.activeArrearsMinorGbp)}
           </div>
         </div>
       </div>
@@ -85,42 +63,24 @@ export function YearEndSummaryView({
           <tbody>
             {summary.groups.map((grp) => (
               <React.Fragment key={grp.groupKey}>
-                <tr
-                  className="border-b border-neutral-300 bg-neutral-50 font-semibold dark:border-border dark:bg-muted/50"
-                >
+                <tr className="border-b border-neutral-300 bg-neutral-50 font-semibold dark:border-border dark:bg-muted/50">
                   <td colSpan={2} className="px-2 py-1.5 text-[10px] tracking-wider">
                     {grp.groupLabel}
                   </td>
                   <td className="px-2 py-1.5 text-right font-mono tabular-nums">
-                    {formatMoneyFromGbp(
-                      grp.totalScheduledMinorGbp,
-                      currency,
-                      fxRates
-                    )}
+                    {formatMoneyFromGbp(grp.totalScheduledMinorGbp)}
                   </td>
                   <td className="px-2 py-1.5 text-right font-mono text-emerald-700 tabular-nums dark:text-emerald-400">
-                    {formatMoneyFromGbp(
-                      grp.collectedMinorGbp,
-                      currency,
-                      fxRates
-                    )}
+                    {formatMoneyFromGbp(grp.collectedMinorGbp)}
                   </td>
                   <td className="px-2 py-1.5 text-right font-mono text-amber-600 tabular-nums dark:text-amber-400">
                     {grp.voidLossMinorGbp > 0
-                      ? formatMoneyFromGbp(
-                          grp.voidLossMinorGbp,
-                          currency,
-                          fxRates
-                        )
+                      ? formatMoneyFromGbp(grp.voidLossMinorGbp)
                       : "—"}
                   </td>
                   <td className="px-2 py-1.5 text-right font-mono text-rose-600 tabular-nums dark:text-rose-400">
                     {grp.activeArrearsMinorGbp > 0
-                      ? `-${formatMoneyFromGbp(
-                          grp.activeArrearsMinorGbp,
-                          currency,
-                          fxRates
-                        )}`
+                      ? `-${formatMoneyFromGbp(grp.activeArrearsMinorGbp)}`
                       : "—"}
                   </td>
                   <td className="px-2 py-1.5 text-right font-mono tabular-nums">
@@ -143,35 +103,19 @@ export function YearEndSummaryView({
                       {row.weeksGenerated}
                     </td>
                     <td className="px-2 py-1 text-right font-mono tabular-nums">
-                      {formatMoneyFromGbp(
-                        row.totalScheduledExpectedMinorGbp,
-                        currency,
-                        fxRates
-                      )}
+                      {formatMoneyFromGbp(row.totalScheduledExpectedMinorGbp)}
                     </td>
                     <td className="px-2 py-1 text-right font-mono tabular-nums">
-                      {formatMoneyFromGbp(
-                        row.collectedMinorGbp,
-                        currency,
-                        fxRates
-                      )}
+                      {formatMoneyFromGbp(row.collectedMinorGbp)}
                     </td>
                     <td className="px-2 py-1 text-right font-mono text-amber-600 tabular-nums dark:text-amber-400">
                       {row.voidLossMinorGbp > 0
-                        ? formatMoneyFromGbp(
-                            row.voidLossMinorGbp,
-                            currency,
-                            fxRates
-                          )
+                        ? formatMoneyFromGbp(row.voidLossMinorGbp)
                         : "—"}
                     </td>
                     <td className="px-2 py-1 text-right font-mono text-rose-600 tabular-nums dark:text-rose-400">
                       {row.activeArrearsMinorGbp > 0
-                        ? `-${formatMoneyFromGbp(
-                            row.activeArrearsMinorGbp,
-                            currency,
-                            fxRates
-                          )}`
+                        ? `-${formatMoneyFromGbp(row.activeArrearsMinorGbp)}`
                         : "—"}
                     </td>
                     <td className="px-2 py-1 text-right font-mono tabular-nums">

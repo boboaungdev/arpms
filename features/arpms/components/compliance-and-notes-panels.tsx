@@ -24,18 +24,14 @@ import {
   deleteOperationalEntryAction,
   markComplianceRenewedAction,
 } from "@/features/arpms/actions/compliance.actions"
-import type { ActionResult } from "@/features/arpms/types"
-import { CURRENCY_META } from "@/lib/format/money"
-import type { CurrencyCode, Property, RentalUnit } from "@/lib/mock-db/types"
+import type { ActionResult, Property, RentalUnit } from "@/features/arpms/types"
 
 export function AddComplianceDialog({
   properties,
   units,
-  activeCurrency,
 }: {
   properties: Property[]
   units: RentalUnit[]
-  activeCurrency: CurrencyCode
 }) {
   const router = useRouter()
   const [open, setOpen] = React.useState(false)
@@ -155,9 +151,7 @@ export function AddComplianceDialog({
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="comp-cost">
-                Cost ({CURRENCY_META[activeCurrency].symbol})
-              </Label>
+              <Label htmlFor="comp-cost">Cost (£)</Label>
               <Input
                 id="comp-cost"
                 name="costMajor"
@@ -268,11 +262,9 @@ export function ComplianceRowActions({
 export function AddOperationalEntryDialog({
   properties,
   units,
-  activeCurrency,
 }: {
   properties: Property[]
   units: RentalUnit[]
-  activeCurrency: CurrencyCode
 }) {
   const router = useRouter()
   const [open, setOpen] = React.useState(false)
@@ -397,9 +389,7 @@ export function AddOperationalEntryDialog({
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="op-amt">
-                Amount ({CURRENCY_META[activeCurrency].symbol})
-              </Label>
+              <Label htmlFor="op-amt">Amount (£)</Label>
               <Input
                 id="op-amt"
                 name="amountMajor"

@@ -1,4 +1,4 @@
-import { boolean, doublePrecision, integer, pgTable, text } from "drizzle-orm/pg-core"
+import { boolean, integer, pgTable, text } from "drizzle-orm/pg-core"
 
 export const automationRules = pgTable("automation_rules", {
   id: text("id").primaryKey(),
@@ -13,9 +13,4 @@ export const automationRules = pgTable("automation_rules", {
     .notNull()
     .default(true),
   lastRunAt: text("last_run_at"),
-})
-
-export const fxRates = pgTable("fx_rates", {
-  code: text("code").primaryKey(), // "GBP" | "USD" | "THB" | "EUR"
-  ratePerGbp: doublePrecision("rate_per_gbp").notNull(),
 })

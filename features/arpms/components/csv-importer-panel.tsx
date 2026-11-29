@@ -17,14 +17,13 @@ import { importCsvDirectoryAction } from "@/features/arpms/actions/automation.ac
 import { parseLegacyDirectoryCsv } from "@/features/arpms/services/csv-parser.service"
 import type { ParsedDirectoryRow } from "@/features/arpms/types"
 
-const SAMPLE_SNIPPET = `Address,Tenant Name,Rent (Weekly),Notes
-"5 Byron, Flat 1",J & R Stilles,90,4-weekly £360
-"173 Church, Flat 1",Empty,85,New EPC required - Steve Eker left 21/10/2020
-"175 Church, Flat 2",Kayliegh Castello,85,Mixed benefit + direct`
+const CSV_FORMAT_PLACEHOLDER = `Address,Tenant Name,Rent (Weekly),Notes
+"42 Victoria Ave, Flat 1",Jane Smith,120,Weekly rent
+"42 Victoria Ave, Flat 2",Empty,110,Vacant unit ready for move-in`
 
 export function CsvImporterPanel({ taxYearId }: { taxYearId: string }) {
   const router = useRouter()
-  const [csvText, setCsvText] = React.useState(SAMPLE_SNIPPET)
+  const [csvText, setCsvText] = React.useState("")
   const [pending, startTransition] = React.useTransition()
   const [resultMsg, setResultMsg] = React.useState<{
     ok: boolean
@@ -66,8 +65,8 @@ export function CsvImporterPanel({ taxYearId }: { taxYearId: string }) {
         </CardTitle>
         <CardDescription className="text-xs">
           Paste either your full old CSV sheet export or a 4-column{" "}
-          <code>Address, Tenant Name, Rent (Weekly), Notes</code> CSV to preview and
-          import properties/units directly into the in-memory store.
+          <code>Address, Tenant Name, Rent (Weekly), Notes</code> CSV to preview
+          and import properties/units directly into PostgreSQL.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4 pt-4">
@@ -92,7 +91,7 @@ export function CsvImporterPanel({ taxYearId }: { taxYearId: string }) {
           onChange={(e) => setCsvText(e.target.value)}
           rows={6}
           className="font-mono text-[11px]"
-          placeholder="Paste legacy PMS CSV contents here..."
+          placeholder={CSV_FORMAT_PLACEHOLDER}
         />
 
         {parsed.warnings.length > 0 ? (
@@ -163,7 +162,7 @@ export function CsvImporterPanel({ taxYearId }: { taxYearId: string }) {
           <Upload className="size-3.5" />
           {pending
             ? "Importing..."
-            : `Import ${parsed.rows.length} Unit(s) into Mock Store`}
+            : `Import ${parsed.rows.length} Unit(s) into PostgreSQL`}
         </Button>
       </CardContent>
     </Card>

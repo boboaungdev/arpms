@@ -15,6 +15,7 @@ import {
   markComplianceRenewedService,
 } from "@/features/arpms/services"
 import type { ActionResult } from "@/features/arpms/types"
+import { requireActionSession } from "@/features/auth/services"
 
 function cleanStr(val: FormDataEntryValue | null): string {
   return typeof val === "string" ? val.trim() : ""
@@ -24,6 +25,8 @@ export async function createComplianceRecordAction(
   _prev: ActionResult | null,
   formData: FormData
 ): Promise<ActionResult> {
+  const auth = await requireActionSession()
+  if (!auth.ok) return { ok: false, message: auth.message }
   const parsed = createComplianceRecordSchema.safeParse({
     propertyId: cleanStr(formData.get("propertyId")),
     unitId: cleanStr(formData.get("unitId")) || undefined,
@@ -55,6 +58,8 @@ export async function markComplianceRenewedAction(
   recordId: string,
   newExpiryDate: string
 ): Promise<ActionResult> {
+  const auth = await requireActionSession()
+  if (!auth.ok) return { ok: false, message: auth.message }
   const parsed = markComplianceRenewedSchema.safeParse({
     recordId,
     newExpiryDate,
@@ -78,6 +83,8 @@ export async function markComplianceRenewedAction(
 export async function deleteComplianceRecordAction(
   recordId: string
 ): Promise<ActionResult> {
+  const auth = await requireActionSession()
+  if (!auth.ok) return { ok: false, message: auth.message }
   const res = await deleteComplianceRecordService(recordId)
   if (res.ok) revalidatePath("/", "layout")
   return res
@@ -87,6 +94,8 @@ export async function createOperationalEntryAction(
   _prev: ActionResult | null,
   formData: FormData
 ): Promise<ActionResult> {
+  const auth = await requireActionSession()
+  if (!auth.ok) return { ok: false, message: auth.message }
   const parsed = createOperationalEntrySchema.safeParse({
     propertyId: cleanStr(formData.get("propertyId")),
     unitId: cleanStr(formData.get("unitId")) || undefined,
@@ -116,6 +125,8 @@ export async function createOperationalEntryAction(
 export async function deleteOperationalEntryAction(
   entryId: string
 ): Promise<ActionResult> {
+  const auth = await requireActionSession()
+  if (!auth.ok) return { ok: false, message: auth.message }
   const res = await deleteOperationalEntryService(entryId)
   if (res.ok) revalidatePath("/", "layout")
   return res

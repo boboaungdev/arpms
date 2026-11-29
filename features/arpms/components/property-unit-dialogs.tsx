@@ -33,15 +33,13 @@ import {
   updateTenancyAction,
   vacateUnitAction,
 } from "@/features/arpms/actions/tenancy.actions"
-import type { ActionResult } from "@/features/arpms/types"
-import { CURRENCY_META, formatMajorInput } from "@/lib/format/money"
 import type {
-  CurrencyCode,
-  FxRates,
+  ActionResult,
   Property,
   RentalUnit,
   Tenancy,
-} from "@/lib/mock-db/types"
+} from "@/features/arpms/types"
+import { formatMajorInput } from "@/lib/format/money"
 
 export function AddPropertyDialog() {
   const router = useRouter()
@@ -125,10 +123,8 @@ export function AddPropertyDialog() {
 
 export function AddUnitDialog({
   properties,
-  activeCurrency,
 }: {
   properties: Property[]
-  activeCurrency: CurrencyCode
 }) {
   const router = useRouter()
   const [open, setOpen] = React.useState(false)
@@ -206,9 +202,7 @@ export function AddUnitDialog({
               <Input id="unit-floor" name="floor" defaultValue="1st Floor" required />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="unit-rent">
-                Weekly Rent ({CURRENCY_META[activeCurrency].symbol})
-              </Label>
+              <Label htmlFor="unit-rent">Weekly Rent (£)</Label>
               <Input
                 id="unit-rent"
                 name="weeklyRentMajor"
@@ -242,18 +236,14 @@ export function AddUnitDialog({
 export function MoveInTenantDialog({
   units,
   defaultUnitId,
-  activeCurrency,
-  fxRates,
   trigger,
 }: {
   units: RentalUnit[]
   defaultUnitId?: string
-  activeCurrency: CurrencyCode
-  fxRates: FxRates
   trigger?: React.ReactElement
 }) {
   const [open, setOpen] = React.useState(false)
-  const formKey = `${open ? "open" : "closed"}-${defaultUnitId ?? ""}-${activeCurrency}`
+  const formKey = `${open ? "open" : "closed"}-${defaultUnitId ?? ""}`
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -281,8 +271,6 @@ export function MoveInTenantDialog({
           key={formKey}
           units={units}
           defaultUnitId={defaultUnitId}
-          activeCurrency={activeCurrency}
-          fxRates={fxRates}
           onDone={() => setOpen(false)}
         />
       </DialogContent>
@@ -293,14 +281,10 @@ export function MoveInTenantDialog({
 function MoveInTenantForm({
   units,
   defaultUnitId,
-  activeCurrency,
-  fxRates,
   onDone,
 }: {
   units: RentalUnit[]
   defaultUnitId?: string
-  activeCurrency: CurrencyCode
-  fxRates: FxRates
   onDone: () => void
 }) {
   const router = useRouter()
@@ -309,20 +293,14 @@ function MoveInTenantForm({
 
   const [selectedUnitId, setSelectedUnitId] = React.useState(initialUnitId)
   const [weeklyMajor, setWeeklyMajor] = React.useState(() =>
-    formatMajorInput(
-      initialUnit?.weeklyRentMinorGbp ?? 8500,
-      activeCurrency,
-      fxRates
-    )
+    formatMajorInput(initialUnit?.weeklyRentMinorGbp ?? 8500)
   )
 
   function handleUnitChange(nextId: string) {
     setSelectedUnitId(nextId)
     const nextUnit = units.find((u) => u.id === nextId)
     if (nextUnit) {
-      setWeeklyMajor(
-        formatMajorInput(nextUnit.weeklyRentMinorGbp, activeCurrency, fxRates)
-      )
+      setWeeklyMajor(formatMajorInput(nextUnit.weeklyRentMinorGbp))
     }
   }
 
@@ -378,9 +356,7 @@ function MoveInTenantForm({
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="mi-rent">
-            Weekly Rent ({CURRENCY_META[activeCurrency].symbol})
-          </Label>
+          <Label htmlFor="mi-rent">Weekly Rent (£)</Label>
           <Input
             id="mi-rent"
             name="weeklyRentMajor"
@@ -471,13 +447,9 @@ function MoveInTenantForm({
 
 export function EditTenancyDialog({
   tenancy,
-  activeCurrency,
-  fxRates,
   trigger,
 }: {
   tenancy: Tenancy
-  activeCurrency: CurrencyCode
-  fxRates: FxRates
   trigger?: React.ReactElement
 }) {
   const router = useRouter()
@@ -555,34 +527,24 @@ export function EditTenancyDialog({
           </div>
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="space-y-1.5">
-              <Label htmlFor="et-rent">
-                Weekly Rent ({CURRENCY_META[activeCurrency].symbol})
-              </Label>
+              <Label htmlFor="et-rent">Weekly Rent (£)</Label>
               <Input
                 id="et-rent"
                 name="weeklyRentMajor"
                 type="number"
                 step="0.01"
-                defaultValue={formatMajorInput(
-                  tenancy.weeklyRentMinorGbp,
-                  activeCurrency,
-                  fxRates
-                )}
+                defaultValue={formatMajorInput(tenancy.weeklyRentMinorGbp)}
                 className="font-mono"
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="et-dep">Bond / Deposit</Label>
+              <Label htmlFor="et-dep">Bond / Deposit (£)</Label>
               <Input
                 id="et-dep"
                 name="depositMajor"
                 type="number"
                 step="0.01"
-                defaultValue={formatMajorInput(
-                  tenancy.depositMinorGbp,
-                  activeCurrency,
-                  fxRates
-                )}
+                defaultValue={formatMajorInput(tenancy.depositMinorGbp)}
                 className="font-mono"
               />
             </div>

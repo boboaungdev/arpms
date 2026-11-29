@@ -1,72 +1,72 @@
-import { createSeedDatabase } from "@/lib/mock-db/seed"
-import { getDb, isDatabaseConfigured, type ArpmsDrizzleDb } from "./index"
+import { hashPassword } from "@/features/auth/services/password.service"
 import {
-  automationRules,
-  complianceRecords,
-  fxRates,
-  operationalEntries,
-  properties,
-  rentalUnits,
-  rentPayments,
-  taxYears,
-  tenancies,
-  weeklyRentCharges,
-} from "./schemas"
+  buildUkTaxYearRecord,
+  getCurrentUkTaxYearStartYear,
+} from "@/lib/format/date"
+import { getDb, isDatabaseConfigured, type ArpmsDrizzleDb } from "./index"
+import { authUsers, automationRules, taxYears } from "./schemas"
 
-function chunkArray<T>(items: T[], size = 250): T[][] {
-  const chunks: T[][] = []
-  for (let i = 0; i < items.length; i += size) {
-    chunks.push(items.slice(i, i + size))
-  }
-  return chunks
+export const DEFAULT_AUTOMATION_RULE_ROW = {
+  id: "auto-weekly-rent",
+  name: "Thursday W.COMM Rent Charge Engine",
+  description:
+    "Automatically accrues weekly rent for active tenancies every Thursday while isolating Vacant (Void) weeks so empty periods never inflate tenant arrears.",
+  enabled: true,
+  scheduleDay: "Thursday",
+  arrearsAlertThresholdWeeks: 2,
+  autoSeparateVoidLoss: true,
+  lastRunAt: null as string | null,
 }
 
 /**
- * Clears and seeds the PostgreSQL database with the 24-unit FY 2020-21 ARPMS portfolio.
+ * Idempotently seeds production baseline records in PostgreSQL:
+ * - Default admin accounts (`admin`, `bobo`) without overwriting existing passwords
+ * - Active UK financial tax year if no tax years exist yet
+ * - Default Thursday W.COMM automation rule if missing
  */
 export async function seedPostgresDatabase(db: ArpmsDrizzleDb) {
-  const seed = createSeedDatabase()
+  const [adminHash, boboHash] = await Promise.all([
+    hashPassword("admin"),
+    hashPassword("bobo"),
+  ])
 
-  await db.transaction(async (tx) => {
-    // Delete in dependency-safe order
-    await tx.delete(rentPayments)
-    await tx.delete(weeklyRentCharges)
-    await tx.delete(operationalEntries)
-    await tx.delete(complianceRecords)
-    await tx.delete(tenancies)
-    await tx.delete(rentalUnits)
-    await tx.delete(properties)
-    await tx.delete(taxYears)
-    await tx.delete(automationRules)
-    await tx.delete(fxRates)
+  await db
+    .insert(authUsers)
+    .values([
+      {
+        id: "usr-admin",
+        username: "admin",
+        passwordHash: adminHash,
+        role: "admin",
+        activeSessionId: null,
+      },
+      {
+        id: "usr-bobo",
+        username: "bobo",
+        passwordHash: boboHash,
+        role: "admin",
+        activeSessionId: null,
+      },
+    ])
+    .onConflictDoNothing({ target: authUsers.username })
 
-    await tx.insert(taxYears).values(seed.taxYears)
-    await tx.insert(properties).values(seed.properties)
-    await tx.insert(rentalUnits).values(seed.units)
-    await tx.insert(tenancies).values(seed.tenancies)
+  const existingTaxYears = await db
+    .select({ id: taxYears.id })
+    .from(taxYears)
+    .limit(1)
 
-    for (const batch of chunkArray(seed.weeklyCharges, 250)) {
-      await tx.insert(weeklyRentCharges).values(batch)
-    }
-    for (const batch of chunkArray(seed.rentPayments, 250)) {
-      await tx.insert(rentPayments).values(batch)
-    }
+  if (existingTaxYears.length === 0) {
+    const defaultFy = buildUkTaxYearRecord(getCurrentUkTaxYearStartYear())
+    await db
+      .insert(taxYears)
+      .values(defaultFy)
+      .onConflictDoNothing({ target: taxYears.id })
+  }
 
-    if (seed.complianceRecords.length > 0) {
-      await tx.insert(complianceRecords).values(seed.complianceRecords)
-    }
-    if (seed.operationalEntries.length > 0) {
-      await tx.insert(operationalEntries).values(seed.operationalEntries)
-    }
-
-    await tx.insert(automationRules).values(seed.automationRule)
-    await tx.insert(fxRates).values(
-      Object.entries(seed.fxRates).map(([code, ratePerGbp]) => ({
-        code,
-        ratePerGbp,
-      }))
-    )
-  })
+  await db
+    .insert(automationRules)
+    .values(DEFAULT_AUTOMATION_RULE_ROW)
+    .onConflictDoNothing({ target: automationRules.id })
 }
 
 async function runCli() {
@@ -82,18 +82,12 @@ async function runCli() {
   }
 
   const db = getDb()
-  if (!db) {
-    console.error("Could not initialize Drizzle PostgreSQL client.")
-    process.exit(1)
-  }
-
-  console.log("Seeding Supabase PostgreSQL with ARPMS 24-unit FY 2020–21 data...")
+  console.log("Seeding PostgreSQL with production users and baseline config...")
   await seedPostgresDatabase(db)
   console.log("Seed completed successfully.")
   process.exit(0)
 }
 
-// Run only when executed directly via `tsx lib/db/seed.ts`
 const isDirectCli =
   typeof process !== "undefined" &&
   process.argv[1]?.endsWith("lib/db/seed.ts")

@@ -5,18 +5,13 @@ import type { MonthlyReportModel } from "@/features/arpms/types"
 import { getUkTaxYearMonths } from "@/lib/format/date"
 import { formatMoneyFromGbp } from "@/lib/format/money"
 import { buildConsoleHref } from "@/lib/format/url"
-import type { CurrencyCode, FxRates } from "@/lib/mock-db/types"
 
 export function MonthlyReportView({
   report,
-  currency,
-  fxRates,
   currentQuery,
   printMode = false,
 }: {
   report: MonthlyReportModel
-  currency: CurrencyCode
-  fxRates: FxRates
   currentQuery?: Record<string, string | undefined>
   printMode?: boolean
 }) {
@@ -89,11 +84,7 @@ export function MonthlyReportView({
                 <td className="px-2 py-1 font-medium">{row.property.name}</td>
                 <td className="px-2 py-1">{row.unit.unitLabel}</td>
                 <td className="px-2 py-1 text-right font-mono tabular-nums">
-                  {formatMoneyFromGbp(
-                    row.weeklyRentMinorGbp,
-                    currency,
-                    fxRates
-                  )}
+                  {formatMoneyFromGbp(row.weeklyRentMinorGbp)}
                 </td>
                 <td className="px-2 py-1">
                   {row.isVacantInMonth ? (
@@ -108,27 +99,15 @@ export function MonthlyReportView({
                   {row.weeksInMonth}
                 </td>
                 <td className="px-2 py-1 text-right font-mono tabular-nums">
-                  {formatMoneyFromGbp(
-                    row.occupiedExpectedMinorGbp,
-                    currency,
-                    fxRates
-                  )}
+                  {formatMoneyFromGbp(row.occupiedExpectedMinorGbp)}
                 </td>
                 <td className="px-2 py-1 text-right font-mono text-amber-600 tabular-nums dark:text-amber-400">
                   {row.voidExpectedMinorGbp > 0
-                    ? formatMoneyFromGbp(
-                        row.voidExpectedMinorGbp,
-                        currency,
-                        fxRates
-                      )
+                    ? formatMoneyFromGbp(row.voidExpectedMinorGbp)
                     : "—"}
                 </td>
                 <td className="px-2 py-1 text-right font-mono font-semibold text-emerald-700 tabular-nums dark:text-emerald-400">
-                  {formatMoneyFromGbp(
-                    row.collectedMinorGbp,
-                    currency,
-                    fxRates
-                  )}
+                  {formatMoneyFromGbp(row.collectedMinorGbp)}
                 </td>
                 <td
                   className={cn(
@@ -140,9 +119,7 @@ export function MonthlyReportView({
                         : "text-neutral-500"
                   )}
                 >
-                  {formatMoneyFromGbp(row.rentDiffMinorGbp, currency, fxRates, {
-                    signed: true,
-                  })}
+                  {formatMoneyFromGbp(row.rentDiffMinorGbp, { signed: true })}
                 </td>
               </tr>
             ))}
@@ -153,25 +130,13 @@ export function MonthlyReportView({
                 TOTAL REC&apos;D vs SCHEDULED ({report.monthLabel})
               </td>
               <td className="px-2 py-2 text-right font-mono tabular-nums">
-                {formatMoneyFromGbp(
-                  report.totals.occupiedExpectedMinorGbp,
-                  currency,
-                  fxRates
-                )}
+                {formatMoneyFromGbp(report.totals.occupiedExpectedMinorGbp)}
               </td>
               <td className="px-2 py-2 text-right font-mono text-amber-600 tabular-nums dark:text-amber-400">
-                {formatMoneyFromGbp(
-                  report.totals.voidExpectedMinorGbp,
-                  currency,
-                  fxRates
-                )}
+                {formatMoneyFromGbp(report.totals.voidExpectedMinorGbp)}
               </td>
               <td className="px-2 py-2 text-right font-mono text-emerald-700 tabular-nums dark:text-emerald-400">
-                {formatMoneyFromGbp(
-                  report.totals.collectedMinorGbp,
-                  currency,
-                  fxRates
-                )}
+                {formatMoneyFromGbp(report.totals.collectedMinorGbp)}
               </td>
               <td className="px-2 py-2 text-right font-mono tabular-nums">
                 {report.totals.collectionRatePct}%
