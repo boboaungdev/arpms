@@ -1,13 +1,10 @@
 import { Suspense } from "react"
 
-import { listBusinesses } from "@/features/businesses/repository"
-import { listCategories } from "@/features/categories/repository"
-import { listStaffMembers } from "@/features/compliance/repository"
-import { getCurrencyContext } from "@/features/currency/repository"
-import { ConsoleSidebar } from "@/features/dashboard/components/console-sidebar"
-import { ConsoleTopbar } from "@/features/dashboard/components/console-topbar"
-import { listRooms } from "@/features/locations/repository"
-import { getLocationTree } from "@/features/locations/service"
+import { ConsoleSidebar } from "@/features/arpms/components/console-sidebar"
+import { ConsoleTopbar } from "@/features/arpms/components/console-topbar"
+import { getPortfolioDataset } from "@/features/arpms/repositories"
+import { getPropertyTree } from "@/features/arpms/services"
+import { getCurrencyContext } from "@/features/currency/repositories"
 
 export const dynamic = "force-dynamic"
 
@@ -16,36 +13,31 @@ export default async function ConsoleLayout({
 }: {
   children: React.ReactNode
 }) {
-  const [
-    locationTree,
-    businesses,
-    rooms,
-    categories,
-    staffMembers,
-    currencyCtx,
-  ] = await Promise.all([
-    getLocationTree(),
-    listBusinesses(),
-    listRooms(),
-    listCategories(),
-    listStaffMembers(),
+  const [dataset, currencyCtx] = await Promise.all([
+    getPortfolioDataset(),
     getCurrencyContext(),
   ])
+  const propertyTree = await getPropertyTree(dataset.activeTaxYear?.id)
 
   return (
     <div className="print-reset-layout flex min-h-screen bg-background text-foreground">
-      <Suspense fallback={<div className="no-print hidden w-64 border-r lg:block" />}>
-        <ConsoleSidebar locationTree={locationTree} />
+      <Suspense
+        fallback={<div className="no-print hidden w-68 border-r lg:block" />}
+      >
+        <ConsoleSidebar
+          propertyTree={propertyTree}
+          currency={currencyCtx.activeCurrency}
+          fxRates={currencyCtx.fxRates}
+        />
       </Suspense>
 
       <div className="print-reset-layout flex min-w-0 flex-1 flex-col">
         <Suspense fallback={<div className="no-print h-12 border-b" />}>
           <ConsoleTopbar
-            locationTree={locationTree}
-            businesses={businesses}
-            rooms={rooms}
-            categories={categories}
-            staffMembers={staffMembers}
+            propertyTree={propertyTree}
+            units={dataset.units}
+            tenancies={dataset.tenancies}
+            taxYears={dataset.taxYears}
             activeCurrency={currencyCtx.activeCurrency}
             fxRates={currencyCtx.fxRates}
           />

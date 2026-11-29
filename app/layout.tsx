@@ -13,9 +13,9 @@ const fontMono = Geist_Mono({
 })
 
 export const metadata: Metadata = {
-  title: "Business Ops Console — Multi-Unit Ledger & A4 Reporting",
+  title: "ARPMS — Automated Rental Property Management System",
   description:
-    "Internal multi-business microservices admin console with location hierarchy, manual dated ledger, and printable A4 reports.",
+    "Automated weekly & monthly rent schedules, arrears/void separation, tenant & deposit ledger, compliance alerts, and A4 property reports.",
 }
 
 export default function RootLayout({

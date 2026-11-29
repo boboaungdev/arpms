@@ -1,0 +1,136 @@
+import {
+  findAllComplianceRecords,
+  findAllOperationalEntries,
+  findAllProperties,
+  findAllUnits,
+} from "@/features/arpms/repositories"
+import type {
+  ComplianceRecord,
+  ComplianceView,
+  OperationalEntry,
+  OperationalEntryView,
+  Property,
+  RentalUnit,
+  TaxYear,
+} from "@/features/arpms/types"
+import { daysUntilDate } from "@/lib/format/date"
+
+function getComplianceReferenceIso(taxYear: TaxYear): string {
+  if (taxYear.id === "fy-2020-21") return "2021-03-18"
+  return new Date().toISOString().slice(0, 10)
+}
+
+export function buildComplianceViewsFromData(params: {
+  taxYear: TaxYear
+  properties: Property[]
+  units: RentalUnit[]
+  complianceRecords: ComplianceRecord[]
+  allowedUnitIds?: string[]
+}): ComplianceView[] {
+  const refIso = getComplianceReferenceIso(params.taxYear)
+  const unitSet = params.allowedUnitIds ? new Set(params.allowedUnitIds) : null
+  const allowedPropIds = unitSet
+    ? new Set(
+        params.units
+          .filter((u) => unitSet.has(u.id))
+          .map((u) => u.propertyId)
+      )
+    : null
+  const propMap = new Map(params.properties.map((p) => [p.id, p]))
+  const unitMap = new Map(params.units.map((u) => [u.id, u]))
+
+  return params.complianceRecords
+    .filter((rec) => {
+      if (rec.unitId && unitSet && !unitSet.has(rec.unitId)) return false
+      if (allowedPropIds && !allowedPropIds.has(rec.propertyId)) return false
+      return true
+    })
+    .map((record) => {
+      const property = propMap.get(record.propertyId)!
+      const unit = record.unitId ? unitMap.get(record.unitId) : undefined
+      const daysRemaining = daysUntilDate(record.expiryDate, refIso)
+
+      let status: ComplianceView["status"] = "valid"
+      if (record.actionRequired) {
+        status = "action_required"
+      } else if (daysRemaining < 0) {
+        status = "expired"
+      } else if (daysRemaining <= 45) {
+        status = "expiring_soon"
+      }
+
+      return {
+        record,
+        property,
+        unit,
+        status,
+        daysRemaining,
+      }
+    })
+    .sort((a, b) => a.daysRemaining - b.daysRemaining)
+}
+
+export function buildOperationalEntryViewsFromData(params: {
+  properties: Property[]
+  units: RentalUnit[]
+  operationalEntries: OperationalEntry[]
+  allowedUnitIds?: string[]
+}): OperationalEntryView[] {
+  const unitSet = params.allowedUnitIds ? new Set(params.allowedUnitIds) : null
+  const allowedPropIds = unitSet
+    ? new Set(
+        params.units
+          .filter((u) => unitSet.has(u.id))
+          .map((u) => u.propertyId)
+      )
+    : null
+  const propMap = new Map(params.properties.map((p) => [p.id, p]))
+  const unitMap = new Map(params.units.map((u) => [u.id, u]))
+
+  return params.operationalEntries
+    .filter((entry) => {
+      if (entry.unitId && unitSet && !unitSet.has(entry.unitId)) return false
+      if (allowedPropIds && !allowedPropIds.has(entry.propertyId)) return false
+      return true
+    })
+    .map((entry) => ({
+      entry,
+      property: propMap.get(entry.propertyId)!,
+      unit: entry.unitId ? unitMap.get(entry.unitId) : undefined,
+    }))
+    .sort((a, b) => b.entry.entryDate.localeCompare(a.entry.entryDate))
+}
+
+export async function listComplianceViews(
+  taxYear: TaxYear,
+  allowedUnitIds?: string[]
+): Promise<ComplianceView[]> {
+  const [properties, units, complianceRecords] = await Promise.all([
+    findAllProperties(),
+    findAllUnits(),
+    findAllComplianceRecords(),
+  ])
+  return buildComplianceViewsFromData({
+    taxYear,
+    properties,
+    units,
+    complianceRecords,
+    allowedUnitIds,
+  })
+}
+
+export async function listOperationalEntryViews(
+  allowedUnitIds?: string[]
+): Promise<OperationalEntryView[]> {
+  const [properties, units, operationalEntries] = await Promise.all([
+    findAllProperties(),
+    findAllUnits(),
+    findAllOperationalEntries(),
+  ])
+  return buildOperationalEntryViewsFromData({
+    properties,
+    units,
+    operationalEntries,
+    allowedUnitIds,
+  })
+}

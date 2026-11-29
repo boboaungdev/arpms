@@ -1,0 +1,58 @@
+"use server"
+
+import { revalidatePath } from "next/cache"
+
+import {
+  deleteRentPaymentSchema,
+  recordRentPaymentSchema,
+} from "@/features/arpms/schemas"
+import {
+  deleteRentPaymentService,
+  recordRentPaymentService,
+} from "@/features/arpms/services"
+import type { ActionResult } from "@/features/arpms/types"
+
+function cleanStr(val: FormDataEntryValue | null): string {
+  return typeof val === "string" ? val.trim() : ""
+}
+
+export async function recordRentPaymentAction(
+  _prev: ActionResult | null,
+  formData: FormData
+): Promise<ActionResult> {
+  const parsed = recordRentPaymentSchema.safeParse({
+    taxYearId: cleanStr(formData.get("taxYearId")),
+    unitId: cleanStr(formData.get("unitId")),
+    paymentDate: cleanStr(formData.get("paymentDate")),
+    weekCommencing: cleanStr(formData.get("weekCommencing")) || undefined,
+    amountMajor: formData.get("amountMajor"),
+    paymentMethod: cleanStr(formData.get("paymentMethod")) || "bank_transfer",
+    payerType: cleanStr(formData.get("payerType")) || "tenant",
+    referenceNo: cleanStr(formData.get("referenceNo")) || undefined,
+    notes: cleanStr(formData.get("notes")) || undefined,
+  })
+
+  if (!parsed.success) {
+    return {
+      ok: false,
+      message: parsed.error.issues[0]?.message ?? "Invalid payment details.",
+    }
+  }
+
+  const res = await recordRentPaymentService(parsed.data)
+  if (res.ok) revalidatePath("/", "layout")
+  return res
+}
+
+export async function deleteRentPaymentAction(
+  paymentId: string
+): Promise<ActionResult> {
+  const parsed = deleteRentPaymentSchema.safeParse({ paymentId })
+  if (!parsed.success) {
+    return { ok: false, message: "Invalid payment ID." }
+  }
+
+  const res = await deleteRentPaymentService(parsed.data.paymentId)
+  if (res.ok) revalidatePath("/", "layout")
+  return res
+}

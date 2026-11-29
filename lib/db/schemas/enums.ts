@@ -1,0 +1,63 @@
+import { pgEnum } from "drizzle-orm/pg-core"
+
+export const unitTypeEnum = pgEnum("unit_type", ["flat", "shop"])
+
+export const billingCadenceEnum = pgEnum("billing_cadence", [
+  "weekly",
+  "four_weekly",
+  "pcm",
+])
+
+export const tenancyStatusEnum = pgEnum("tenancy_status", [
+  "active",
+  "notice_given",
+  "ended",
+])
+
+export const paymentSourceEnum = pgEnum("payment_source", [
+  "tenant",
+  "housing_benefit",
+  "mixed",
+])
+
+export const paymentMethodEnum = pgEnum("payment_method", [
+  "bank_transfer",
+  "standing_order",
+  "housing_benefit",
+  "cash",
+  "card",
+  "agency",
+])
+
+export const paymentPayerTypeEnum = pgEnum("payment_payer_type", [
+  "tenant",
+  "benefit_authority",
+  "agent",
+])
+
+export const complianceCertTypeEnum = pgEnum("compliance_cert_type", [
+  "epc",
+  "gas_safety",
+  "eicr",
+  "fire_insurance",
+  "buildings_insurance",
+  "deposit_protection",
+  "hmo_license",
+])
+
+export const operationalEntryKindEnum = pgEnum("operational_entry_kind", [
+  "expense",
+  "note",
+  "claim",
+])
+
+export const operationalCategoryEnum = pgEnum("operational_category", [
+  "repairs",
+  "compliance",
+  "insurance",
+  "utilities",
+  "management_fee",
+  "legal_police",
+  "handover_note",
+  "general",
+])

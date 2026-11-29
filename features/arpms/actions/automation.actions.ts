@@ -1,0 +1,100 @@
+"use server"
+
+import { revalidatePath } from "next/cache"
+
+import {
+  importCsvDirectorySchema,
+  rolloverNewTaxYearSchema,
+} from "@/features/arpms/schemas"
+import {
+  catchUpTaxYearWeeks,
+  createAndRolloverTaxYear,
+  generateNextWeekCycle,
+  importParsedDirectoryRows,
+  parseLegacyDirectoryCsv,
+} from "@/features/arpms/services"
+import type { ActionResult } from "@/features/arpms/types"
+
+export async function runNextWeekAutomationAction(
+  taxYearId: string
+): Promise<ActionResult> {
+  const res = await generateNextWeekCycle(taxYearId)
+  revalidatePath("/", "layout")
+  return {
+    ok: true,
+    message:
+      res.addedCount > 0
+        ? `Generated ${res.addedCount} weekly rent charges through Week ${res.weekNumber} (${res.weekCommencing}).`
+        : `All units are already up to date through Week ${res.weekNumber}.`,
+  }
+}
+
+export async function catchUpWeek52AutomationAction(
+  taxYearId: string
+): Promise<ActionResult> {
+  const res = await catchUpTaxYearWeeks(taxYearId, 52)
+  revalidatePath("/", "layout")
+  return {
+    ok: true,
+    message:
+      res.addedCount > 0
+        ? `Auto-filled ${res.addedCount} missing W.COMM rent charges across units through Week 52.`
+        : "All units already have all 52 W.COMM weeks generated.",
+  }
+}
+
+export async function rolloverNewTaxYearAction(
+  startYear: number,
+  initialWeeks = 4
+): Promise<ActionResult> {
+  const parsed = rolloverNewTaxYearSchema.safeParse({ startYear, initialWeeks })
+  if (!parsed.success) {
+    return {
+      ok: false,
+      message:
+        parsed.error.issues[0]?.message ?? "Invalid tax year parameters.",
+    }
+  }
+
+  const res = await createAndRolloverTaxYear(
+    parsed.data.startYear,
+    parsed.data.initialWeeks
+  )
+  revalidatePath("/", "layout")
+  return {
+    ok: true,
+    message: `Created/updated ${res.label} with ${res.generatedCharges} automated weekly charges and carried forward closing tenancy balances.`,
+    extraId: res.taxYearId,
+  }
+}
+
+export async function importCsvDirectoryAction(
+  csvText: string,
+  taxYearId: string
+): Promise<ActionResult> {
+  const parsedInput = importCsvDirectorySchema.safeParse({ csvText, taxYearId })
+  if (!parsedInput.success) {
+    return {
+      ok: false,
+      message: parsedInput.error.issues[0]?.message ?? "Invalid CSV payload.",
+    }
+  }
+
+  const parsedCsv = parseLegacyDirectoryCsv(parsedInput.data.csvText)
+  if (parsedCsv.rows.length === 0) {
+    return {
+      ok: false,
+      message: parsedCsv.warnings[0] ?? "No valid rows found in CSV.",
+    }
+  }
+
+  const res = await importParsedDirectoryRows(
+    parsedCsv.rows,
+    parsedInput.data.taxYearId
+  )
+  revalidatePath("/", "layout")
+  return {
+    ok: true,
+    message: `Imported ${parsedCsv.rows.length} rows (${res.createdProperties} new properties, ${res.createdUnits} new units, ${res.updatedUnits} updated).`,
+  }
+}

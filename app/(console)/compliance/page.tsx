@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { FileSpreadsheet, ShieldAlert, Users } from "lucide-react"
+import { FileSpreadsheet, ShieldAlert, Wrench } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -18,22 +18,20 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { listBusinesses } from "@/features/businesses/repository"
 import {
-  AddPolicyDialog,
-  AddStaffDialog,
-  PolicyRowActions,
-  StaffRowActions,
-} from "@/features/compliance/components/compliance-crud-panels"
-import {
-  listPolicyComplianceViews,
-  listStaffMemberViews,
-} from "@/features/compliance/service"
+  AddComplianceDialog,
+  AddOperationalEntryDialog,
+  ComplianceRowActions,
+  DeleteOperationalButton,
+} from "@/features/arpms/components/compliance-and-notes-panels"
 import {
   pickParam,
-  resolveConsoleContext,
-  type ConsolePageSearchParams,
-} from "@/features/dashboard/query"
+  resolveArpmsContext,
+  type ArpmsSearchParams,
+  listComplianceViews,
+  listOperationalEntryViews,
+} from "@/features/arpms/services"
+import { getPortfolioDataset } from "@/features/arpms/repositories"
 import { formatDisplayDate } from "@/lib/format/date"
 import { formatMoneyFromGbp } from "@/lib/format/money"
 import { buildConsoleHref } from "@/lib/format/url"
@@ -41,22 +39,21 @@ import { buildConsoleHref } from "@/lib/format/url"
 export default async function CompliancePage({
   searchParams,
 }: {
-  searchParams: Promise<ConsolePageSearchParams>
+  searchParams: Promise<ArpmsSearchParams>
 }) {
   const sp = await searchParams
-  const ctx = await resolveConsoleContext(sp)
+  const ctx = await resolveArpmsContext(sp)
 
-  const [businesses, policies, staffList] = await Promise.all([
-    listBusinesses(),
-    listPolicyComplianceViews(ctx.scope.businessIds),
-    listStaffMemberViews(ctx.scope.businessIds),
+  const [dataset, compliance, entries] = await Promise.all([
+    getPortfolioDataset(ctx.taxYear.id),
+    listComplianceViews(ctx.taxYear, ctx.scope.unitIds),
+    listOperationalEntryViews(ctx.scope.unitIds),
   ])
 
   const currentQuery: Record<string, string | undefined> = {
+    fy: ctx.taxYear.id,
     scope: pickParam(sp.scope),
-    preset: pickParam(sp.preset),
-    from: pickParam(sp.from),
-    to: pickParam(sp.to),
+    month: pickParam(sp.month),
   }
 
   return (
@@ -64,11 +61,11 @@ export default async function CompliancePage({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-lg font-semibold tracking-tight">
-            Fire Insurance, Permits &amp; Staff Roster
+            Compliance Certificates, Repairs &amp; Claims
           </h1>
           <p className="text-xs text-muted-foreground">
-            {ctx.scope.scopeLabel} · Track government fire insurance certificates,
-            expiry dates, and payroll baseline in memory.
+            {ctx.scope.scopeLabel} · Track EPC assessments, Gas Safety (CP12),
+            EICR, Fire Insurance, deposit protection, and agency-held claims.
           </p>
         </div>
 
@@ -85,190 +82,199 @@ export default async function CompliancePage({
             }
           >
             <FileSpreadsheet className="size-3.5" />
-            Print A4 Compliance
+            Print Compliance A4
           </Button>
-          <AddStaffDialog
-            businesses={businesses}
+          <AddOperationalEntryDialog
+            properties={dataset.properties}
+            units={dataset.units}
             activeCurrency={ctx.currency}
-            defaultBusinessId={ctx.scope.businessIds[0]}
           />
-          <AddPolicyDialog
-            businesses={businesses}
+          <AddComplianceDialog
+            properties={dataset.properties}
+            units={dataset.units}
             activeCurrency={ctx.currency}
-            defaultBusinessId={ctx.scope.businessIds[0]}
           />
         </div>
       </div>
 
-      {/* Fire Insurance & Statutory Permits */}
+      {/* Compliance Certificates Table */}
       <Card>
         <CardHeader className="border-b">
-          <CardTitle className="flex items-center gap-2">
-            <ShieldAlert className="size-4 text-primary" />
-            Fire Insurance &amp; Statutory Permits ({policies.length})
+          <CardTitle className="flex items-center gap-2 text-sm">
+            <ShieldAlert className="size-4 text-amber-600" />
+            Certificates &amp; Landlord Insurance ({compliance.length})
           </CardTitle>
-          <CardDescription>
-            Policies expiring within 30 days are automatically highlighted across the
-            console and compliance reports.
+          <CardDescription className="text-xs">
+            Automatically surfaces expired or action-required certificates (e.g., New
+            EPC required on 173 Church, Flat 1).
           </CardDescription>
         </CardHeader>
-        <CardContent className="px-0 py-0">
+        <CardContent className="p-0">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Policy / Permit</TableHead>
-                <TableHead>Business &amp; Room</TableHead>
-                <TableHead>Provider / Authority</TableHead>
-                <TableHead>Expiry Date</TableHead>
-                <TableHead className="text-right">Premium</TableHead>
-                <TableHead className="text-right">Coverage</TableHead>
+                <TableHead>Property / Unit</TableHead>
+                <TableHead>Certificate</TableHead>
+                <TableHead>Provider &amp; Ref</TableHead>
+                <TableHead>Expiry</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead className="w-12 text-right">Remove</TableHead>
+                <TableHead className="text-right">Cost</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {policies.map(
-                ({
-                  policy,
-                  businessCode,
-                  businessName,
-                  locationLabel,
-                  daysRemaining,
-                  status,
-                }) => (
-                  <TableRow key={policy.id}>
-                    <TableCell>
-                      <div className="font-medium">{policy.title}</div>
-                      <div className="font-mono text-[11px] text-muted-foreground">
-                        {policy.policyNumber} · {policy.policyType.replace("_", " ")}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className="font-medium">
-                        {businessCode} · {businessName}
-                      </div>
-                      <div className="text-[11px] text-muted-foreground">
-                        {locationLabel}
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-xs">{policy.providerName}</TableCell>
-                    <TableCell className="font-mono text-xs">
-                      {formatDisplayDate(policy.expiryDate)}
-                    </TableCell>
-                    <TableCell className="text-right font-mono tabular-nums">
-                      {formatMoneyFromGbp(
-                        policy.premiumMinorGbp,
-                        ctx.currency,
-                        ctx.fxRates
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right font-mono tabular-nums">
-                      {formatMoneyFromGbp(
-                        policy.coverageMinorGbp,
-                        ctx.currency,
-                        ctx.fxRates
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <Badge
-                        variant={
-                          status === "active"
+              {compliance.map((c) => (
+                <TableRow key={c.record.id}>
+                  <TableCell>
+                    <div className="font-medium">
+                      {c.unit ? c.unit.displayName : c.property.name}
+                    </div>
+                    <div className="text-[11px] text-muted-foreground">
+                      {c.unit ? "Unit Specific" : "Building-Wide"}
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <div className="font-medium">{c.record.title}</div>
+                    <div className="text-[11px] text-muted-foreground">
+                      {c.record.notes}
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-xs">
+                    <div>{c.record.providerName}</div>
+                    <div className="font-mono text-[10px] text-muted-foreground">
+                      {c.record.referenceNumber}
+                    </div>
+                  </TableCell>
+                  <TableCell className="font-mono text-xs">
+                    {formatDisplayDate(c.record.expiryDate)}
+                  </TableCell>
+                  <TableCell>
+                    <Badge
+                      variant={
+                        c.status === "valid"
+                          ? "outline"
+                          : c.status === "expiring_soon"
                             ? "secondary"
-                            : status === "expiring_soon"
-                              ? "outline"
-                              : "destructive"
-                        }
-                      >
-                        {daysRemaining < 0
-                          ? `Expired (${Math.abs(daysRemaining)}d)`
-                          : status === "expiring_soon"
-                            ? `Renew in ${daysRemaining}d`
-                            : `Active (${daysRemaining}d)`}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <PolicyRowActions id={policy.id} />
-                    </TableCell>
-                  </TableRow>
-                )
-              )}
+                            : "destructive"
+                      }
+                      className="font-mono text-[10px]"
+                    >
+                      {c.status === "action_required"
+                        ? "Action Required"
+                        : c.status === "expired"
+                          ? "Expired"
+                          : c.status === "expiring_soon"
+                            ? `Due in ${c.daysRemaining}d`
+                            : "Valid"}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-right font-mono text-xs tabular-nums">
+                    {c.record.costMinorGbp > 0
+                      ? formatMoneyFromGbp(
+                          c.record.costMinorGbp,
+                          ctx.currency,
+                          ctx.fxRates
+                        )
+                      : "—"}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <ComplianceRowActions
+                      recordId={c.record.id}
+                      needsAction={c.status !== "valid"}
+                    />
+                  </TableCell>
+                </TableRow>
+              ))}
             </TableBody>
           </Table>
         </CardContent>
       </Card>
 
-      {/* Staff Roster */}
+      {/* Maintenance, Claims & Handover Notes */}
       <Card>
         <CardHeader className="border-b">
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <CardTitle className="flex items-center gap-2">
-                <Users className="size-4 text-primary" />
-                Staff Roster &amp; Monthly Base Salary ({staffList.length})
-              </CardTitle>
-              <CardDescription>
-                Baseline monthly salaries for quick entry and A4 Payroll Register
-                comparison.
-              </CardDescription>
-            </div>
-            <Button
-              size="xs"
-              variant="outline"
-              render={
-                <Link
-                  href={buildConsoleHref("/reports", currentQuery, {
-                    template: "payroll",
-                  })}
-                />
-              }
-            >
-              A4 Payroll Sheet →
-            </Button>
-          </div>
+          <CardTitle className="flex items-center gap-2 text-sm">
+            <Wrench className="size-4" />
+            Maintenance, Claims &amp; Handover Notes ({entries.length})
+          </CardTitle>
+          <CardDescription className="text-xs">
+            Tracks repairs, police/damage claims (e.g. Move Holmes held funds £260),
+            and dated audit notes.
+          </CardDescription>
         </CardHeader>
-        <CardContent className="px-0 py-0">
+        <CardContent className="p-0">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Staff Name</TableHead>
-                <TableHead>Business</TableHead>
-                <TableHead>Role</TableHead>
-                <TableHead>Joined</TableHead>
-                <TableHead className="text-right">Monthly Base</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="w-16 text-right">Actions</TableHead>
+                <TableHead>Date</TableHead>
+                <TableHead>Property / Unit</TableHead>
+                <TableHead>Type</TableHead>
+                <TableHead>Title &amp; Details</TableHead>
+                <TableHead>Ref / Holder</TableHead>
+                <TableHead className="text-right">Amount</TableHead>
+                <TableHead className="text-right">Remove</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {staffList.map(({ staff, businessCode, businessName }) => (
-                <TableRow key={staff.id}>
-                  <TableCell className="font-medium">{staff.fullName}</TableCell>
-                  <TableCell>
-                    <span className="font-mono text-[11px] text-muted-foreground">
-                      {businessCode}
-                    </span>{" "}
-                    {businessName}
+              {entries.map((item) => (
+                <TableRow key={item.entry.id}>
+                  <TableCell className="font-mono text-xs text-muted-foreground">
+                    {formatDisplayDate(item.entry.entryDate)}
                   </TableCell>
-                  <TableCell className="text-xs text-muted-foreground">
-                    {staff.role}
-                  </TableCell>
-                  <TableCell className="font-mono text-xs">
-                    {formatDisplayDate(staff.startDate)}
-                  </TableCell>
-                  <TableCell className="text-right font-mono tabular-nums">
-                    {formatMoneyFromGbp(
-                      staff.monthlyBaseMinorGbp,
-                      ctx.currency,
-                      ctx.fxRates
+                  <TableCell className="font-medium text-xs">
+                    {item.unit ? (
+                      <Link
+                        href={buildConsoleHref(
+                          `/units/${item.unit.id}`,
+                          currentQuery
+                        )}
+                        className="hover:underline"
+                      >
+                        {item.unit.displayName}
+                      </Link>
+                    ) : (
+                      item.property.name
                     )}
                   </TableCell>
                   <TableCell>
-                    <Badge variant={staff.active ? "secondary" : "outline"}>
-                      {staff.active ? "Active" : "Inactive"}
+                    <Badge
+                      variant={
+                        item.entry.kind === "claim"
+                          ? "secondary"
+                          : item.entry.kind === "expense"
+                            ? "destructive"
+                            : "outline"
+                      }
+                      className="text-[10px]"
+                    >
+                      {item.entry.kind}
                     </Badge>
                   </TableCell>
+                  <TableCell>
+                    <div className="font-medium text-xs">{item.entry.title}</div>
+                    <div className="text-[11px] text-muted-foreground">
+                      {item.entry.notes}
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-xs text-muted-foreground">
+                    {item.entry.holderOrVendor ?? "—"}
+                    {item.entry.referenceNo ? (
+                      <div className="font-mono text-[10px]">
+                        {item.entry.referenceNo}
+                      </div>
+                    ) : null}
+                  </TableCell>
+                  <TableCell className="text-right font-mono text-xs tabular-nums">
+                    {item.entry.amountMinorGbp > 0
+                      ? formatMoneyFromGbp(
+                          item.entry.amountMinorGbp,
+                          ctx.currency,
+                          ctx.fxRates
+                        )
+                      : "—"}
+                  </TableCell>
                   <TableCell className="text-right">
-                    <StaffRowActions id={staff.id} active={staff.active} />
+                    <DeleteOperationalButton entryId={item.entry.id} />
                   </TableCell>
                 </TableRow>
               ))}

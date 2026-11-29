@@ -2,14 +2,14 @@ import { createSeedDatabase } from "./seed"
 import type { MockDatabaseState } from "./types"
 
 declare global {
-  var __businessConsoleMockDb: MockDatabaseState | undefined
+  var __arpmsMockDb: MockDatabaseState | undefined
 }
 
 export function getMockDb(): MockDatabaseState {
-  if (!globalThis.__businessConsoleMockDb) {
-    globalThis.__businessConsoleMockDb = createSeedDatabase()
+  if (!globalThis.__arpmsMockDb) {
+    globalThis.__arpmsMockDb = createSeedDatabase()
   }
-  return globalThis.__businessConsoleMockDb
+  return globalThis.__arpmsMockDb
 }
 
 export function mutateMockDb<T>(updater: (db: MockDatabaseState) => T): T {
@@ -21,7 +21,7 @@ export function mutateMockDb<T>(updater: (db: MockDatabaseState) => T): T {
 
 export function resetMockDb(): MockDatabaseState {
   const fresh = createSeedDatabase()
-  globalThis.__businessConsoleMockDb = fresh
+  globalThis.__arpmsMockDb = fresh
   return fresh
 }
 

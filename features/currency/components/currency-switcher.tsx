@@ -4,7 +4,7 @@ import * as React from "react"
 import { useRouter } from "next/navigation"
 import { cn } from "cn"
 
-import { setActiveCurrencyAction } from "@/features/currency/actions"
+import { setActiveCurrencyAction } from "@/features/currency/actions/currency.actions"
 import { CURRENCY_META, SUPPORTED_CURRENCIES } from "@/lib/format/money"
 import type { CurrencyCode } from "@/lib/mock-db/types"
 

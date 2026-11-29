@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label"
 import {
   resetDemoDataAction,
   updateFxRatesAction,
-} from "@/features/currency/actions"
+} from "@/features/currency/actions/currency.actions"
 import type { FxRates } from "@/lib/mock-db/types"
 
 export function FxSettingsForm({ fxRates }: { fxRates: FxRates }) {
@@ -107,16 +107,17 @@ export function FxSettingsForm({ fxRates }: { fxRates: FxRates }) {
         <CardHeader className="border-b">
           <CardTitle>In-Memory Mock Database Controls</CardTitle>
           <CardDescription>
-            All businesses, addresses, buildings, rooms, categories, and ledger entries are
-            stored in server memory for rapid UI prototyping before connecting Drizzle &
-            Supabase.
+            All properties, units, tenancies, weekly rent schedules, payments, compliance
+            certificates, and notes are stored in server memory while prototyping before
+            connecting a persistent database.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="border border-border bg-muted/40 p-3 text-xs leading-relaxed text-muted-foreground">
-            Changes you make (adding/updating/removing businesses, rooms, categories, or
-            dated entries) persist across pages while the Next.js server runs. Resetting
-            restores the initial 5-business multi-address dataset.
+            Changes you make (recording rent payments, running weekly automation, moving
+            tenants in/out, or importing CSVs) persist across pages while the Next.js
+            server runs. Resetting restores the initial 24-unit FY 2020–21 example
+            portfolio.
           </div>
 
           {resetMsg ? (

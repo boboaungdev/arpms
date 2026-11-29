@@ -1,72 +1,62 @@
 import Link from "next/link"
-import { FileSpreadsheet } from "lucide-react"
+import { CalendarCheck, FileSpreadsheet } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
-import { listBusinesses } from "@/features/businesses/repository"
-import { listCategories } from "@/features/categories/repository"
-import { listStaffMembers } from "@/features/compliance/repository"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { AutomationPanel } from "@/features/arpms/components/automation-panel"
+import { RecordPaymentDialog } from "@/features/arpms/components/record-payment-dialog"
+import { DeletePaymentButton } from "@/features/arpms/components/unit-statement-actions"
+import { WeeklyMatrixGrid } from "@/features/arpms/components/weekly-matrix-grid"
 import {
   pickParam,
-  resolveConsoleContext,
-  type ConsolePageSearchParams,
-} from "@/features/dashboard/query"
-import { EntryDrawer } from "@/features/ledger/components/entry-drawer"
-import { LedgerFilterBar } from "@/features/ledger/components/ledger-filter-bar"
-import { LedgerTable } from "@/features/ledger/components/ledger-table"
-import { queryLedgerViews } from "@/features/ledger/service"
-import { listRooms } from "@/features/locations/repository"
+  resolveArpmsContext,
+  type ArpmsSearchParams,
+  buildPortfolioOverview,
+} from "@/features/arpms/services"
+import { getPortfolioDataset } from "@/features/arpms/repositories"
 import { formatDisplayDate } from "@/lib/format/date"
 import { formatMoneyFromGbp } from "@/lib/format/money"
 import { buildConsoleHref } from "@/lib/format/url"
-import type { EntryKind } from "@/lib/mock-db/types"
 
-export default async function LedgerPage({
+export default async function WeeklyLedgerPage({
   searchParams,
 }: {
-  searchParams: Promise<ConsolePageSearchParams>
+  searchParams: Promise<ArpmsSearchParams>
 }) {
   const sp = await searchParams
-  const ctx = await resolveConsoleContext(sp)
+  const ctx = await resolveArpmsContext(sp)
 
-  const kindParam = pickParam(sp.kind) || "all"
-  const categoryParam = pickParam(sp.category) || "all"
-  const qParam = pickParam(sp.q) || ""
-
-  const [items, businesses, rooms, categories, staffMembers] = await Promise.all([
-    queryLedgerViews({
-      businessIds: ctx.scope.businessIds,
-      from: ctx.dateRange.from,
-      to: ctx.dateRange.to,
-      entryKind:
-        kindParam === "income" ||
-        kindParam === "expense" ||
-        kindParam === "note"
-          ? (kindParam as EntryKind)
-          : "all",
-      categoryId: categoryParam,
-      search: qParam,
+  const [dataset, overview] = await Promise.all([
+    getPortfolioDataset(ctx.taxYear.id),
+    buildPortfolioOverview({
+      taxYear: ctx.taxYear,
+      scope: ctx.scope,
+      currency: ctx.currency,
+      fxRates: ctx.fxRates,
     }),
-    listBusinesses(),
-    listRooms(),
-    listCategories(),
-    listStaffMembers(),
   ])
 
-  const totalIncome = items
-    .filter((i) => i.entry.entryKind === "income")
-    .reduce((s, i) => s + i.entry.amountMinorGbp, 0)
-  const totalExpense = items
-    .filter((i) => i.entry.entryKind === "expense")
-    .reduce((s, i) => s + i.entry.amountMinorGbp, 0)
-  const netFlow = totalIncome - totalExpense
+  const scopedUnitIds = new Set(ctx.scope.unitIds)
+  const unitMap = new Map(dataset.units.map((u) => [u.id, u]))
+  const tenancyMap = new Map(dataset.tenancies.map((t) => [t.id, t]))
+  const allPayments = dataset.rentPayments
+    .filter((p) => scopedUnitIds.has(p.unitId))
+    .sort((a, b) => b.paymentDate.localeCompare(a.paymentDate))
 
   const currentQuery: Record<string, string | undefined> = {
+    fy: ctx.taxYear.id,
     scope: pickParam(sp.scope),
-    preset: pickParam(sp.preset),
-    from: pickParam(sp.from),
-    to: pickParam(sp.to),
+    month: pickParam(sp.month),
   }
 
   return (
@@ -75,101 +65,150 @@ export default async function LedgerPage({
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-lg font-semibold tracking-tight">
-              Dated Ledger &amp; Operational Notes
+              Weekly Rent Matrix &amp; Payment Ledger
             </h1>
             <Badge variant="outline" className="font-mono text-[11px]">
-              {items.length} records
+              {ctx.taxYear.label}
             </Badge>
           </div>
           <p className="text-xs text-muted-foreground">
-            {ctx.scope.scopeLabel} · {formatDisplayDate(ctx.dateRange.from)} to{" "}
-            {formatDisplayDate(ctx.dateRange.to)}
+            {ctx.scope.scopeLabel} · Thursday W.COMM billing matrix across all units
+            plus chronological receipt log.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <RecordPaymentDialog
+            taxYearId={ctx.taxYear.id}
+            units={dataset.units}
+            tenancies={dataset.tenancies}
+            activeCurrency={ctx.currency}
+            fxRates={ctx.fxRates}
+          />
           <Button
             size="sm"
             variant="outline"
             render={
               <Link
                 href={buildConsoleHref("/reports", currentQuery, {
-                  template: "ledger",
+                  template: "year_end",
                 })}
               />
             }
           >
             <FileSpreadsheet className="size-3.5" />
-            Print A4 Ledger
+            Year-End Summary
           </Button>
-          <EntryDrawer
-            businesses={businesses}
-            rooms={rooms}
-            categories={categories}
-            staffMembers={staffMembers}
-            activeCurrency={ctx.currency}
-            fxRates={ctx.fxRates}
-            defaultBusinessId={ctx.scope.businessIds[0]}
-          />
         </div>
       </div>
 
-      {/* Live Filter Subtotal Strip */}
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Card size="sm">
-          <CardContent className="py-1">
-            <div className="text-[11px] uppercase text-muted-foreground">
-              Filtered + Income
-            </div>
-            <div className="font-mono text-base font-semibold text-emerald-600 tabular-nums dark:text-emerald-400">
-              +{formatMoneyFromGbp(totalIncome, ctx.currency, ctx.fxRates)}
-            </div>
-          </CardContent>
-        </Card>
-        <Card size="sm">
-          <CardContent className="py-1">
-            <div className="text-[11px] uppercase text-muted-foreground">
-              Filtered - Expense
-            </div>
-            <div className="font-mono text-base font-semibold text-rose-600 tabular-nums dark:text-rose-400">
-              -{formatMoneyFromGbp(totalExpense, ctx.currency, ctx.fxRates)}
-            </div>
-          </CardContent>
-        </Card>
-        <Card size="sm">
-          <CardContent className="py-1">
-            <div className="text-[11px] uppercase text-muted-foreground">
-              Filtered Net Cashflow
-            </div>
-            <div className="font-mono text-base font-semibold tabular-nums">
-              {formatMoneyFromGbp(netFlow, ctx.currency, ctx.fxRates, {
-                signed: true,
-              })}
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      <LedgerFilterBar
-        categories={categories}
-        activeKind={kindParam}
-        activeCategory={categoryParam}
-        searchQuery={qParam}
+      <AutomationPanel
+        taxYear={overview.taxYear}
+        taxYears={overview.taxYears}
+        automationRule={overview.automationRule}
+        maxWeeksGenerated={overview.totals.maxWeeksGenerated}
+        unitsBehindWeek52={overview.totals.unitsBehindWeek52}
       />
 
-      <Card>
-        <CardContent className="px-0 py-0">
-          <LedgerTable
-            items={items}
-            businesses={businesses}
-            rooms={rooms}
-            categories={categories}
-            staffMembers={staffMembers}
+      <Tabs defaultValue={pickParam(sp.tab) === "payments" ? "payments" : "matrix"}>
+        <TabsList>
+          <TabsTrigger value="matrix">
+            <CalendarCheck className="size-3.5" />
+            52-Week Portfolio Matrix ({overview.unitSnapshots.length} units)
+          </TabsTrigger>
+          <TabsTrigger value="payments">
+            Payment Receipts ({allPayments.length})
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="matrix" className="pt-2">
+          <WeeklyMatrixGrid
+            taxYear={ctx.taxYear}
+            snapshots={overview.unitSnapshots}
             currency={ctx.currency}
             fxRates={ctx.fxRates}
           />
-        </CardContent>
-      </Card>
+        </TabsContent>
+
+        <TabsContent value="payments" className="pt-2">
+          <Card>
+            <CardHeader className="border-b">
+              <CardTitle className="text-sm">
+                Chronological Rent Receipts ({allPayments.length})
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-0">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Date Paid</TableHead>
+                    <TableHead>W.COMM</TableHead>
+                    <TableHead>Unit</TableHead>
+                    <TableHead>Tenant</TableHead>
+                    <TableHead>Method / Source</TableHead>
+                    <TableHead>Ref / Notes</TableHead>
+                    <TableHead className="text-right">Amount</TableHead>
+                    <TableHead className="text-right">Remove</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {allPayments.map((p) => {
+                    const unit = unitMap.get(p.unitId)
+                    const tenancy = p.tenancyId
+                      ? tenancyMap.get(p.tenancyId)
+                      : undefined
+                    return (
+                      <TableRow key={p.id}>
+                        <TableCell className="font-mono text-xs">
+                          {formatDisplayDate(p.paymentDate)}
+                        </TableCell>
+                        <TableCell className="font-mono text-xs text-muted-foreground">
+                          {p.weekCommencing}
+                        </TableCell>
+                        <TableCell className="font-medium">
+                          <Link
+                            href={buildConsoleHref(
+                              `/units/${p.unitId}`,
+                              currentQuery
+                            )}
+                            className="hover:underline"
+                          >
+                            {unit?.displayName ?? p.unitId}
+                          </Link>
+                        </TableCell>
+                        <TableCell className="text-xs">
+                          {tenancy?.displayName ?? "—"}
+                        </TableCell>
+                        <TableCell className="text-xs text-muted-foreground">
+                          {p.paymentMethod.replace("_", " ")} ·{" "}
+                          {p.payerType.replace("_", " ")}
+                        </TableCell>
+                        <TableCell className="max-w-[200px] truncate text-xs text-muted-foreground">
+                          {p.referenceNo} {p.notes ? `· ${p.notes}` : ""}
+                        </TableCell>
+                        <TableCell className="text-right font-mono text-xs font-semibold text-emerald-600 tabular-nums dark:text-emerald-400">
+                          +
+                          {formatMoneyFromGbp(
+                            p.amountMinorGbp,
+                            ctx.currency,
+                            ctx.fxRates
+                          )}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <DeletePaymentButton
+                            paymentId={p.id}
+                            label="Delete"
+                          />
+                        </TableCell>
+                      </TableRow>
+                    )
+                  })}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
     </div>
   )
 }
