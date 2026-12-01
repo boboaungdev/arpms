@@ -7,6 +7,7 @@ import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { AppSelect } from "@/features/arpms/components/app-select"
 import {
   ARPMS_REPORT_TEMPLATES,
   type ArpmsReportTemplateId,
@@ -133,22 +134,18 @@ export function ArpmsReportToolbar({
               <span className="text-[11px] font-medium text-muted-foreground">
                 Statement Unit:
               </span>
-              <select
+              <AppSelect
+                size="sm"
                 value={selectedUnitId}
                 disabled={units.length === 0}
-                onChange={(e) => pushParams({ unit: e.target.value })}
-                className="h-7 border border-input bg-background px-2 text-xs outline-none disabled:opacity-50"
-              >
-                {units.length === 0 ? (
-                  <option value="">No units added</option>
-                ) : (
-                  units.map((u) => (
-                    <option key={u.id} value={u.id}>
-                      {u.displayName}
-                    </option>
-                  ))
-                )}
-              </select>
+                placeholder="No units added"
+                onValueChange={(nextUnit) => pushParams({ unit: nextUnit })}
+                triggerClassName="w-fit min-w-[190px]"
+                options={units.map((u) => ({
+                  value: u.id,
+                  label: u.displayName,
+                }))}
+              />
             </div>
           ) : (
             <div />

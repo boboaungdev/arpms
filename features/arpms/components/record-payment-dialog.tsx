@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/sheet"
 import { Textarea } from "@/components/ui/textarea"
 import { recordRentPaymentAction } from "@/features/arpms/actions/payment.actions"
+import { AppSelect } from "@/features/arpms/components/app-select"
 import type {
   ActionResult,
   RentalUnit,
@@ -145,19 +146,17 @@ function RecordPaymentForm({
 
       <div className="space-y-1.5">
         <Label htmlFor="pay-unit">Rental Unit</Label>
-        <select
+        <AppSelect
           id="pay-unit"
           name="unitId"
           value={selectedUnitId}
-          onChange={(e) => handleUnitChange(e.target.value)}
-          className="h-8 w-full border border-input bg-background px-2 text-xs outline-none focus-visible:border-ring"
-        >
-          {units.map((u) => (
-            <option key={u.id} value={u.id}>
-              {u.displayName} (£{(u.weeklyRentMinorGbp / 100).toFixed(2)}/wk)
-            </option>
-          ))}
-        </select>
+          placeholder="No rental units available"
+          onValueChange={handleUnitChange}
+          options={units.map((u) => ({
+            value: u.id,
+            label: `${u.displayName} (£${(u.weeklyRentMinorGbp / 100).toFixed(2)}/wk)`,
+          }))}
+        />
         <p className="text-[11px] text-muted-foreground">
           Active tenancy:{" "}
           <strong className="text-foreground">
@@ -251,33 +250,33 @@ function RecordPaymentForm({
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="pay-method">Method</Label>
-          <select
+          <AppSelect
             id="pay-method"
             name="paymentMethod"
             defaultValue="bank_transfer"
-            className="h-8 w-full border border-input bg-background px-2 text-xs outline-none focus-visible:border-ring"
-          >
-            <option value="bank_transfer">Bank Transfer</option>
-            <option value="standing_order">Standing Order</option>
-            <option value="housing_benefit">Housing Benefit / UC</option>
-            <option value="cash">Cash</option>
-            <option value="card">Card</option>
-            <option value="agency">Letting Agency</option>
-          </select>
+            options={[
+              { value: "bank_transfer", label: "Bank Transfer" },
+              { value: "standing_order", label: "Standing Order" },
+              { value: "housing_benefit", label: "Housing Benefit / UC" },
+              { value: "cash", label: "Cash" },
+              { value: "card", label: "Card" },
+              { value: "agency", label: "Letting Agency" },
+            ]}
+          />
         </div>
 
         <div className="space-y-1.5">
           <Label htmlFor="pay-payer">Payer Source</Label>
-          <select
+          <AppSelect
             id="pay-payer"
             name="payerType"
             defaultValue="tenant"
-            className="h-8 w-full border border-input bg-background px-2 text-xs outline-none focus-visible:border-ring"
-          >
-            <option value="tenant">Tenant Direct</option>
-            <option value="benefit_authority">Council / UC Direct</option>
-            <option value="agent">Letting Agent</option>
-          </select>
+            options={[
+              { value: "tenant", label: "Tenant Direct" },
+              { value: "benefit_authority", label: "Council / UC Direct" },
+              { value: "agent", label: "Letting Agent" },
+            ]}
+          />
         </div>
       </div>
 

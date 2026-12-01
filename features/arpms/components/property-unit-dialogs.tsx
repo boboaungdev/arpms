@@ -24,6 +24,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
+import { AppSelect } from "@/features/arpms/components/app-select"
 import {
   createPropertyAction,
   createUnitAction,
@@ -160,18 +161,16 @@ export function AddUnitDialog({
         <form action={formAction} className="space-y-3">
           <div className="space-y-1.5">
             <Label htmlFor="unit-prop">Property</Label>
-            <select
+            <AppSelect
               id="unit-prop"
               name="propertyId"
               defaultValue={properties[0]?.id}
-              className="h-8 w-full border border-input bg-background px-2 text-xs outline-none"
-            >
-              {properties.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name} ({p.city})
-                </option>
-              ))}
-            </select>
+              placeholder="Add a property first"
+              options={properties.map((p) => ({
+                value: p.id,
+                label: `${p.name} (${p.city})`,
+              }))}
+            />
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
@@ -185,15 +184,15 @@ export function AddUnitDialog({
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="unit-type">Unit Type</Label>
-              <select
+              <AppSelect
                 id="unit-type"
                 name="unitType"
                 defaultValue="flat"
-                className="h-8 w-full border border-input bg-background px-2 text-xs outline-none"
-              >
-                <option value="flat">Residential Flat</option>
-                <option value="shop">Commercial Shop</option>
-              </select>
+                options={[
+                  { value: "flat", label: "Residential Flat" },
+                  { value: "shop", label: "Commercial Shop" },
+                ]}
+              />
             </div>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -320,19 +319,17 @@ function MoveInTenantForm({
     <form action={formAction} className="space-y-3">
       <div className="space-y-1.5">
         <Label htmlFor="mi-unit">Unit</Label>
-        <select
+        <AppSelect
           id="mi-unit"
           name="unitId"
           value={selectedUnitId}
-          onChange={(e) => handleUnitChange(e.target.value)}
-          className="h-8 w-full border border-input bg-background px-2 text-xs outline-none"
-        >
-          {units.map((u) => (
-            <option key={u.id} value={u.id}>
-              {u.displayName} (£{(u.weeklyRentMinorGbp / 100).toFixed(2)}/wk)
-            </option>
-          ))}
-        </select>
+          placeholder="No rental units available"
+          onValueChange={handleUnitChange}
+          options={units.map((u) => ({
+            value: u.id,
+            label: `${u.displayName} (£${(u.weeklyRentMinorGbp / 100).toFixed(2)}/wk)`,
+          }))}
+        />
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="mi-names">Tenant Name(s)</Label>
@@ -372,29 +369,29 @@ function MoveInTenantForm({
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="mi-cadence">Payment Cadence</Label>
-          <select
+          <AppSelect
             id="mi-cadence"
             name="billingCadence"
             defaultValue="pcm"
-            className="h-8 w-full border border-input bg-background px-2 text-xs outline-none"
-          >
-            <option value="weekly">Weekly</option>
-            <option value="four_weekly">4-Weekly</option>
-            <option value="pcm">Calendar Monthly (PCM)</option>
-          </select>
+            options={[
+              { value: "weekly", label: "Weekly" },
+              { value: "four_weekly", label: "4-Weekly" },
+              { value: "pcm", label: "Calendar Monthly (PCM)" },
+            ]}
+          />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="mi-source">Payment Source</Label>
-          <select
+          <AppSelect
             id="mi-source"
             name="paymentSource"
             defaultValue="tenant"
-            className="h-8 w-full border border-input bg-background px-2 text-xs outline-none"
-          >
-            <option value="tenant">Tenant Direct</option>
-            <option value="housing_benefit">Housing Benefit / UC</option>
-            <option value="mixed">Mixed (Benefit + Top-up)</option>
-          </select>
+            options={[
+              { value: "tenant", label: "Tenant Direct" },
+              { value: "housing_benefit", label: "Housing Benefit / UC" },
+              { value: "mixed", label: "Mixed (Benefit + Top-up)" },
+            ]}
+          />
         </div>
       </div>
       <div className="grid gap-3 sm:grid-cols-3">
@@ -503,16 +500,16 @@ export function EditTenancyDialog({
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="et-status">Status</Label>
-              <select
+              <AppSelect
                 id="et-status"
                 name="status"
                 defaultValue={tenancy.status}
-                className="h-8 w-full border border-input bg-background px-2 text-xs outline-none"
-              >
-                <option value="active">Active</option>
-                <option value="notice_given">Notice Given</option>
-                <option value="ended">Ended (Vacated)</option>
-              </select>
+                options={[
+                  { value: "active", label: "Active" },
+                  { value: "notice_given", label: "Notice Given" },
+                  { value: "ended", label: "Ended (Vacated)" },
+                ]}
+              />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="et-notice">Notice / Leaving Date</Label>

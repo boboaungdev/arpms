@@ -129,6 +129,7 @@ export default async function UnitDetailPage({
           <Button
             size="sm"
             variant="outline"
+            nativeButton={false}
             render={
               <Link
                 href={buildConsoleHref("/reports", currentQuery, {

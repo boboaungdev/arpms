@@ -235,6 +235,7 @@ export default async function PropertiesPage({
                         <Button
                           size="xs"
                           variant="ghost"
+                          nativeButton={false}
                           render={
                             <Link
                               href={buildConsoleHref(

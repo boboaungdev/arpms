@@ -86,6 +86,7 @@ export default async function ArpmsOverviewPage({
           <Button
             size="sm"
             variant="outline"
+            nativeButton={false}
             render={
               <Link
                 href={buildConsoleHref("/reports", currentQuery, {
@@ -100,6 +101,7 @@ export default async function ArpmsOverviewPage({
           <Button
             size="sm"
             variant="outline"
+            nativeButton={false}
             render={
               <Link
                 href={buildConsoleHref("/reports", currentQuery, {
@@ -161,6 +163,7 @@ export default async function ArpmsOverviewPage({
           <Button
             size="xs"
             variant="outline"
+            nativeButton={false}
             render={<Link href={buildConsoleHref("/properties", currentQuery)} />}
           >
             Master Directory
@@ -316,6 +319,7 @@ export default async function ArpmsOverviewPage({
             <Button
               size="xs"
               variant="outline"
+              nativeButton={false}
               render={<Link href={buildConsoleHref("/ledger", currentQuery)} />}
             >
               Open Matrix

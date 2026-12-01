@@ -7,6 +7,7 @@ import { useTheme } from "next-themes"
 import { Calendar, LogOut, Moon, Printer, Sun } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import { AppSelect } from "@/features/arpms/components/app-select"
 import type {
   PropertyTreeNode,
   RentalUnit,
@@ -81,51 +82,54 @@ export function ConsoleTopbar({
         <label className="sr-only" htmlFor="topbar-fy">
           Tax Year
         </label>
-        <div className="inline-flex items-center gap-1 border border-input bg-card px-2">
-          <Calendar className="size-3.5 text-muted-foreground" />
-          <select
-            id="topbar-fy"
-            value={activeFyId}
-            onChange={(e) =>
-              navigateWithUpdates({ fy: e.target.value, month: undefined })
-            }
-            className="h-7 bg-transparent text-xs font-medium outline-none"
-          >
-            {taxYears.map((fy) => (
-              <option key={fy.id} value={fy.id}>
-                {fy.label}
-              </option>
-            ))}
-          </select>
-        </div>
+        <AppSelect
+          id="topbar-fy"
+          size="sm"
+          value={activeFyId}
+          onValueChange={(nextFy) =>
+            navigateWithUpdates({ fy: nextFy, month: undefined })
+          }
+          leadingIcon={<Calendar className="size-3.5" />}
+          triggerClassName="w-fit min-w-[140px] bg-card font-medium"
+          contentClassName="min-w-[180px]"
+          options={taxYears.map((fy) => ({
+            value: fy.id,
+            label: fy.label,
+          }))}
+        />
 
         <label className="sr-only" htmlFor="topbar-scope">
           Scope
         </label>
-        <select
+        <AppSelect
           id="topbar-scope"
+          size="sm"
           value={scopeKey}
-          onChange={(e) => handleScopeChange(e.target.value)}
-          className="h-7 max-w-[240px] border border-input bg-card px-2 text-xs font-medium outline-none"
-        >
-          <option value="all">All Properties ({units.length} units)</option>
-          <option value="type:flat">Residential Flats Only</option>
-          <option value="type:shop">Commercial Shops Only</option>
-          <optgroup label="By Property">
-            {propertyTree.map(({ property, units: propUnits }) => (
-              <option key={property.id} value={`property:${property.id}`}>
-                {property.name} ({propUnits.length})
-              </option>
-            ))}
-          </optgroup>
-          <optgroup label="By Individual Unit">
-            {units.map((u) => (
-              <option key={u.id} value={`unit:${u.id}`}>
-                {u.displayName}
-              </option>
-            ))}
-          </optgroup>
-        </select>
+          onValueChange={handleScopeChange}
+          triggerClassName="w-fit max-w-[240px] min-w-[190px] bg-card font-medium"
+          contentClassName="min-w-[240px]"
+          options={[
+            { value: "all", label: `All Properties (${units.length} units)` },
+            { value: "type:flat", label: "Residential Flats Only" },
+            { value: "type:shop", label: "Commercial Shops Only" },
+          ]}
+          groups={[
+            {
+              label: "By Property",
+              options: propertyTree.map(({ property, units: propUnits }) => ({
+                value: `property:${property.id}`,
+                label: `${property.name} (${propUnits.length})`,
+              })),
+            },
+            {
+              label: "By Individual Unit",
+              options: units.map((u) => ({
+                value: `unit:${u.id}`,
+                label: u.displayName,
+              })),
+            },
+          ]}
+        />
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -136,6 +140,7 @@ export function ConsoleTopbar({
         <Button
           size="sm"
           variant="outline"
+          nativeButton={false}
           render={<Link href={reportHref} />}
         >
           <Printer className="size-3.5" />

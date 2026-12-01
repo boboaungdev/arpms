@@ -73,6 +73,7 @@ export default async function CompliancePage({
           <Button
             size="sm"
             variant="outline"
+            nativeButton={false}
             render={
               <Link
                 href={buildConsoleHref("/reports", currentQuery, {

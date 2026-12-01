@@ -17,6 +17,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
+import { AppSelect } from "@/features/arpms/components/app-select"
 import {
   createComplianceRecordAction,
   createOperationalEntryAction,
@@ -69,54 +70,51 @@ export function AddComplianceDialog({
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="comp-prop">Property</Label>
-              <select
+              <AppSelect
                 id="comp-prop"
                 name="propertyId"
                 defaultValue={properties[0]?.id}
-                className="h-8 w-full border border-input bg-background px-2 text-xs outline-none"
-              >
-                {properties.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
+                placeholder="Add a property first"
+                options={properties.map((p) => ({
+                  value: p.id,
+                  label: p.name,
+                }))}
+              />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="comp-unit">Specific Unit (Optional)</Label>
-              <select
+              <AppSelect
                 id="comp-unit"
                 name="unitId"
                 defaultValue=""
-                className="h-8 w-full border border-input bg-background px-2 text-xs outline-none"
-              >
-                <option value="">Whole Building</option>
-                {units.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.displayName}
-                  </option>
-                ))}
-              </select>
+                options={[
+                  { value: "", label: "Whole Building" },
+                  ...units.map((u) => ({
+                    value: u.id,
+                    label: u.displayName,
+                  })),
+                ]}
+              />
             </div>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="comp-type">Certificate Type</Label>
-              <select
+              <AppSelect
                 id="comp-type"
                 name="certType"
                 defaultValue="epc"
-                className="h-8 w-full border border-input bg-background px-2 text-xs outline-none"
-              >
-                <option value="epc">EPC Certificate</option>
-                <option value="gas_safety">Gas Safety (CP12)</option>
-                <option value="eicr">Electrical (EICR)</option>
-                <option value="fire_insurance">Fire Insurance</option>
-                <option value="buildings_insurance">Buildings Insurance</option>
-                <option value="deposit_protection">Deposit Protection</option>
-                <option value="hmo_license">HMO / Selective License</option>
-              </select>
+                options={[
+                  { value: "epc", label: "EPC Certificate" },
+                  { value: "gas_safety", label: "Gas Safety (CP12)" },
+                  { value: "eicr", label: "Electrical (EICR)" },
+                  { value: "fire_insurance", label: "Fire Insurance" },
+                  { value: "buildings_insurance", label: "Buildings Insurance" },
+                  { value: "deposit_protection", label: "Deposit Protection" },
+                  { value: "hmo_license", label: "HMO / Selective License" },
+                ]}
+              />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="comp-ref">Certificate Ref #</Label>
@@ -302,67 +300,64 @@ export function AddOperationalEntryDialog({
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="op-kind">Entry Type</Label>
-              <select
+              <AppSelect
                 id="op-kind"
                 name="kind"
                 defaultValue="expense"
-                className="h-8 w-full border border-input bg-background px-2 text-xs outline-none"
-              >
-                <option value="expense">Maintenance / Expense (-)</option>
-                <option value="claim">Held Funds / Claim</option>
-                <option value="note">Handover / Audit Note</option>
-              </select>
+                options={[
+                  { value: "expense", label: "Maintenance / Expense (-)" },
+                  { value: "claim", label: "Held Funds / Claim" },
+                  { value: "note", label: "Handover / Audit Note" },
+                ]}
+              />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="op-cat">Category</Label>
-              <select
+              <AppSelect
                 id="op-cat"
                 name="category"
                 defaultValue="repairs"
-                className="h-8 w-full border border-input bg-background px-2 text-xs outline-none"
-              >
-                <option value="repairs">Repairs &amp; Maintenance</option>
-                <option value="compliance">Compliance / EPC</option>
-                <option value="legal_police">Police / Damage Claim</option>
-                <option value="insurance">Insurance</option>
-                <option value="utilities">Utilities / Council Tax</option>
-                <option value="handover_note">Tenant Handover Note</option>
-                <option value="general">General</option>
-              </select>
+                options={[
+                  { value: "repairs", label: "Repairs & Maintenance" },
+                  { value: "compliance", label: "Compliance / EPC" },
+                  { value: "legal_police", label: "Police / Damage Claim" },
+                  { value: "insurance", label: "Insurance" },
+                  { value: "utilities", label: "Utilities / Council Tax" },
+                  { value: "handover_note", label: "Tenant Handover Note" },
+                  { value: "general", label: "General" },
+                ]}
+              />
             </div>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="op-prop">Property</Label>
-              <select
+              <AppSelect
                 id="op-prop"
                 name="propertyId"
                 defaultValue={properties[0]?.id}
-                className="h-8 w-full border border-input bg-background px-2 text-xs outline-none"
-              >
-                {properties.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
+                placeholder="Add a property first"
+                options={properties.map((p) => ({
+                  value: p.id,
+                  label: p.name,
+                }))}
+              />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="op-unit">Unit (Optional)</Label>
-              <select
+              <AppSelect
                 id="op-unit"
                 name="unitId"
                 defaultValue=""
-                className="h-8 w-full border border-input bg-background px-2 text-xs outline-none"
-              >
-                <option value="">Whole Property</option>
-                {units.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.displayName}
-                  </option>
-                ))}
-              </select>
+                options={[
+                  { value: "", label: "Whole Property" },
+                  ...units.map((u) => ({
+                    value: u.id,
+                    label: u.displayName,
+                  })),
+                ]}
+              />
             </div>
           </div>
 

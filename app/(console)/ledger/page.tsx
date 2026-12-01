@@ -84,6 +84,7 @@ export default async function WeeklyLedgerPage({
           <Button
             size="sm"
             variant="outline"
+            nativeButton={false}
             render={
               <Link
                 href={buildConsoleHref("/reports", currentQuery, {
