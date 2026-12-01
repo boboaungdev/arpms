@@ -11,7 +11,7 @@ import {
   recordRentPaymentService,
 } from "@/features/arpms/services"
 import type { ActionResult } from "@/features/arpms/types"
-import { requireActionSession } from "@/features/auth/services"
+import { requireAdminActionSession } from "@/features/auth/services"
 
 function cleanStr(val: FormDataEntryValue | null): string {
   return typeof val === "string" ? val.trim() : ""
@@ -21,7 +21,7 @@ export async function recordRentPaymentAction(
   _prev: ActionResult | null,
   formData: FormData
 ): Promise<ActionResult> {
-  const auth = await requireActionSession()
+  const auth = await requireAdminActionSession()
   if (!auth.ok) return { ok: false, message: auth.message }
   const parsed = recordRentPaymentSchema.safeParse({
     taxYearId: cleanStr(formData.get("taxYearId")),
@@ -42,7 +42,7 @@ export async function recordRentPaymentAction(
     }
   }
 
-  const res = await recordRentPaymentService(parsed.data)
+  const res = await recordRentPaymentService(parsed.data, auth.user)
   if (res.ok) revalidatePath("/", "layout")
   return res
 }
@@ -50,14 +50,14 @@ export async function recordRentPaymentAction(
 export async function deleteRentPaymentAction(
   paymentId: string
 ): Promise<ActionResult> {
-  const auth = await requireActionSession()
+  const auth = await requireAdminActionSession()
   if (!auth.ok) return { ok: false, message: auth.message }
   const parsed = deleteRentPaymentSchema.safeParse({ paymentId })
   if (!parsed.success) {
     return { ok: false, message: "Invalid payment ID." }
   }
 
-  const res = await deleteRentPaymentService(parsed.data.paymentId)
+  const res = await deleteRentPaymentService(parsed.data.paymentId, auth.user)
   if (res.ok) revalidatePath("/", "layout")
   return res
 }

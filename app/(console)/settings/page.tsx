@@ -1,7 +1,13 @@
-import { Database } from "lucide-react"
+import { Database, Shield } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
 import { AutomationPanel } from "@/features/arpms/components/automation-panel"
 import { CsvImporterPanel } from "@/features/arpms/components/csv-importer-panel"
 import {
@@ -10,7 +16,12 @@ import {
   type ArpmsSearchParams,
 } from "@/features/arpms/services"
 import { ChangePasswordCard } from "@/features/auth/components/change-password-card"
-import { requireSession } from "@/features/auth/services"
+import { TeamManagementCard } from "@/features/auth/components/team-management-card"
+import {
+  listAuthUsersService,
+  requireSession,
+} from "@/features/auth/services"
+import { isAdminRole } from "@/features/auth/types"
 
 export default async function SettingsPage({
   searchParams,
@@ -22,25 +33,66 @@ export default async function SettingsPage({
     requireSession(),
     resolveArpmsContext(sp),
   ])
-  const overview = await buildPortfolioOverview({
-    taxYear: ctx.taxYear,
-    scope: ctx.scope,
-  })
+  const isAdmin = isAdminRole(session.user.role)
+
+  const [overview, teamUsers] = await Promise.all([
+    buildPortfolioOverview({
+      taxYear: ctx.taxYear,
+      scope: ctx.scope,
+    }),
+    isAdmin ? listAuthUsersService() : Promise.resolve([]),
+  ])
+
+  const roleSummary = isAdmin
+    ? "Full Access (View, Print, Create, Edit, Delete, Team & Audit)"
+    : "Viewer (Strictly View Only — no printing or edits)"
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-lg font-semibold tracking-tight">
-          Account, Database, Automation &amp; CSV Import
+          {isAdmin
+            ? "Account, Team Access, Database, Automation & CSV Import"
+            : "Account & Access Profile"}
         </h1>
         <p className="text-xs text-muted-foreground">
-          Manage your password, Supabase PostgreSQL connection, Thursday W.COMM
-          schedule automation, and CSV property imports. Base accounting
-          currency is locked to British Pound (GBP £).
+          {isAdmin
+            ? "Manage your password, team accounts, Supabase PostgreSQL connection, Thursday W.COMM schedule automation, and CSV property imports."
+            : "Update your own account password and review signed-in permissions and database status."}
         </p>
       </div>
 
+      {!isAdmin ? (
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between border-b">
+            <div>
+              <CardTitle className="flex items-center gap-2 text-sm">
+                <Shield className="size-4" />
+                Signed-In Account &amp; Role
+              </CardTitle>
+              <CardDescription className="text-xs">
+                {roleSummary}
+              </CardDescription>
+            </div>
+            <Badge variant="outline" className="font-mono text-[11px] uppercase">
+              {session.user.username} · {session.user.role}
+            </Badge>
+          </CardHeader>
+          <CardContent className="pt-3 text-xs text-muted-foreground">
+            Portfolio data edits and report printing are restricted to Admin
+            accounts. Only you can update your own password below.
+          </CardContent>
+        </Card>
+      ) : null}
+
       <ChangePasswordCard user={session.user} />
+
+      {isAdmin ? (
+        <TeamManagementCard
+          users={teamUsers}
+          currentUserId={session.user.id}
+        />
+      ) : null}
 
       <Card>
         <CardHeader className="flex flex-row items-center justify-between border-b">
@@ -61,15 +113,19 @@ export default async function SettingsPage({
         </CardContent>
       </Card>
 
-      <AutomationPanel
-        taxYear={overview.taxYear}
-        taxYears={overview.taxYears}
-        automationRule={overview.automationRule}
-        maxWeeksGenerated={overview.totals.maxWeeksGenerated}
-        unitsBehindWeek52={overview.totals.unitsBehindWeek52}
-      />
+      {isAdmin ? (
+        <>
+          <AutomationPanel
+            taxYear={overview.taxYear}
+            taxYears={overview.taxYears}
+            automationRule={overview.automationRule}
+            maxWeeksGenerated={overview.totals.maxWeeksGenerated}
+            unitsBehindWeek52={overview.totals.unitsBehindWeek52}
+          />
 
-      <CsvImporterPanel taxYearId={ctx.taxYear.id} />
+          <CsvImporterPanel taxYearId={ctx.taxYear.id} />
+        </>
+      ) : null}
     </div>
   )
 }

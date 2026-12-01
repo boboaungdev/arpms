@@ -12,10 +12,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { ConfirmDeleteDialog } from "@/features/arpms/components/confirm-delete-dialog"
 import {
   AddPropertyDialog,
   AddUnitDialog,
+  EditPropertyDialog,
   EditTenancyDialog,
+  EditUnitDialog,
   MoveInTenantDialog,
 } from "@/features/arpms/components/property-unit-dialogs"
 import { RecordPaymentDialog } from "@/features/arpms/components/record-payment-dialog"
@@ -26,6 +29,8 @@ import {
   resolveArpmsContext,
   type ArpmsSearchParams,
 } from "@/features/arpms/services"
+import { requireSession } from "@/features/auth/services"
+import { canEditPortfolio } from "@/features/auth/types"
 import { formatDisplayDate } from "@/lib/format/date"
 import { formatMoneyFromGbp } from "@/lib/format/money"
 import { buildConsoleHref } from "@/lib/format/url"
@@ -36,7 +41,11 @@ export default async function PropertiesPage({
   searchParams: Promise<ArpmsSearchParams>
 }) {
   const sp = await searchParams
-  const ctx = await resolveArpmsContext(sp)
+  const [session, ctx] = await Promise.all([
+    requireSession(),
+    resolveArpmsContext(sp),
+  ])
+  const canEdit = canEditPortfolio(session.user.role)
 
   const [dataset, overview] = await Promise.all([
     getPortfolioDataset(ctx.taxYear.id),
@@ -52,6 +61,14 @@ export default async function PropertiesPage({
     month: pickParam(sp.month),
   }
 
+  const unitCountByProperty = new Map<string, number>()
+  for (const unit of dataset.units) {
+    unitCountByProperty.set(
+      unit.propertyId,
+      (unitCountByProperty.get(unit.propertyId) ?? 0) + 1
+    )
+  }
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -60,17 +77,112 @@ export default async function PropertiesPage({
             Properties, Units &amp; Master Directory
           </h1>
           <p className="text-xs text-muted-foreground">
-            Replaces the legacy E4/E6/E8/E9 directory sheet. Manage properties, flats
-            &amp; shops, move-ins, co-tenants, and weekly rent rates.
+            Manage properties, flats &amp; shops, move-ins, co-tenants, and
+            weekly rent rates in PostgreSQL.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <AddPropertyDialog />
-          <AddUnitDialog properties={dataset.properties} />
-          <MoveInTenantDialog units={dataset.units} />
-        </div>
+        {canEdit ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <AddPropertyDialog />
+            <AddUnitDialog properties={dataset.properties} />
+            <MoveInTenantDialog units={dataset.units} />
+          </div>
+        ) : null}
       </div>
+
+      <Card>
+        <CardHeader className="border-b">
+          <CardTitle className="flex items-center justify-between text-sm">
+            <span>Properties ({dataset.properties.length})</span>
+            <span className="font-mono text-xs font-normal text-muted-foreground">
+              {dataset.units.length} Total Units
+            </span>
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="p-0">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Code</TableHead>
+                <TableHead>Property Name</TableHead>
+                <TableHead>Street Address</TableHead>
+                <TableHead>City &amp; Postcode</TableHead>
+                <TableHead className="text-center">Units</TableHead>
+                <TableHead>Logged By</TableHead>
+                {canEdit ? (
+                  <TableHead className="text-right">Actions</TableHead>
+                ) : null}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {dataset.properties.length === 0 ? (
+                <TableRow>
+                  <TableCell
+                    colSpan={canEdit ? 7 : 6}
+                    className="py-6 text-center text-xs text-muted-foreground"
+                  >
+                    No properties added yet.
+                  </TableCell>
+                </TableRow>
+              ) : (
+                dataset.properties.map((prop) => {
+                  const unitCount = unitCountByProperty.get(prop.id) ?? 0
+                  const propActor = prop.updatedBy || prop.createdBy || "system"
+                  return (
+                    <TableRow key={prop.id}>
+                      <TableCell className="font-mono text-xs text-muted-foreground">
+                        {prop.code}
+                      </TableCell>
+                      <TableCell>
+                        <Link
+                          href={buildConsoleHref("/", currentQuery, {
+                            scope: `property:${prop.id}`,
+                          })}
+                          className="font-medium hover:underline"
+                        >
+                          {prop.name}
+                        </Link>
+                        {prop.notes ? (
+                          <div className="max-w-xs truncate text-[11px] text-muted-foreground">
+                            {prop.notes}
+                          </div>
+                        ) : null}
+                      </TableCell>
+                      <TableCell className="text-xs text-muted-foreground">
+                        {prop.street}
+                      </TableCell>
+                      <TableCell className="font-mono text-xs text-muted-foreground">
+                        {prop.city} · {prop.postcode}
+                      </TableCell>
+                      <TableCell className="text-center font-mono text-xs">
+                        {unitCount}
+                      </TableCell>
+                      <TableCell className="font-mono text-[11px] text-muted-foreground">
+                        {propActor}
+                      </TableCell>
+                      {canEdit ? (
+                        <TableCell className="text-right">
+                          <div className="inline-flex items-center justify-end gap-1">
+                            <EditPropertyDialog property={prop} />
+                            <ConfirmDeleteDialog
+                              entityType="property"
+                              entityId={prop.id}
+                              title={`Delete ${prop.name}?`}
+                              description={`This permanently deletes "${prop.name}" (${unitCount} unit${unitCount === 1 ? "" : "s"}) and all linked tenancies, charges, and payment logs.`}
+                              confirmLabel="Delete Property"
+                            />
+                          </div>
+                        </TableCell>
+                      ) : null}
+                    </TableRow>
+                  )
+                })
+              )}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader className="border-b">
@@ -208,30 +320,45 @@ export default async function PropertiesPage({
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="inline-flex items-center justify-end gap-1">
-                        <RecordPaymentDialog
-                          taxYearId={ctx.taxYear.id}
-                          units={dataset.units}
-                          tenancies={dataset.tenancies}
-                          defaultUnitId={snap.unit.id}
-                          trigger={
-                            <Button size="xs" variant="outline">
-                              Pay
-                            </Button>
-                          }
-                        />
-                        {snap.activeTenancy ? (
-                          <EditTenancyDialog tenancy={snap.activeTenancy} />
-                        ) : (
-                          <MoveInTenantDialog
-                            units={dataset.units}
-                            defaultUnitId={snap.unit.id}
-                            trigger={
-                              <Button size="xs" variant="secondary">
-                                Move In
-                              </Button>
-                            }
-                          />
-                        )}
+                        {canEdit ? (
+                          <>
+                            <RecordPaymentDialog
+                              taxYearId={ctx.taxYear.id}
+                              units={dataset.units}
+                              tenancies={dataset.tenancies}
+                              defaultUnitId={snap.unit.id}
+                              trigger={
+                                <Button size="xs" variant="outline">
+                                  Pay
+                                </Button>
+                              }
+                            />
+                            {snap.activeTenancy ? (
+                              <EditTenancyDialog tenancy={snap.activeTenancy} />
+                            ) : (
+                              <MoveInTenantDialog
+                                units={dataset.units}
+                                defaultUnitId={snap.unit.id}
+                                trigger={
+                                  <Button size="xs" variant="secondary">
+                                    Move In
+                                  </Button>
+                                }
+                              />
+                            )}
+                            <EditUnitDialog
+                              properties={dataset.properties}
+                              unit={snap.unit}
+                            />
+                            <ConfirmDeleteDialog
+                              entityType="unit"
+                              entityId={snap.unit.id}
+                              title={`Delete ${snap.unit.displayName}?`}
+                              description={`This permanently removes "${snap.unit.displayName}" and all linked tenancies, weekly charges, and payment records.`}
+                              confirmLabel="Delete Unit"
+                            />
+                          </>
+                        ) : null}
                         <Button
                           size="xs"
                           variant="ghost"

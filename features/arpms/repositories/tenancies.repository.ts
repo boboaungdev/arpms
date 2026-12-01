@@ -22,6 +22,9 @@ function mapDbTenancy(row: typeof tenancies.$inferSelect): Tenancy {
     depositHolder: row.depositHolder,
     paymentSource: row.paymentSource,
     notes: row.notes,
+    createdBy: row.createdBy,
+    updatedBy: row.updatedBy ?? undefined,
+    updatedAt: row.updatedAt.toISOString(),
   }
 }
 
@@ -42,12 +45,17 @@ export async function findTenancyById(id: string): Promise<Tenancy | null> {
 
 export async function closeActiveTenanciesForUnit(
   unitId: string,
-  endDate: string
+  endDate: string,
+  updatedBy?: string
 ): Promise<void> {
   const db = getDb()
   await db
     .update(tenancies)
-    .set({ status: "ended", endDate })
+    .set({
+      status: "ended",
+      endDate,
+      ...(updatedBy ? { updatedBy } : {}),
+    })
     .where(and(eq(tenancies.unitId, unitId), ne(tenancies.status, "ended")))
 }
 
@@ -72,6 +80,8 @@ export async function insertTenancy(tenancy: Tenancy): Promise<Tenancy> {
       depositHolder: tenancy.depositHolder,
       paymentSource: tenancy.paymentSource,
       notes: tenancy.notes,
+      createdBy: tenancy.createdBy ?? "system",
+      updatedBy: tenancy.updatedBy ?? tenancy.createdBy ?? "system",
     })
     .returning()
   return mapDbTenancy(inserted)
@@ -86,6 +96,7 @@ export async function updateTenancyFields(
   if (patch.tenantNames !== undefined) updateData.tenantNames = patch.tenantNames
   if (patch.displayName !== undefined) updateData.displayName = patch.displayName
   if (patch.status !== undefined) updateData.status = patch.status
+  if (patch.startDate !== undefined) updateData.startDate = patch.startDate
   if ("noticeLeaveDate" in patch) {
     updateData.noticeLeaveDate = patch.noticeLeaveDate ?? null
   }
@@ -94,6 +105,15 @@ export async function updateTenancyFields(
   }
   if (patch.weeklyRentMinorGbp !== undefined) {
     updateData.weeklyRentMinorGbp = patch.weeklyRentMinorGbp
+  }
+  if (patch.billingCadence !== undefined) {
+    updateData.billingCadence = patch.billingCadence
+  }
+  if ("agreedPcmMinorGbp" in patch) {
+    updateData.agreedPcmMinorGbp = patch.agreedPcmMinorGbp ?? null
+  }
+  if (patch.paymentSource !== undefined) {
+    updateData.paymentSource = patch.paymentSource
   }
   if (patch.depositMinorGbp !== undefined) {
     updateData.depositMinorGbp = patch.depositMinorGbp
@@ -105,6 +125,9 @@ export async function updateTenancyFields(
   if (patch.openingBalanceMinorGbp !== undefined) {
     updateData.openingBalanceMinorGbp = patch.openingBalanceMinorGbp
   }
+  if (patch.updatedBy !== undefined) {
+    updateData.updatedBy = patch.updatedBy
+  }
 
   const [updated] = await db
     .update(tenancies)
@@ -112,6 +135,15 @@ export async function updateTenancyFields(
     .where(eq(tenancies.id, tenancyId))
     .returning()
   return updated ? mapDbTenancy(updated) : null
+}
+
+export async function deleteTenancyById(tenancyId: string): Promise<boolean> {
+  const db = getDb()
+  const deleted = await db
+    .delete(tenancies)
+    .where(eq(tenancies.id, tenancyId))
+    .returning({ id: tenancies.id })
+  return deleted.length > 0
 }
 
 export async function bulkUpdateOpeningBalances(

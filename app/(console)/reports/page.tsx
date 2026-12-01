@@ -20,6 +20,8 @@ import {
   ARPMS_REPORT_TEMPLATES,
   isArpmsReportTemplateId,
 } from "@/features/arpms/types"
+import { requireSession } from "@/features/auth/services"
+import { canPrintReports } from "@/features/auth/types"
 import { formatDisplayDate } from "@/lib/format/date"
 import { formatMoneyFromGbp } from "@/lib/format/money"
 
@@ -29,8 +31,12 @@ export default async function ReportsPage({
   searchParams: Promise<ArpmsSearchParams>
 }) {
   const sp = await searchParams
-  const ctx = await resolveArpmsContext(sp)
+  const [session, ctx] = await Promise.all([
+    requireSession(),
+    resolveArpmsContext(sp),
+  ])
   const dataset = await getPortfolioDataset(ctx.taxYear.id)
+  const canPrint = canPrintReports(session.user.role)
 
   const rawTpl = pickParam(sp.template)
   const template = isArpmsReportTemplateId(rawTpl) ? rawTpl : "monthly"
@@ -88,6 +94,7 @@ export default async function ReportsPage({
         selectedUnitId={selectedUnit?.id ?? ""}
         preparedBy={preparedBy}
         approvedBy={approvedBy}
+        canPrint={canPrint}
       >
         <article className="a4-sheet flex flex-col justify-between text-[11px] leading-snug text-neutral-900">
           <div>

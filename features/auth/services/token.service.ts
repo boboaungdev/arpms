@@ -70,7 +70,7 @@ export async function signSessionToken(
 }
 
 function isValidRole(role: unknown): role is UserRole {
-  return role === "admin" || role === "manager" || role === "viewer"
+  return role === "admin" || role === "viewer"
 }
 
 export async function verifySessionToken(

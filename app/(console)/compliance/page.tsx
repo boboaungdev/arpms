@@ -32,6 +32,8 @@ import {
   resolveArpmsContext,
   type ArpmsSearchParams,
 } from "@/features/arpms/services"
+import { requireSession } from "@/features/auth/services"
+import { canEditPortfolio, canPrintReports } from "@/features/auth/types"
 import { formatDisplayDate } from "@/lib/format/date"
 import { formatMoneyFromGbp } from "@/lib/format/money"
 import { buildConsoleHref } from "@/lib/format/url"
@@ -42,7 +44,12 @@ export default async function CompliancePage({
   searchParams: Promise<ArpmsSearchParams>
 }) {
   const sp = await searchParams
-  const ctx = await resolveArpmsContext(sp)
+  const [session, ctx] = await Promise.all([
+    requireSession(),
+    resolveArpmsContext(sp),
+  ])
+  const canEdit = canEditPortfolio(session.user.role)
+  const canPrint = canPrintReports(session.user.role)
 
   const [dataset, compliance, entries] = await Promise.all([
     getPortfolioDataset(ctx.taxYear.id),
@@ -70,29 +77,35 @@ export default async function CompliancePage({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Button
-            size="sm"
-            variant="outline"
-            nativeButton={false}
-            render={
-              <Link
-                href={buildConsoleHref("/reports", currentQuery, {
-                  template: "compliance",
-                })}
+          {canPrint ? (
+            <Button
+              size="sm"
+              variant="outline"
+              nativeButton={false}
+              render={
+                <Link
+                  href={buildConsoleHref("/reports", currentQuery, {
+                    template: "compliance",
+                  })}
+                />
+              }
+            >
+              <FileSpreadsheet className="size-3.5" />
+              Print Compliance A4
+            </Button>
+          ) : null}
+          {canEdit ? (
+            <>
+              <AddOperationalEntryDialog
+                properties={dataset.properties}
+                units={dataset.units}
               />
-            }
-          >
-            <FileSpreadsheet className="size-3.5" />
-            Print Compliance A4
-          </Button>
-          <AddOperationalEntryDialog
-            properties={dataset.properties}
-            units={dataset.units}
-          />
-          <AddComplianceDialog
-            properties={dataset.properties}
-            units={dataset.units}
-          />
+              <AddComplianceDialog
+                properties={dataset.properties}
+                units={dataset.units}
+              />
+            </>
+          ) : null}
         </div>
       </div>
 
@@ -117,7 +130,9 @@ export default async function CompliancePage({
                 <TableHead>Expiry</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="text-right">Cost</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                {canEdit ? (
+                  <TableHead className="text-right">Actions</TableHead>
+                ) : null}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -171,12 +186,14 @@ export default async function CompliancePage({
                       ? formatMoneyFromGbp(c.record.costMinorGbp)
                       : "—"}
                   </TableCell>
-                  <TableCell className="text-right">
-                    <ComplianceRowActions
-                      recordId={c.record.id}
-                      needsAction={c.status !== "valid"}
-                    />
-                  </TableCell>
+                  {canEdit ? (
+                    <TableCell className="text-right">
+                      <ComplianceRowActions
+                        recordId={c.record.id}
+                        needsAction={c.status !== "valid"}
+                      />
+                    </TableCell>
+                  ) : null}
                 </TableRow>
               ))}
             </TableBody>
@@ -205,7 +222,10 @@ export default async function CompliancePage({
                 <TableHead>Title &amp; Details</TableHead>
                 <TableHead>Ref / Holder</TableHead>
                 <TableHead className="text-right">Amount</TableHead>
-                <TableHead className="text-right">Remove</TableHead>
+                <TableHead>Logged By</TableHead>
+                {canEdit ? (
+                  <TableHead className="text-right">Remove</TableHead>
+                ) : null}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -262,9 +282,14 @@ export default async function CompliancePage({
                       ? formatMoneyFromGbp(item.entry.amountMinorGbp)
                       : "—"}
                   </TableCell>
-                  <TableCell className="text-right">
-                    <DeleteOperationalButton entryId={item.entry.id} />
+                  <TableCell className="font-mono text-[11px] text-muted-foreground">
+                    {item.entry.createdBy ?? "system"}
                   </TableCell>
+                  {canEdit ? (
+                    <TableCell className="text-right">
+                      <DeleteOperationalButton entryId={item.entry.id} />
+                    </TableCell>
+                  ) : null}
                 </TableRow>
               ))}
             </TableBody>

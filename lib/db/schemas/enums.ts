@@ -2,7 +2,7 @@ import { pgEnum } from "drizzle-orm/pg-core"
 
 export const unitTypeEnum = pgEnum("unit_type", ["flat", "shop"])
 
-export const userRoleEnum = pgEnum("user_role", ["admin", "manager", "viewer"])
+export const userRoleEnum = pgEnum("user_role", ["admin", "viewer"])
 
 export const billingCadenceEnum = pgEnum("billing_cadence", [
   "weekly",
@@ -62,4 +62,29 @@ export const operationalCategoryEnum = pgEnum("operational_category", [
   "legal_police",
   "handover_note",
   "general",
+])
+
+export const auditActionEnum = pgEnum("audit_action", [
+  "create",
+  "update",
+  "delete",
+  "vacate",
+  "login",
+  "logout",
+  "password_change",
+  "user_manage",
+  "automation_run",
+  "csv_import",
+])
+
+export const auditEntityEnum = pgEnum("audit_entity", [
+  "property",
+  "unit",
+  "tenancy",
+  "payment",
+  "compliance",
+  "operational_entry",
+  "tax_year",
+  "user",
+  "automation",
 ])

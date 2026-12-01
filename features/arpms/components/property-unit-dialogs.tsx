@@ -24,211 +24,419 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { AppSelect } from "@/features/arpms/components/app-select"
 import {
   createPropertyAction,
   createUnitAction,
+  updatePropertyAction,
+  updateUnitAction,
 } from "@/features/arpms/actions/property.actions"
 import {
   moveInTenancyAction,
   updateTenancyAction,
   vacateUnitAction,
 } from "@/features/arpms/actions/tenancy.actions"
+import { AppSelect } from "@/features/arpms/components/app-select"
 import type {
   ActionResult,
   Property,
   RentalUnit,
   Tenancy,
 } from "@/features/arpms/types"
+import { getReferenceTodayIso } from "@/lib/format/date"
 import { formatMajorInput } from "@/lib/format/money"
 
-export function AddPropertyDialog() {
+function PropertyFormDialog({
+  property,
+  trigger,
+}: {
+  property?: Property
+  trigger: React.ReactElement
+}) {
   const router = useRouter()
   const [open, setOpen] = React.useState(false)
-  const [state, formAction, pending] = React.useActionState(
-    async (prev: ActionResult | null, fd: FormData) => {
-      const res = await createPropertyAction(prev, fd)
-      if (res.ok) {
-        setOpen(false)
-        router.refresh()
-      }
-      return res
-    },
-    null
-  )
+  const isEdit = Boolean(property)
+  const formKey = `${open ? "open" : "closed"}-${property?.id ?? "new"}`
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger
-        render={
-          <Button size="sm" variant="outline">
-            <Building2 className="size-3.5" />
-            Add Property
-          </Button>
-        }
-      />
+      <DialogTrigger render={trigger} />
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Add Rental Property</DialogTitle>
+          <DialogTitle>
+            {isEdit ? `Edit Property (${property?.name})` : "Add Rental Property"}
+          </DialogTitle>
           <DialogDescription>
-            Create a new street address to house flats or commercial shops.
+            {isEdit
+              ? "Update street address, postcode, or property label."
+              : "Create a new street address to house flats or commercial shops."}
           </DialogDescription>
         </DialogHeader>
-        <form action={formAction} className="space-y-3">
-          <div className="space-y-1.5">
-            <Label htmlFor="prop-name">Property Label</Label>
-            <Input
-              id="prop-name"
-              name="name"
-              placeholder="e.g. 42 Victoria Ave"
-              required
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="prop-street">Street Address</Label>
-            <Input
-              id="prop-street"
-              name="street"
-              placeholder="e.g. 42 Victoria Avenue"
-              required
-            />
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="prop-city">City</Label>
-              <Input id="prop-city" name="city" defaultValue="Manchester" required />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="prop-post">Postcode</Label>
-              <Input id="prop-post" name="postcode" defaultValue="M1 2AB" required />
-            </div>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="prop-notes">Notes</Label>
-            <Input id="prop-notes" name="notes" placeholder="Optional property notes" />
-          </div>
-          {state?.message && !state.ok ? (
-            <p className="text-xs text-destructive">{state.message}</p>
-          ) : null}
-          <DialogFooter>
-            <Button type="submit" disabled={pending}>
-              <Plus className="size-3.5" />
-              {pending ? "Saving..." : "Create Property"}
-            </Button>
-          </DialogFooter>
-        </form>
+        <PropertyFormInner
+          key={formKey}
+          property={property}
+          onDone={() => {
+            setOpen(false)
+            router.refresh()
+          }}
+        />
       </DialogContent>
     </Dialog>
   )
 }
 
-export function AddUnitDialog({
-  properties,
+function PropertyFormInner({
+  property,
+  onDone,
 }: {
-  properties: Property[]
+  property?: Property
+  onDone: () => void
 }) {
-  const router = useRouter()
-  const [open, setOpen] = React.useState(false)
+  const isEdit = Boolean(property)
   const [state, formAction, pending] = React.useActionState(
     async (prev: ActionResult | null, fd: FormData) => {
-      const res = await createUnitAction(prev, fd)
-      if (res.ok) {
-        setOpen(false)
-        router.refresh()
-      }
+      const res = isEdit
+        ? await updatePropertyAction(prev, fd)
+        : await createPropertyAction(prev, fd)
+      if (res.ok) onDone()
       return res
     },
     null
   )
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger
-        render={
-          <Button size="sm" variant="outline">
-            <DoorOpen className="size-3.5" />
-            Add Unit
-          </Button>
-        }
-      />
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Add Rental Flat or Shop</DialogTitle>
-          <DialogDescription>
-            Add a new lettable unit under an existing property.
-          </DialogDescription>
-        </DialogHeader>
-        <form action={formAction} className="space-y-3">
+    <form action={formAction} className="space-y-3">
+      {property ? (
+        <input type="hidden" name="propertyId" value={property.id} />
+      ) : null}
+
+      <div className={isEdit ? "grid gap-3 sm:grid-cols-3" : undefined}>
+        {property ? (
           <div className="space-y-1.5">
-            <Label htmlFor="unit-prop">Property</Label>
-            <AppSelect
-              id="unit-prop"
-              name="propertyId"
-              defaultValue={properties[0]?.id}
-              placeholder="Add a property first"
-              options={properties.map((p) => ({
-                value: p.id,
-                label: `${p.name} (${p.city})`,
-              }))}
+            <Label htmlFor="prop-code">Code</Label>
+            <Input
+              id="prop-code"
+              name="code"
+              defaultValue={property.code}
+              required
+              className="font-mono"
             />
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="unit-label">Unit Label</Label>
-              <Input
-                id="unit-label"
-                name="unitLabel"
-                placeholder="e.g. Flat 6 or Shop"
-                required
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="unit-type">Unit Type</Label>
-              <AppSelect
-                id="unit-type"
-                name="unitType"
-                defaultValue="flat"
-                options={[
-                  { value: "flat", label: "Residential Flat" },
-                  { value: "shop", label: "Commercial Shop" },
-                ]}
-              />
-            </div>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="unit-floor">Floor</Label>
-              <Input id="unit-floor" name="floor" defaultValue="1st Floor" required />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="unit-rent">Weekly Rent (£)</Label>
-              <Input
-                id="unit-rent"
-                name="weeklyRentMajor"
-                type="number"
-                step="0.01"
-                defaultValue="85.00"
-                required
-                className="font-mono"
-              />
-            </div>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="unit-notes">Notes</Label>
-            <Input id="unit-notes" name="notes" placeholder="Optional notes" />
-          </div>
-          {state?.message && !state.ok ? (
-            <p className="text-xs text-destructive">{state.message}</p>
-          ) : null}
-          <DialogFooter>
-            <Button type="submit" disabled={pending}>
+        ) : null}
+        <div className={isEdit ? "space-y-1.5 sm:col-span-2" : "space-y-1.5"}>
+          <Label htmlFor="prop-name">Property Label</Label>
+          <Input
+            id="prop-name"
+            name="name"
+            defaultValue={property?.name ?? ""}
+            placeholder="e.g. 42 Victoria Ave"
+            required
+          />
+        </div>
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor="prop-street">Street Address</Label>
+        <Input
+          id="prop-street"
+          name="street"
+          defaultValue={property?.street ?? ""}
+          placeholder="e.g. 42 Victoria Avenue"
+          required
+        />
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <Label htmlFor="prop-city">City</Label>
+          <Input
+            id="prop-city"
+            name="city"
+            defaultValue={property?.city ?? "Blackpool"}
+            required
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="prop-post">Postcode</Label>
+          <Input
+            id="prop-post"
+            name="postcode"
+            defaultValue={property?.postcode ?? ""}
+            placeholder="e.g. FY1 2HL"
+            required
+          />
+        </div>
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor="prop-notes">Notes</Label>
+        <Textarea
+          id="prop-notes"
+          name="notes"
+          rows={2}
+          defaultValue={property?.notes ?? ""}
+        />
+      </div>
+
+      {state?.message && !state.ok ? (
+        <p className="text-xs text-destructive">{state.message}</p>
+      ) : null}
+
+      <DialogFooter>
+        <Button type="submit" disabled={pending}>
+          {isEdit ? (
+            pending ? (
+              "Saving..."
+            ) : (
+              "Save Property"
+            )
+          ) : (
+            <>
               <Plus className="size-3.5" />
-              {pending ? "Adding..." : "Create Unit"}
-            </Button>
-          </DialogFooter>
-        </form>
+              {pending ? "Creating..." : "Create Property"}
+            </>
+          )}
+        </Button>
+      </DialogFooter>
+    </form>
+  )
+}
+
+export function AddPropertyDialog() {
+  return (
+    <PropertyFormDialog
+      trigger={
+        <Button size="sm" variant="outline">
+          <Building2 className="size-3.5" />
+          Add Property
+        </Button>
+      }
+    />
+  )
+}
+
+export function EditPropertyDialog({
+  property,
+  trigger,
+}: {
+  property: Property
+  trigger?: React.ReactElement
+}) {
+  return (
+    <PropertyFormDialog
+      property={property}
+      trigger={
+        trigger ?? (
+          <Button size="xs" variant="outline">
+            <Edit3 className="size-3" />
+            Edit
+          </Button>
+        )
+      }
+    />
+  )
+}
+
+function UnitFormDialog({
+  properties,
+  unit,
+  trigger,
+}: {
+  properties: Property[]
+  unit?: RentalUnit
+  trigger: React.ReactElement
+}) {
+  const router = useRouter()
+  const [open, setOpen] = React.useState(false)
+  const isEdit = Boolean(unit)
+  const formKey = `${open ? "open" : "closed"}-${unit?.id ?? "new"}`
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger render={trigger} />
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>
+            {isEdit ? `Edit Unit (${unit?.displayName})` : "Add Rental Flat or Shop"}
+          </DialogTitle>
+          <DialogDescription>
+            {isEdit
+              ? "Modify unit label, type, floor, weekly rent benchmark, or notes."
+              : "Add a new lettable unit under an existing property."}
+          </DialogDescription>
+        </DialogHeader>
+        <UnitFormInner
+          key={formKey}
+          properties={properties}
+          unit={unit}
+          onDone={() => {
+            setOpen(false)
+            router.refresh()
+          }}
+        />
       </DialogContent>
     </Dialog>
+  )
+}
+
+function UnitFormInner({
+  properties,
+  unit,
+  onDone,
+}: {
+  properties: Property[]
+  unit?: RentalUnit
+  onDone: () => void
+}) {
+  const isEdit = Boolean(unit)
+  const [state, formAction, pending] = React.useActionState(
+    async (prev: ActionResult | null, fd: FormData) => {
+      const res = isEdit
+        ? await updateUnitAction(prev, fd)
+        : await createUnitAction(prev, fd)
+      if (res.ok) onDone()
+      return res
+    },
+    null
+  )
+
+  return (
+    <form action={formAction} className="space-y-3">
+      {unit ? <input type="hidden" name="unitId" value={unit.id} /> : null}
+
+      <div className="space-y-1.5">
+        <Label htmlFor="unit-prop">Property</Label>
+        <AppSelect
+          id="unit-prop"
+          name="propertyId"
+          defaultValue={unit?.propertyId ?? properties[0]?.id}
+          placeholder="Add a property first"
+          options={properties.map((p) => ({
+            value: p.id,
+            label: `${p.name} (${p.city})`,
+          }))}
+        />
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <Label htmlFor="unit-label">Unit Label</Label>
+          <Input
+            id="unit-label"
+            name="unitLabel"
+            defaultValue={unit?.unitLabel ?? ""}
+            placeholder="e.g. Flat 6 or Shop"
+            required
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="unit-type">Unit Type</Label>
+          <AppSelect
+            id="unit-type"
+            name="unitType"
+            defaultValue={unit?.unitType ?? "flat"}
+            options={[
+              { value: "flat", label: "Residential Flat" },
+              { value: "shop", label: "Commercial Shop" },
+            ]}
+          />
+        </div>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <Label htmlFor="unit-floor">Floor</Label>
+          <Input
+            id="unit-floor"
+            name="floor"
+            defaultValue={unit?.floor ?? "Ground Floor"}
+            required
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="unit-rent">Weekly Rent (£)</Label>
+          <Input
+            id="unit-rent"
+            name="weeklyRentMajor"
+            type="number"
+            step="0.01"
+            defaultValue={
+              unit ? formatMajorInput(unit.weeklyRentMinorGbp) : "85.00"
+            }
+            required
+            className="font-mono"
+          />
+        </div>
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor="unit-notes">Notes</Label>
+        <Input
+          id="unit-notes"
+          name="notes"
+          defaultValue={unit?.notes ?? ""}
+          placeholder="Optional notes"
+        />
+      </div>
+
+      {state?.message && !state.ok ? (
+        <p className="text-xs text-destructive">{state.message}</p>
+      ) : null}
+
+      <DialogFooter>
+        <Button type="submit" disabled={pending}>
+          {isEdit ? (
+            pending ? (
+              "Saving..."
+            ) : (
+              "Save Unit"
+            )
+          ) : (
+            <>
+              <Plus className="size-3.5" />
+              {pending ? "Adding..." : "Create Unit"}
+            </>
+          )}
+        </Button>
+      </DialogFooter>
+    </form>
+  )
+}
+
+export function AddUnitDialog({ properties }: { properties: Property[] }) {
+  return (
+    <UnitFormDialog
+      properties={properties}
+      trigger={
+        <Button size="sm" variant="outline">
+          <DoorOpen className="size-3.5" />
+          Add Unit
+        </Button>
+      }
+    />
+  )
+}
+
+export function EditUnitDialog({
+  properties,
+  unit,
+  trigger,
+}: {
+  properties: Property[]
+  unit: RentalUnit
+  trigger?: React.ReactElement
+}) {
+  return (
+    <UnitFormDialog
+      properties={properties}
+      unit={unit}
+      trigger={
+        trigger ?? (
+          <Button size="xs" variant="outline" aria-label={`Edit ${unit.displayName}`}>
+            <Edit3 className="size-3" />
+          </Button>
+        )
+      }
+    />
   )
 }
 
@@ -258,15 +466,15 @@ export function MoveInTenantDialog({
           }
         />
       )}
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Move In New Tenancy</DialogTitle>
+          <DialogTitle>Move In New Tenant / Lease Turnover</DialogTitle>
           <DialogDescription>
-            Creates a clean tenancy ledger starting at its opening balance without
-            inheriting previous tenants&apos; arrears or void periods.
+            Creates a new tenancy record without wiping historical tenant arrears
+            or previous void balances on the unit.
           </DialogDescription>
         </DialogHeader>
-        <MoveInTenantForm
+        <MoveInForm
           key={formKey}
           units={units}
           defaultUnitId={defaultUnitId}
@@ -277,7 +485,7 @@ export function MoveInTenantDialog({
   )
 }
 
-function MoveInTenantForm({
+function MoveInForm({
   units,
   defaultUnitId,
   onDone,
@@ -287,20 +495,18 @@ function MoveInTenantForm({
   onDone: () => void
 }) {
   const router = useRouter()
-  const initialUnitId = defaultUnitId ?? units[0]?.id ?? ""
-  const initialUnit = units.find((u) => u.id === initialUnitId) ?? units[0]
-
-  const [selectedUnitId, setSelectedUnitId] = React.useState(initialUnitId)
-  const [weeklyMajor, setWeeklyMajor] = React.useState(() =>
-    formatMajorInput(initialUnit?.weeklyRentMinorGbp ?? 8500)
+  const initialUnit = units.find((u) => u.id === defaultUnitId) ?? units[0]
+  const [selectedUnitId, setSelectedUnitId] = React.useState(
+    initialUnit?.id ?? ""
+  )
+  const [weeklyMajor, setWeeklyMajor] = React.useState(
+    initialUnit ? formatMajorInput(initialUnit.weeklyRentMinorGbp) : "85.00"
   )
 
-  function handleUnitChange(nextId: string) {
-    setSelectedUnitId(nextId)
-    const nextUnit = units.find((u) => u.id === nextId)
-    if (nextUnit) {
-      setWeeklyMajor(formatMajorInput(nextUnit.weeklyRentMinorGbp))
-    }
+  function handleUnitChange(unitId: string) {
+    setSelectedUnitId(unitId)
+    const found = units.find((u) => u.id === unitId)
+    if (found) setWeeklyMajor(formatMajorInput(found.weeklyRentMinorGbp))
   }
 
   const [state, formAction, pending] = React.useActionState(
@@ -347,7 +553,7 @@ function MoveInTenantForm({
             id="mi-start"
             name="startDate"
             type="date"
-            defaultValue="2021-02-18"
+            defaultValue={getReferenceTodayIso()}
             required
             className="font-mono"
           />
@@ -451,18 +657,7 @@ export function EditTenancyDialog({
 }) {
   const router = useRouter()
   const [open, setOpen] = React.useState(false)
-  const [vacating, startVacate] = React.useTransition()
-  const [state, formAction, pending] = React.useActionState(
-    async (prev: ActionResult | null, fd: FormData) => {
-      const res = await updateTenancyAction(prev, fd)
-      if (res.ok) {
-        setOpen(false)
-        router.refresh()
-      }
-      return res
-    },
-    null
-  )
+  const formKey = `${open ? "open" : "closed"}-${tenancy.id}`
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -473,131 +668,202 @@ export function EditTenancyDialog({
           render={
             <Button size="xs" variant="outline">
               <Edit3 className="size-3" />
-              Edit Tenancy
+              Edit
             </Button>
           }
         />
       )}
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Update Tenancy ({tenancy.displayName})</DialogTitle>
           <DialogDescription>
-            Add/update co-tenants, give notice, or edit deposit details without breaking
-            cumulative ledger history.
+            Edit tenant name(s), status, dates, billing cadence, rent, or bond
+            without resetting ledger history.
           </DialogDescription>
         </DialogHeader>
-        <form action={formAction} className="space-y-3">
-          <input type="hidden" name="tenancyId" value={tenancy.id} />
-          <div className="space-y-1.5">
-            <Label htmlFor="et-names">Tenant Name(s) (separate with &amp;)</Label>
-            <Input
-              id="et-names"
-              name="tenantNamesRaw"
-              defaultValue={tenancy.displayName}
-              required
-            />
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="et-status">Status</Label>
-              <AppSelect
-                id="et-status"
-                name="status"
-                defaultValue={tenancy.status}
-                options={[
-                  { value: "active", label: "Active" },
-                  { value: "notice_given", label: "Notice Given" },
-                  { value: "ended", label: "Ended (Vacated)" },
-                ]}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="et-notice">Notice / Leaving Date</Label>
-              <Input
-                id="et-notice"
-                name="noticeLeaveDate"
-                type="date"
-                defaultValue={tenancy.noticeLeaveDate ?? ""}
-                className="font-mono"
-              />
-            </div>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="et-rent">Weekly Rent (£)</Label>
-              <Input
-                id="et-rent"
-                name="weeklyRentMajor"
-                type="number"
-                step="0.01"
-                defaultValue={formatMajorInput(tenancy.weeklyRentMinorGbp)}
-                className="font-mono"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="et-dep">Bond / Deposit (£)</Label>
-              <Input
-                id="et-dep"
-                name="depositMajor"
-                type="number"
-                step="0.01"
-                defaultValue={formatMajorInput(tenancy.depositMinorGbp)}
-                className="font-mono"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="et-holder">Holder</Label>
-              <Input
-                id="et-holder"
-                name="depositHolder"
-                defaultValue={tenancy.depositHolder}
-              />
-            </div>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="et-notes">Notes</Label>
-            <Textarea
-              id="et-notes"
-              name="notes"
-              rows={2}
-              defaultValue={tenancy.notes}
-            />
-          </div>
-
-          {state?.message && !state.ok ? (
-            <p className="text-xs text-destructive">{state.message}</p>
-          ) : null}
-
-          <DialogFooter className="flex flex-wrap items-center justify-between gap-2">
-            {tenancy.status !== "ended" ? (
-              <Button
-                type="button"
-                variant="destructive"
-                size="sm"
-                disabled={vacating}
-                onClick={() => {
-                  startVacate(async () => {
-                    await vacateUnitAction(
-                      tenancy.id,
-                      tenancy.noticeLeaveDate || "2021-02-18"
-                    )
-                    setOpen(false)
-                    router.refresh()
-                  })
-                }}
-              >
-                <LogOut className="size-3.5" />
-                Mark Vacated
-              </Button>
-            ) : (
-              <span />
-            )}
-            <Button type="submit" disabled={pending}>
-              {pending ? "Saving..." : "Save Changes"}
-            </Button>
-          </DialogFooter>
-        </form>
+        <EditTenancyFormInner
+          key={formKey}
+          tenancy={tenancy}
+          onDone={() => {
+            setOpen(false)
+            router.refresh()
+          }}
+        />
       </DialogContent>
     </Dialog>
+  )
+}
+
+function EditTenancyFormInner({
+  tenancy,
+  onDone,
+}: {
+  tenancy: Tenancy
+  onDone: () => void
+}) {
+  const [vacating, startVacate] = React.useTransition()
+  const [state, formAction, pending] = React.useActionState(
+    async (prev: ActionResult | null, fd: FormData) => {
+      const res = await updateTenancyAction(prev, fd)
+      if (res.ok) onDone()
+      return res
+    },
+    null
+  )
+
+  return (
+    <form action={formAction} className="space-y-3">
+      <input type="hidden" name="tenancyId" value={tenancy.id} />
+      <div className="space-y-1.5">
+        <Label htmlFor="et-names">Tenant Name(s) (separate with &amp;)</Label>
+        <Input
+          id="et-names"
+          name="tenantNamesRaw"
+          defaultValue={tenancy.displayName}
+          required
+        />
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-3">
+        <div className="space-y-1.5">
+          <Label htmlFor="et-status">Status</Label>
+          <AppSelect
+            id="et-status"
+            name="status"
+            defaultValue={tenancy.status}
+            options={[
+              { value: "active", label: "Active" },
+              { value: "notice_given", label: "Notice Given" },
+              { value: "ended", label: "Ended (Vacated)" },
+            ]}
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="et-start">Move-In Date</Label>
+          <Input
+            id="et-start"
+            name="startDate"
+            type="date"
+            defaultValue={tenancy.startDate}
+            required
+            className="font-mono"
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="et-notice">Notice / Leave Date</Label>
+          <Input
+            id="et-notice"
+            name="noticeLeaveDate"
+            type="date"
+            defaultValue={tenancy.noticeLeaveDate ?? ""}
+            className="font-mono"
+          />
+        </div>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <Label htmlFor="et-cadence">Payment Cadence</Label>
+          <AppSelect
+            id="et-cadence"
+            name="billingCadence"
+            defaultValue={tenancy.billingCadence}
+            options={[
+              { value: "weekly", label: "Weekly" },
+              { value: "four_weekly", label: "4-Weekly" },
+              { value: "pcm", label: "Calendar Monthly (PCM)" },
+            ]}
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="et-source">Payment Source</Label>
+          <AppSelect
+            id="et-source"
+            name="paymentSource"
+            defaultValue={tenancy.paymentSource}
+            options={[
+              { value: "tenant", label: "Tenant Direct" },
+              { value: "housing_benefit", label: "Housing Benefit / UC" },
+              { value: "mixed", label: "Mixed (Benefit + Top-up)" },
+            ]}
+          />
+        </div>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-3">
+        <div className="space-y-1.5">
+          <Label htmlFor="et-rent">Weekly Rent (£)</Label>
+          <Input
+            id="et-rent"
+            name="weeklyRentMajor"
+            type="number"
+            step="0.01"
+            defaultValue={formatMajorInput(tenancy.weeklyRentMinorGbp)}
+            className="font-mono"
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="et-dep">Bond / Deposit (£)</Label>
+          <Input
+            id="et-dep"
+            name="depositMajor"
+            type="number"
+            step="0.01"
+            defaultValue={formatMajorInput(tenancy.depositMinorGbp)}
+            className="font-mono"
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="et-holder">Holder</Label>
+          <Input
+            id="et-holder"
+            name="depositHolder"
+            defaultValue={tenancy.depositHolder}
+          />
+        </div>
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor="et-notes">Notes</Label>
+        <Textarea
+          id="et-notes"
+          name="notes"
+          rows={2}
+          defaultValue={tenancy.notes}
+        />
+      </div>
+
+      {state?.message && !state.ok ? (
+        <p className="text-xs text-destructive">{state.message}</p>
+      ) : null}
+
+      <DialogFooter className="flex flex-wrap items-center justify-between gap-2">
+        {tenancy.status !== "ended" ? (
+          <Button
+            type="button"
+            variant="destructive"
+            size="sm"
+            disabled={vacating}
+            onClick={() => {
+              startVacate(async () => {
+                await vacateUnitAction(
+                  tenancy.id,
+                  tenancy.noticeLeaveDate || getReferenceTodayIso()
+                )
+                onDone()
+              })
+            }}
+          >
+            <LogOut className="size-3.5" />
+            Mark Vacated
+          </Button>
+        ) : (
+          <span />
+        )}
+        <Button type="submit" disabled={pending}>
+          {pending ? "Saving..." : "Save Changes"}
+        </Button>
+      </DialogFooter>
+    </form>
   )
 }

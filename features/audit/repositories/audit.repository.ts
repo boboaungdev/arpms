@@ -1,0 +1,90 @@
+import { and, desc, eq, ilike, or, type SQL } from "drizzle-orm"
+
+import type {
+  AuditAction,
+  AuditEntityType,
+  AuditLogDto,
+  AuditLogFilter,
+} from "@/features/audit/types"
+import type { UserRole } from "@/features/auth/types"
+import { getDb } from "@/lib/db"
+import { auditLogs } from "@/lib/db/schemas"
+
+function mapDbAuditLog(row: typeof auditLogs.$inferSelect): AuditLogDto {
+  return {
+    id: row.id,
+    actorUserId: row.actorUserId ?? null,
+    actorUsername: row.actorUsername,
+    actorRole: row.actorRole,
+    action: row.action,
+    entityType: row.entityType,
+    entityId: row.entityId,
+    entityLabel: row.entityLabel,
+    summary: row.summary,
+    metadata: row.metadata ?? null,
+    createdAt: row.createdAt.toISOString(),
+  }
+}
+
+export async function insertAuditLog(input: {
+  id: string
+  actorUserId: string | null
+  actorUsername: string
+  actorRole: UserRole
+  action: AuditAction
+  entityType: AuditEntityType
+  entityId: string
+  entityLabel: string
+  summary: string
+  metadata?: Record<string, unknown>
+}): Promise<void> {
+  const db = getDb()
+  await db.insert(auditLogs).values({
+    id: input.id,
+    actorUserId: input.actorUserId,
+    actorUsername: input.actorUsername,
+    actorRole: input.actorRole,
+    action: input.action,
+    entityType: input.entityType,
+    entityId: input.entityId,
+    entityLabel: input.entityLabel,
+    summary: input.summary,
+    metadata: input.metadata ?? null,
+  })
+}
+
+export async function findAuditLogs(
+  filter?: AuditLogFilter
+): Promise<AuditLogDto[]> {
+  const db = getDb()
+  const conditions: SQL[] = []
+
+  if (filter?.actorUsername) {
+    conditions.push(eq(auditLogs.actorUsername, filter.actorUsername))
+  }
+  if (filter?.entityType) {
+    conditions.push(eq(auditLogs.entityType, filter.entityType))
+  }
+  if (filter?.action) {
+    conditions.push(eq(auditLogs.action, filter.action))
+  }
+  if (filter?.query?.trim()) {
+    const q = `%${filter.query.trim()}%`
+    const searchCond = or(
+      ilike(auditLogs.entityLabel, q),
+      ilike(auditLogs.summary, q),
+      ilike(auditLogs.actorUsername, q)
+    )
+    if (searchCond) conditions.push(searchCond)
+  }
+
+  const limit = Math.min(250, Math.max(10, filter?.limit ?? 120))
+  const rows = await db
+    .select()
+    .from(auditLogs)
+    .where(conditions.length > 0 ? and(...conditions) : undefined)
+    .orderBy(desc(auditLogs.createdAt))
+    .limit(limit)
+
+  return rows.map(mapDbAuditLog)
+}

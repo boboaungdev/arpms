@@ -1,6 +1,10 @@
-import { eq } from "drizzle-orm"
+import { asc, eq } from "drizzle-orm"
 
-import type { AuthUserDto, AuthUserWithSecrets } from "@/features/auth/types"
+import type {
+  AuthUserDto,
+  AuthUserWithSecrets,
+  UserRole,
+} from "@/features/auth/types"
 import { getDb } from "@/lib/db"
 import { authUsers } from "@/lib/db/schemas"
 
@@ -11,6 +15,7 @@ function mapDbUser(row: typeof authUsers.$inferSelect): AuthUserWithSecrets {
     passwordHash: row.passwordHash,
     role: row.role,
     activeSessionId: row.activeSessionId ?? null,
+    hasActiveSession: Boolean(row.activeSessionId),
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   }
@@ -21,9 +26,19 @@ export function toPublicAuthUserDto(user: AuthUserWithSecrets): AuthUserDto {
     id: user.id,
     username: user.username,
     role: user.role,
+    hasActiveSession: Boolean(user.activeSessionId),
     createdAt: user.createdAt,
     updatedAt: user.updatedAt,
   }
+}
+
+export async function findAllAuthUsers(): Promise<AuthUserDto[]> {
+  const db = getDb()
+  const rows = await db
+    .select()
+    .from(authUsers)
+    .orderBy(asc(authUsers.username))
+  return rows.map((row) => toPublicAuthUserDto(mapDbUser(row)))
 }
 
 export async function findAuthUserByUsername(
@@ -51,6 +66,39 @@ export async function findAuthUserById(
   return row ? mapDbUser(row) : null
 }
 
+export async function insertAuthUser(input: {
+  id: string
+  username: string
+  passwordHash: string
+  role: UserRole
+}): Promise<AuthUserDto> {
+  const db = getDb()
+  const [inserted] = await db
+    .insert(authUsers)
+    .values({
+      id: input.id,
+      username: input.username.trim().toLowerCase(),
+      passwordHash: input.passwordHash,
+      role: input.role,
+      activeSessionId: null,
+    })
+    .returning()
+  return toPublicAuthUserDto(mapDbUser(inserted))
+}
+
+export async function updateAuthUserRole(
+  userId: string,
+  role: UserRole
+): Promise<AuthUserDto | null> {
+  const db = getDb()
+  const [updated] = await db
+    .update(authUsers)
+    .set({ role, updatedAt: new Date() })
+    .where(eq(authUsers.id, userId))
+    .returning()
+  return updated ? toPublicAuthUserDto(mapDbUser(updated)) : null
+}
+
 export async function setActiveSessionForUser(
   userId: string,
   sessionId: string | null
@@ -66,7 +114,7 @@ export async function setActiveSessionForUser(
 export async function updateUserPasswordAndSession(
   userId: string,
   passwordHash: string,
-  newSessionId: string
+  newSessionId: string | null
 ): Promise<AuthUserWithSecrets | null> {
   const db = getDb()
 
@@ -80,4 +128,13 @@ export async function updateUserPasswordAndSession(
     .where(eq(authUsers.id, userId))
     .returning()
   return updated ? mapDbUser(updated) : null
+}
+
+export async function deleteAuthUserById(userId: string): Promise<boolean> {
+  const db = getDb()
+  const deleted = await db
+    .delete(authUsers)
+    .where(eq(authUsers.id, userId))
+    .returning({ id: authUsers.id })
+  return deleted.length > 0
 }

@@ -1,3 +1,4 @@
+import { recordAuditLog } from "@/features/audit/services"
 import {
   bulkUpdateOpeningBalances,
   findAllTaxYears,
@@ -11,6 +12,7 @@ import {
   updateTaxYearEndDate,
 } from "@/features/arpms/repositories"
 import type { WeeklyRentCharge } from "@/features/arpms/types"
+import type { AuthUserDto } from "@/features/auth/types"
 import {
   addWeeksIso,
   generateWeeklyThursdays,
@@ -23,7 +25,8 @@ import {
 
 export async function catchUpTaxYearWeeks(
   taxYearId: string,
-  targetWeek = 52
+  targetWeek = 52,
+  actor?: AuthUserDto
 ): Promise<{ addedCount: number; weekTarget: number }> {
   const [taxYears, units, tenancies, existingCharges] = await Promise.all([
     findAllTaxYears(),
@@ -73,10 +76,24 @@ export async function catchUpTaxYearWeeks(
     await updateAutomationLastRun(new Date().toISOString())
   }
 
+  if (actor) {
+    await recordAuditLog({
+      actor,
+      action: "automation_run",
+      entityType: "automation",
+      entityId: taxYearId,
+      entityLabel: taxYear.label,
+      summary: `Generated ${newCharges.length} weekly rent charges for ${taxYear.label} through Week ${clampedTarget}`,
+    })
+  }
+
   return { addedCount: newCharges.length, weekTarget: clampedTarget }
 }
 
-export async function generateNextWeekCycle(taxYearId: string): Promise<{
+export async function generateNextWeekCycle(
+  taxYearId: string,
+  actor?: AuthUserDto
+): Promise<{
   addedCount: number
   weekNumber: number
   weekCommencing: string
@@ -92,7 +109,7 @@ export async function generateNextWeekCycle(taxYearId: string): Promise<{
 
   const maxWeek = Math.max(0, ...existingCharges.map((c) => c.weekNumber))
   const nextWeek = Math.min(52, maxWeek + 1)
-  const res = await catchUpTaxYearWeeks(taxYearId, nextWeek)
+  const res = await catchUpTaxYearWeeks(taxYearId, nextWeek, actor)
   const wcomm = addWeeksIso(taxYear.startDate, nextWeek - 1)
   return {
     addedCount: res.addedCount,
@@ -103,7 +120,8 @@ export async function generateNextWeekCycle(taxYearId: string): Promise<{
 
 export async function createAndRolloverTaxYear(
   startYear: number,
-  initialWeeks = 4
+  initialWeeks = 4,
+  actor?: AuthUserDto
 ): Promise<{ taxYearId: string; label: string; generatedCharges: number }> {
   const taxYearId = `fy-${startYear}-${String(startYear + 1).slice(-2)}`
   const startDate = getFirstThursdayOfTaxYear(startYear)
@@ -194,6 +212,17 @@ export async function createAndRolloverTaxYear(
 
   await insertWeeklyCharges(charges)
   await updateAutomationLastRun(new Date().toISOString())
+
+  if (actor) {
+    await recordAuditLog({
+      actor,
+      action: "automation_run",
+      entityType: "tax_year",
+      entityId: taxYearId,
+      entityLabel: label,
+      summary: `Rolled over to ${label} with ${charges.length} weekly charges`,
+    })
+  }
 
   return { taxYearId, label, generatedCharges: charges.length }
 }

@@ -33,9 +33,15 @@ export const tenancies = pgTable("tenancies", {
     .notNull()
     .default("tenant"),
   notes: text("notes").notNull().default(""),
+  createdBy: text("created_by").notNull().default("system"),
+  updatedBy: text("updated_by"),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date()),
 })
 
 export const tenanciesRelations = relations(tenancies, ({ one }) => ({

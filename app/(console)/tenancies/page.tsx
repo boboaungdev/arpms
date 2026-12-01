@@ -11,6 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { ConfirmDeleteDialog } from "@/features/arpms/components/confirm-delete-dialog"
 import {
   EditTenancyDialog,
   MoveInTenantDialog,
@@ -22,6 +23,8 @@ import {
   resolveArpmsContext,
   type ArpmsSearchParams,
 } from "@/features/arpms/services"
+import { requireSession } from "@/features/auth/services"
+import { canEditPortfolio } from "@/features/auth/types"
 import { formatDisplayDate } from "@/lib/format/date"
 import { formatMoneyFromGbp } from "@/lib/format/money"
 import { buildConsoleHref } from "@/lib/format/url"
@@ -32,7 +35,11 @@ export default async function TenanciesPage({
   searchParams: Promise<ArpmsSearchParams>
 }) {
   const sp = await searchParams
-  const ctx = await resolveArpmsContext(sp)
+  const [session, ctx] = await Promise.all([
+    requireSession(),
+    resolveArpmsContext(sp),
+  ])
+  const canEdit = canEditPortfolio(session.user.role)
 
   const [dataset, overview] = await Promise.all([
     getPortfolioDataset(ctx.taxYear.id),
@@ -69,7 +76,7 @@ export default async function TenanciesPage({
           </p>
         </div>
 
-        <MoveInTenantDialog units={dataset.units} />
+        {canEdit ? <MoveInTenantDialog units={dataset.units} /> : null}
       </div>
 
       <div className="grid gap-3 sm:grid-cols-3">
@@ -103,7 +110,7 @@ export default async function TenanciesPage({
               {formatMoneyFromGbp(totalDepositsMinor)}
             </div>
             <div className="text-[11px] text-muted-foreground">
-              Extracted from legacy unit notes into structured records
+              Protected across active &amp; notice tenancies
             </div>
           </CardContent>
         </Card>
@@ -117,7 +124,7 @@ export default async function TenanciesPage({
               {formatMoneyFromGbp(overview.totals.heldClaimsMinorGbp)}
             </div>
             <div className="text-[11px] text-muted-foreground">
-              Includes Move Holmes door claim (£260.00)
+              Total logged claims &amp; agency-held balances
             </div>
           </CardContent>
         </Card>
@@ -142,7 +149,10 @@ export default async function TenanciesPage({
                 <TableHead className="text-right">Opening Bal.</TableHead>
                 <TableHead className="text-right">Closing Bal.</TableHead>
                 <TableHead className="text-right">Bond / Deposit</TableHead>
-                <TableHead className="text-right">Edit</TableHead>
+                <TableHead>Logged By</TableHead>
+                {canEdit ? (
+                  <TableHead className="text-right">Edit</TableHead>
+                ) : null}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -233,9 +243,23 @@ export default async function TenanciesPage({
                       <span className="text-muted-foreground">—</span>
                     )}
                   </TableCell>
-                  <TableCell className="text-right">
-                    <EditTenancyDialog tenancy={ts.tenancy} />
+                  <TableCell className="font-mono text-[11px] text-muted-foreground">
+                    {ts.tenancy.updatedBy || ts.tenancy.createdBy || "system"}
                   </TableCell>
+                  {canEdit ? (
+                    <TableCell className="text-right">
+                      <div className="inline-flex items-center justify-end gap-1">
+                        <EditTenancyDialog tenancy={ts.tenancy} />
+                        <ConfirmDeleteDialog
+                          entityType="tenancy"
+                          entityId={ts.tenancy.id}
+                          title={`Remove ${ts.tenancy.displayName}?`}
+                          description={`Removes the tenancy record for "${ts.tenancy.displayName}" (${snap.unit.displayName}) and reverts linked weekly charges to vacant.`}
+                          confirmLabel="Remove Tenancy"
+                        />
+                      </div>
+                    </TableCell>
+                  ) : null}
                 </TableRow>
               ))}
             </TableBody>

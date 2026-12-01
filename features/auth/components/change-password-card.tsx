@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { useRouter } from "next/navigation"
-import { CheckCircle2, KeyRound, ShieldCheck } from "lucide-react"
+import { CheckCircle2, Eye, EyeOff, KeyRound, ShieldCheck } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -23,14 +23,58 @@ function formatUtcTimestamp(iso: string): string {
   return iso.slice(0, 19).replace("T", " ") + " UTC"
 }
 
+function PasswordField({
+  id,
+  name,
+  label,
+  autoComplete,
+  minLength,
+}: {
+  id: string
+  name: string
+  label: string
+  autoComplete: string
+  minLength?: number
+}) {
+  const [visible, setVisible] = React.useState(false)
+
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={id}>{label}</Label>
+      <div className="relative">
+        <Input
+          id={id}
+          name={name}
+          type={visible ? "text" : "password"}
+          minLength={minLength}
+          autoComplete={autoComplete}
+          className="pr-9"
+          required
+        />
+        <button
+          type="button"
+          onClick={() => setVisible((prev) => !prev)}
+          aria-label={visible ? `Hide ${label}` : `Show ${label}`}
+          aria-pressed={visible}
+          className="absolute inset-y-0 right-0 flex w-8 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
+        >
+          {visible ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
+        </button>
+      </div>
+    </div>
+  )
+}
+
 export function ChangePasswordCard({ user }: { user: AuthUserDto }) {
   const router = useRouter()
   const formRef = React.useRef<HTMLFormElement>(null)
+  const [resetTick, setResetTick] = React.useState(0)
   const [state, formAction, pending] = React.useActionState(
     async (prev: AuthActionResult | null, fd: FormData) => {
       const res = await changePasswordAction(prev, fd)
       if (res.ok) {
         formRef.current?.reset()
+        setResetTick((n) => n + 1)
         router.refresh()
       }
       return res
@@ -39,7 +83,7 @@ export function ChangePasswordCard({ user }: { user: AuthUserDto }) {
   )
 
   return (
-    <Card>
+    <Card id="password">
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 border-b">
         <div>
           <CardTitle className="flex items-center gap-2 text-sm">
@@ -47,8 +91,8 @@ export function ChangePasswordCard({ user }: { user: AuthUserDto }) {
             Account &amp; Password Security
           </CardTitle>
           <CardDescription className="text-xs">
-            Signed-in account details and password update (minimum 4 characters,
-            rotates active single-device session).
+            Only you can change your own password (minimum 4 characters; rotates
+            active single-device session).
           </CardDescription>
         </div>
         <Badge variant="outline" className="gap-1 font-mono text-[11px] uppercase">
@@ -97,41 +141,32 @@ export function ChangePasswordCard({ user }: { user: AuthUserDto }) {
           action={formAction}
           className="space-y-3 lg:col-span-7"
         >
-          <div className="space-y-1.5">
-            <Label htmlFor="cp-current">Current Password</Label>
-            <Input
-              id="cp-current"
-              name="currentPassword"
-              type="password"
-              autoComplete="current-password"
-              required
-            />
-          </div>
+          <PasswordField
+            key={`current-${resetTick}`}
+            id="cp-current"
+            name="currentPassword"
+            label="Current Password"
+            autoComplete="current-password"
+          />
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="cp-new">New Password (min 4 chars)</Label>
-              <Input
-                id="cp-new"
-                name="newPassword"
-                type="password"
-                minLength={4}
-                autoComplete="new-password"
-                required
-              />
-            </div>
+            <PasswordField
+              key={`new-${resetTick}`}
+              id="cp-new"
+              name="newPassword"
+              label="New Password (min 4 chars)"
+              autoComplete="new-password"
+              minLength={4}
+            />
 
-            <div className="space-y-1.5">
-              <Label htmlFor="cp-confirm">Confirm New Password</Label>
-              <Input
-                id="cp-confirm"
-                name="confirmPassword"
-                type="password"
-                minLength={4}
-                autoComplete="new-password"
-                required
-              />
-            </div>
+            <PasswordField
+              key={`confirm-${resetTick}`}
+              id="cp-confirm"
+              name="confirmPassword"
+              label="Confirm New Password"
+              autoComplete="new-password"
+              minLength={4}
+            />
           </div>
 
           {state?.message ? (

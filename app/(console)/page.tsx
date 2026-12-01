@@ -34,6 +34,8 @@ import {
   resolveArpmsContext,
   type ArpmsSearchParams,
 } from "@/features/arpms/services"
+import { requireSession } from "@/features/auth/services"
+import { canEditPortfolio } from "@/features/auth/types"
 import { formatDisplayDate } from "@/lib/format/date"
 import { formatMoneyFromGbp } from "@/lib/format/money"
 import { buildConsoleHref } from "@/lib/format/url"
@@ -44,7 +46,11 @@ export default async function ArpmsOverviewPage({
   searchParams: Promise<ArpmsSearchParams>
 }) {
   const sp = await searchParams
-  const ctx = await resolveArpmsContext(sp)
+  const [session, ctx] = await Promise.all([
+    requireSession(),
+    resolveArpmsContext(sp),
+  ])
+  const canEdit = canEditPortfolio(session.user.role)
 
   const [dataset, model] = await Promise.all([
     getPortfolioDataset(ctx.taxYear.id),
@@ -115,13 +121,15 @@ export default async function ArpmsOverviewPage({
         </div>
       </div>
 
-      <AutomationPanel
-        taxYear={model.taxYear}
-        taxYears={model.taxYears}
-        automationRule={model.automationRule}
-        maxWeeksGenerated={model.totals.maxWeeksGenerated}
-        unitsBehindWeek52={model.totals.unitsBehindWeek52}
-      />
+      {canEdit ? (
+        <AutomationPanel
+          taxYear={model.taxYear}
+          taxYears={model.taxYears}
+          automationRule={model.automationRule}
+          maxWeeksGenerated={model.totals.maxWeeksGenerated}
+          unitsBehindWeek52={model.totals.unitsBehindWeek52}
+        />
+      ) : null}
 
       {model.complianceAlerts.length > 0 ? (
         <div className="flex flex-wrap items-center justify-between gap-2 border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs">
@@ -288,17 +296,29 @@ export default async function ArpmsOverviewPage({
                         -{formatMoneyFromGbp(snap.activeArrearsMinorGbp)}
                       </TableCell>
                       <TableCell className="text-right">
-                        <RecordPaymentDialog
-                          taxYearId={model.taxYear.id}
-                          units={dataset.units}
-                          tenancies={dataset.tenancies}
-                          defaultUnitId={snap.unit.id}
-                          trigger={
-                            <Button size="xs" variant="outline">
-                              Pay
-                            </Button>
-                          }
-                        />
+                        {canEdit ? (
+                          <RecordPaymentDialog
+                            taxYearId={model.taxYear.id}
+                            units={dataset.units}
+                            tenancies={dataset.tenancies}
+                            defaultUnitId={snap.unit.id}
+                            trigger={
+                              <Button size="xs" variant="outline">
+                                Pay
+                              </Button>
+                            }
+                          />
+                        ) : (
+                          <Link
+                            href={buildConsoleHref(
+                              `/units/${snap.unit.id}`,
+                              currentQuery
+                            )}
+                            className="text-xs font-medium text-primary hover:underline"
+                          >
+                            View
+                          </Link>
+                        )}
                       </TableCell>
                     </TableRow>
                   ))
@@ -353,6 +373,9 @@ export default async function ArpmsOverviewPage({
                       <div className="text-[11px] text-muted-foreground">
                         {item.tenantDisplay} ·{" "}
                         {item.payment.paymentMethod.replace("_", " ")}
+                        {item.payment.createdBy
+                          ? ` · by ${item.payment.createdBy}`
+                          : ""}
                       </div>
                     </TableCell>
                     <TableCell className="text-right font-mono text-xs font-semibold text-emerald-600 tabular-nums dark:text-emerald-400">

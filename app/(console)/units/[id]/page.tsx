@@ -24,8 +24,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { ConfirmDeleteDialog } from "@/features/arpms/components/confirm-delete-dialog"
 import {
   EditTenancyDialog,
+  EditUnitDialog,
   MoveInTenantDialog,
 } from "@/features/arpms/components/property-unit-dialogs"
 import { RecordPaymentDialog } from "@/features/arpms/components/record-payment-dialog"
@@ -39,6 +41,8 @@ import {
   resolveArpmsContext,
   type ArpmsSearchParams,
 } from "@/features/arpms/services"
+import { requireSession } from "@/features/auth/services"
+import { canEditPortfolio, canPrintReports } from "@/features/auth/types"
 import { formatDisplayDate } from "@/lib/format/date"
 import { formatMoneyFromGbp } from "@/lib/format/money"
 import { buildConsoleHref } from "@/lib/format/url"
@@ -52,7 +56,12 @@ export default async function UnitDetailPage({
 }) {
   const { id } = await params
   const sp = await searchParams
-  const ctx = await resolveArpmsContext(sp)
+  const [session, ctx] = await Promise.all([
+    requireSession(),
+    resolveArpmsContext(sp),
+  ])
+  const canEdit = canEditPortfolio(session.user.role)
+  const canPrint = canPrintReports(session.user.role)
 
   const [dataset, snap, compliance, notes] = await Promise.all([
     getPortfolioDataset(ctx.taxYear.id),
@@ -108,40 +117,72 @@ export default async function UnitDetailPage({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <RecordPaymentDialog
-            taxYearId={ctx.taxYear.id}
-            units={dataset.units}
-            tenancies={dataset.tenancies}
-            defaultUnitId={unit.id}
-          />
-          {snap.activeTenancy ? (
-            <EditTenancyDialog tenancy={snap.activeTenancy} />
-          ) : null}
-          <MoveInTenantDialog
-            units={dataset.units}
-            defaultUnitId={unit.id}
-            trigger={
-              <Button size="sm" variant="outline">
-                {snap.activeTenancy ? "New Turnover Move-In" : "Move In Tenant"}
-              </Button>
-            }
-          />
-          <Button
-            size="sm"
-            variant="outline"
-            nativeButton={false}
-            render={
-              <Link
-                href={buildConsoleHref("/reports", currentQuery, {
-                  template: "unit_statement",
-                  unit: unit.id,
-                })}
+          {canEdit ? (
+            <>
+              <RecordPaymentDialog
+                taxYearId={ctx.taxYear.id}
+                units={dataset.units}
+                tenancies={dataset.tenancies}
+                defaultUnitId={unit.id}
               />
-            }
-          >
-            <FileSpreadsheet className="size-3.5" />
-            Print A4 Statement
-          </Button>
+              {snap.activeTenancy ? (
+                <EditTenancyDialog tenancy={snap.activeTenancy} />
+              ) : null}
+              <EditUnitDialog
+                properties={dataset.properties}
+                unit={unit}
+                trigger={
+                  <Button size="sm" variant="outline">
+                    Edit Unit
+                  </Button>
+                }
+              />
+              <MoveInTenantDialog
+                units={dataset.units}
+                defaultUnitId={unit.id}
+                trigger={
+                  <Button size="sm" variant="outline">
+                    {snap.activeTenancy ? "New Turnover Move-In" : "Move In Tenant"}
+                  </Button>
+                }
+              />
+              <ConfirmDeleteDialog
+                entityType="unit"
+                entityId={unit.id}
+                title={`Delete ${unit.displayName}?`}
+                description={`Permanently delete "${unit.displayName}" and all associated tenancies, weekly charges, and payment logs?`}
+                confirmLabel="Delete Unit"
+                redirectTo="/properties"
+                trigger={
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="border-destructive/40 text-destructive hover:bg-destructive/10"
+                  >
+                    Delete Unit
+                  </Button>
+                }
+              />
+            </>
+          ) : null}
+          {canPrint ? (
+            <Button
+              size="sm"
+              variant="outline"
+              nativeButton={false}
+              render={
+                <Link
+                  href={buildConsoleHref("/reports", currentQuery, {
+                    template: "unit_statement",
+                    unit: unit.id,
+                  })}
+                />
+              }
+            >
+              <FileSpreadsheet className="size-3.5" />
+              Print A4 Statement
+            </Button>
+          ) : null}
         </div>
       </div>
 
@@ -431,7 +472,9 @@ export default async function UnitDetailPage({
                 <TableHead className="text-right">Weekly Diff</TableHead>
                 <TableHead className="text-right">Cumm Diff (Tenancy)</TableHead>
                 <TableHead className="text-right">Void Loss</TableHead>
-                <TableHead className="text-right">Receipts</TableHead>
+                {canEdit ? (
+                  <TableHead className="text-right">Receipts</TableHead>
+                ) : null}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -503,29 +546,31 @@ export default async function UnitDetailPage({
                       ? formatMoneyFromGbp(row.voidRunningMinorGbp)
                       : "—"}
                   </TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex flex-wrap items-center justify-end gap-1">
-                      {row.payments.map((p) => (
-                        <DeletePaymentButton
-                          key={p.id}
-                          paymentId={p.id}
-                          label={formatMoneyFromGbp(p.amountMinorGbp)}
+                  {canEdit ? (
+                    <TableCell className="text-right">
+                      <div className="flex flex-wrap items-center justify-end gap-1">
+                        {row.payments.map((p) => (
+                          <DeletePaymentButton
+                            key={p.id}
+                            paymentId={p.id}
+                            label={formatMoneyFromGbp(p.amountMinorGbp)}
+                          />
+                        ))}
+                        <RecordPaymentDialog
+                          taxYearId={ctx.taxYear.id}
+                          units={dataset.units}
+                          tenancies={dataset.tenancies}
+                          defaultUnitId={unit.id}
+                          defaultWeekCommencing={row.weekCommencing}
+                          trigger={
+                            <Button size="xs" variant="ghost">
+                              +Pay
+                            </Button>
+                          }
                         />
-                      ))}
-                      <RecordPaymentDialog
-                        taxYearId={ctx.taxYear.id}
-                        units={dataset.units}
-                        tenancies={dataset.tenancies}
-                        defaultUnitId={unit.id}
-                        defaultWeekCommencing={row.weekCommencing}
-                        trigger={
-                          <Button size="xs" variant="ghost">
-                            +Pay
-                          </Button>
-                        }
-                      />
-                    </div>
-                  </TableCell>
+                      </div>
+                    </TableCell>
+                  ) : null}
                 </TableRow>
               ))}
             </TableBody>

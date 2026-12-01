@@ -21,6 +21,7 @@ export function ArpmsReportToolbar({
   selectedUnitId,
   preparedBy,
   approvedBy,
+  canPrint,
   children,
 }: {
   activeTemplate: ArpmsReportTemplateId
@@ -28,6 +29,7 @@ export function ArpmsReportToolbar({
   selectedUnitId: string
   preparedBy: string
   approvedBy: string
+  canPrint: boolean
   children: React.ReactNode
 }) {
   const router = useRouter()
@@ -88,10 +90,16 @@ export function ArpmsReportToolbar({
               ))}
             </div>
 
-            <Button size="sm" onClick={() => window.print()}>
-              <Printer className="size-3.5" />
-              Print A4 / Save PDF
-            </Button>
+            {canPrint ? (
+              <Button size="sm" onClick={() => window.print()}>
+                <Printer className="size-3.5" />
+                Print A4 / Save PDF
+              </Button>
+            ) : (
+              <span className="inline-flex h-7 items-center border border-border bg-muted px-2 font-mono text-[11px] text-muted-foreground">
+                View Only (Printing disabled for Viewer)
+              </span>
+            )}
           </div>
         </div>
 

@@ -19,6 +19,10 @@ export const updateTenancySchema = z.object({
   tenancyId: z.string().min(1, "Tenancy ID is required."),
   tenantNamesRaw: z.string().min(2, "Tenant name(s) are required."),
   status: z.enum(["active", "notice_given", "ended"]),
+  startDate: z
+    .string()
+    .optional()
+    .refine((v) => !v || isValidIsoDate(v), "Invalid move-in date."),
   noticeLeaveDate: z
     .string()
     .optional()
@@ -28,6 +32,8 @@ export const updateTenancySchema = z.object({
     .optional()
     .refine((v) => !v || isValidIsoDate(v), "Invalid end date."),
   weeklyRentMajor: z.coerce.number().positive().optional(),
+  billingCadence: z.enum(["weekly", "four_weekly", "pcm"]).optional(),
+  paymentSource: z.enum(["tenant", "housing_benefit", "mixed"]).optional(),
   depositMajor: z.coerce.number().min(0).optional(),
   depositHolder: z.string().optional(),
   notes: z.string().optional(),
@@ -36,6 +42,10 @@ export const updateTenancySchema = z.object({
 export const vacateUnitSchema = z.object({
   tenancyId: z.string().min(1, "Tenancy ID is required."),
   leaveDateIso: z.string().refine(isValidIsoDate, "Valid checkout date required."),
+})
+
+export const deleteTenancySchema = z.object({
+  tenancyId: z.string().min(1, "Tenancy ID is required."),
 })
 
 export type MoveInTenancyInput = z.infer<typeof moveInTenancySchema>

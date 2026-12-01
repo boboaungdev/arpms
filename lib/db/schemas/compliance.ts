@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm"
-import { boolean, integer, pgTable, text } from "drizzle-orm/pg-core"
+import { boolean, integer, pgTable, text, timestamp } from "drizzle-orm/pg-core"
 
 import {
   complianceCertTypeEnum,
@@ -26,6 +26,15 @@ export const complianceRecords = pgTable("compliance_records", {
   actionRequired: boolean("action_required").notNull().default(false),
   costMinorGbp: integer("cost_minor_gbp").notNull().default(0),
   notes: text("notes").notNull().default(""),
+  createdBy: text("created_by").notNull().default("system"),
+  updatedBy: text("updated_by"),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date()),
 })
 
 export const operationalEntries = pgTable("operational_entries", {
@@ -47,6 +56,7 @@ export const operationalEntries = pgTable("operational_entries", {
   referenceNo: text("reference_no"),
   holderOrVendor: text("holder_or_vendor"),
   notes: text("notes").notNull().default(""),
+  createdBy: text("created_by").notNull().default("system"),
   createdAt: text("created_at").notNull(),
 })
 

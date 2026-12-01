@@ -4,7 +4,15 @@ import * as React from "react"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useTheme } from "next-themes"
-import { Calendar, LogOut, Moon, Printer, Sun } from "lucide-react"
+import {
+  Calendar,
+  FileSpreadsheet,
+  LogOut,
+  Moon,
+  Printer,
+  Settings,
+  Sun,
+} from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { AppSelect } from "@/features/arpms/components/app-select"
@@ -15,6 +23,11 @@ import type {
   Tenancy,
 } from "@/features/arpms/types"
 import { logoutAction } from "@/features/auth/actions/auth.actions"
+import {
+  canEditPortfolio,
+  canPrintReports,
+  type AuthUserDto,
+} from "@/features/auth/types"
 import { buildConsoleHref } from "@/lib/format/url"
 import { RecordPaymentDialog } from "./record-payment-dialog"
 
@@ -23,12 +36,16 @@ export function ConsoleTopbar({
   units,
   tenancies,
   taxYears,
+  currentUser,
 }: {
   propertyTree: PropertyTreeNode[]
   units: RentalUnit[]
   tenancies: Tenancy[]
   taxYears: TaxYear[]
+  currentUser: AuthUserDto
 }) {
+  const canEdit = canEditPortfolio(currentUser.role)
+  const canPrint = canPrintReports(currentUser.role)
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -71,6 +88,11 @@ export function ConsoleTopbar({
     : units[0]?.id
 
   const reportHref = buildConsoleHref("/reports", {
+    fy: activeFyId,
+    scope: scopeKey,
+    month: searchParams.get("month") ?? undefined,
+  })
+  const settingsHref = buildConsoleHref("/settings#password", {
     fy: activeFyId,
     scope: scopeKey,
     month: searchParams.get("month") ?? undefined,
@@ -143,16 +165,27 @@ export function ConsoleTopbar({
           nativeButton={false}
           render={<Link href={reportHref} />}
         >
-          <Printer className="size-3.5" />
-          <span className="hidden sm:inline">Monthly &amp; A4 Reports</span>
+          {canPrint ? (
+            <>
+              <Printer className="size-3.5" />
+              <span className="hidden sm:inline">Monthly &amp; A4 Reports</span>
+            </>
+          ) : (
+            <>
+              <FileSpreadsheet className="size-3.5" />
+              <span className="hidden sm:inline">View Reports</span>
+            </>
+          )}
         </Button>
 
-        <RecordPaymentDialog
-          taxYearId={activeFyId}
-          units={units}
-          tenancies={tenancies}
-          defaultUnitId={defaultUnitId}
-        />
+        {canEdit ? (
+          <RecordPaymentDialog
+            taxYearId={activeFyId}
+            units={units}
+            tenancies={tenancies}
+            defaultUnitId={defaultUnitId}
+          />
+        ) : null}
 
         <Button
           size="icon-sm"
@@ -164,6 +197,17 @@ export function ConsoleTopbar({
         >
           <Sun className="size-3.5 scale-100 dark:scale-0" />
           <Moon className="absolute size-3.5 scale-0 dark:scale-100" />
+        </Button>
+
+        <Button
+          size="icon-sm"
+          variant="outline"
+          nativeButton={false}
+          className="lg:hidden"
+          aria-label="Settings and password"
+          render={<Link href={settingsHref} />}
+        >
+          <Settings className="size-3.5" />
         </Button>
 
         <form action={logoutAction} className="lg:hidden">

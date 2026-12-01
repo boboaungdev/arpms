@@ -43,6 +43,9 @@ export interface Property {
   city: string
   postcode: string
   notes: string
+  createdBy?: string
+  updatedBy?: string
+  updatedAt?: string
 }
 
 export interface RentalUnit {
@@ -54,6 +57,9 @@ export interface RentalUnit {
   floor: string
   weeklyRentMinorGbp: number
   notes: string
+  createdBy?: string
+  updatedBy?: string
+  updatedAt?: string
 }
 
 export interface Tenancy {
@@ -77,6 +83,9 @@ export interface Tenancy {
   depositHolder: string
   paymentSource: "tenant" | "housing_benefit" | "mixed"
   notes: string
+  createdBy?: string
+  updatedBy?: string
+  updatedAt?: string
 }
 
 export interface TaxYear {
@@ -114,6 +123,7 @@ export interface RentPayment {
   payerType: PaymentPayerType
   referenceNo: string
   notes: string
+  createdBy?: string
   createdAt: string
 }
 
@@ -130,6 +140,9 @@ export interface ComplianceRecord {
   actionRequired?: boolean
   costMinorGbp: number
   notes: string
+  createdBy?: string
+  updatedBy?: string
+  updatedAt?: string
 }
 
 export interface OperationalEntry {
@@ -145,6 +158,7 @@ export interface OperationalEntry {
   referenceNo?: string
   holderOrVendor?: string
   notes: string
+  createdBy?: string
   createdAt: string
 }
 

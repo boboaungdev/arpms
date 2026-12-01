@@ -1,3 +1,4 @@
+import { recordAuditLog } from "@/features/audit/services"
 import {
   findAllProperties,
   findAllTaxYears,
@@ -12,12 +13,14 @@ import type {
   Property,
   RentalUnit,
 } from "@/features/arpms/types"
+import type { AuthUserDto } from "@/features/auth/types"
 import { getReferenceTodayIso } from "@/lib/format/date"
 import { createId } from "@/lib/utils"
 
 export async function importParsedDirectoryRows(
   rows: ParsedDirectoryRow[],
-  taxYearId: string
+  taxYearId: string,
+  actor: AuthUserDto
 ): Promise<{
   createdProperties: number
   createdUnits: number
@@ -55,6 +58,8 @@ export async function importParsedDirectoryRows(
         city: "UK Portfolio",
         postcode: "TBD",
         notes: "Imported via CSV",
+        createdBy: actor.username,
+        updatedBy: actor.username,
       })
       propList.push(property)
       createdProperties += 1
@@ -77,6 +82,8 @@ export async function importParsedDirectoryRows(
         floor: "Standard",
         weeklyRentMinorGbp: row.weeklyRentMinorGbp,
         notes: row.notes,
+        createdBy: actor.username,
+        updatedBy: actor.username,
       })
       unitList.push(unit)
       createdUnits += 1
@@ -96,16 +103,29 @@ export async function importParsedDirectoryRows(
           depositHolder: "None recorded",
           paymentSource: "tenant",
           notes: row.notes,
+          createdBy: actor.username,
+          updatedBy: actor.username,
         })
       }
     } else {
       await updateUnitFields(unit.id, {
         weeklyRentMinorGbp: row.weeklyRentMinorGbp,
         notes: row.notes || undefined,
+        updatedBy: actor.username,
       })
       updatedUnits += 1
     }
   }
+
+  await recordAuditLog({
+    actor,
+    action: "csv_import",
+    entityType: "property",
+    entityId: taxYearId,
+    entityLabel: `${rows.length} CSV rows`,
+    summary: `Imported CSV directory (${createdProperties} new properties, ${createdUnits} new units, ${updatedUnits} updated)`,
+    metadata: { createdProperties, createdUnits, updatedUnits },
+  })
 
   return { createdProperties, createdUnits, updatedUnits }
 }

@@ -11,9 +11,15 @@ export const properties = pgTable("properties", {
   city: text("city").notNull(),
   postcode: text("postcode").notNull(),
   notes: text("notes").notNull().default(""),
+  createdBy: text("created_by").notNull().default("system"),
+  updatedBy: text("updated_by"),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date()),
 })
 
 export const rentalUnits = pgTable("rental_units", {
@@ -27,9 +33,15 @@ export const rentalUnits = pgTable("rental_units", {
   floor: text("floor").notNull().default("Ground"),
   weeklyRentMinorGbp: integer("weekly_rent_minor_gbp").notNull(),
   notes: text("notes").notNull().default(""),
+  createdBy: text("created_by").notNull().default("system"),
+  updatedBy: text("updated_by"),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date()),
 })
 
 export const propertiesRelations = relations(properties, ({ many }) => ({

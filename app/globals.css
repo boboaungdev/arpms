@@ -170,6 +170,19 @@
     display: none !important;
   }
 
+  .arpms-no-print * {
+    display: none !important;
+  }
+
+  .arpms-no-print::before {
+    content: "Printing is restricted for Viewer accounts.";
+    display: block;
+    padding: 2rem;
+    font-size: 12pt;
+    font-weight: 600;
+    color: #111827;
+  }
+
   .print-reset-layout {
     display: block !important;
     position: static !important;

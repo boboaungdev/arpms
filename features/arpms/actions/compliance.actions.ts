@@ -15,7 +15,7 @@ import {
   markComplianceRenewedService,
 } from "@/features/arpms/services"
 import type { ActionResult } from "@/features/arpms/types"
-import { requireActionSession } from "@/features/auth/services"
+import { requireAdminActionSession } from "@/features/auth/services"
 
 function cleanStr(val: FormDataEntryValue | null): string {
   return typeof val === "string" ? val.trim() : ""
@@ -25,7 +25,7 @@ export async function createComplianceRecordAction(
   _prev: ActionResult | null,
   formData: FormData
 ): Promise<ActionResult> {
-  const auth = await requireActionSession()
+  const auth = await requireAdminActionSession()
   if (!auth.ok) return { ok: false, message: auth.message }
   const parsed = createComplianceRecordSchema.safeParse({
     propertyId: cleanStr(formData.get("propertyId")),
@@ -49,7 +49,7 @@ export async function createComplianceRecordAction(
     }
   }
 
-  const res = await createComplianceRecordService(parsed.data)
+  const res = await createComplianceRecordService(parsed.data, auth.user)
   if (res.ok) revalidatePath("/", "layout")
   return res
 }
@@ -58,7 +58,7 @@ export async function markComplianceRenewedAction(
   recordId: string,
   newExpiryDate: string
 ): Promise<ActionResult> {
-  const auth = await requireActionSession()
+  const auth = await requireAdminActionSession()
   if (!auth.ok) return { ok: false, message: auth.message }
   const parsed = markComplianceRenewedSchema.safeParse({
     recordId,
@@ -74,7 +74,8 @@ export async function markComplianceRenewedAction(
 
   const res = await markComplianceRenewedService(
     parsed.data.recordId,
-    parsed.data.newExpiryDate
+    parsed.data.newExpiryDate,
+    auth.user
   )
   if (res.ok) revalidatePath("/", "layout")
   return res
@@ -83,9 +84,9 @@ export async function markComplianceRenewedAction(
 export async function deleteComplianceRecordAction(
   recordId: string
 ): Promise<ActionResult> {
-  const auth = await requireActionSession()
+  const auth = await requireAdminActionSession()
   if (!auth.ok) return { ok: false, message: auth.message }
-  const res = await deleteComplianceRecordService(recordId)
+  const res = await deleteComplianceRecordService(recordId, auth.user)
   if (res.ok) revalidatePath("/", "layout")
   return res
 }
@@ -94,7 +95,7 @@ export async function createOperationalEntryAction(
   _prev: ActionResult | null,
   formData: FormData
 ): Promise<ActionResult> {
-  const auth = await requireActionSession()
+  const auth = await requireAdminActionSession()
   if (!auth.ok) return { ok: false, message: auth.message }
   const parsed = createOperationalEntrySchema.safeParse({
     propertyId: cleanStr(formData.get("propertyId")),
@@ -117,7 +118,7 @@ export async function createOperationalEntryAction(
     }
   }
 
-  const res = await createOperationalEntryService(parsed.data)
+  const res = await createOperationalEntryService(parsed.data, auth.user)
   if (res.ok) revalidatePath("/", "layout")
   return res
 }
@@ -125,9 +126,9 @@ export async function createOperationalEntryAction(
 export async function deleteOperationalEntryAction(
   entryId: string
 ): Promise<ActionResult> {
-  const auth = await requireActionSession()
+  const auth = await requireAdminActionSession()
   if (!auth.ok) return { ok: false, message: auth.message }
-  const res = await deleteOperationalEntryService(entryId)
+  const res = await deleteOperationalEntryService(entryId, auth.user)
   if (res.ok) revalidatePath("/", "layout")
   return res
 }

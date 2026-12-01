@@ -8,6 +8,15 @@ export const createPropertySchema = z.object({
   notes: z.string().optional(),
 })
 
+export const updatePropertySchema = createPropertySchema.extend({
+  propertyId: z.string().min(1, "Property ID is required."),
+  code: z.string().min(2, "Property code is required.").optional(),
+})
+
+export const deletePropertySchema = z.object({
+  propertyId: z.string().min(1, "Property ID is required."),
+})
+
 export const createUnitSchema = z.object({
   propertyId: z.string().min(1, "Select a property."),
   unitLabel: z.string().min(1, "Unit label is required (e.g. Flat 1)."),
@@ -17,5 +26,15 @@ export const createUnitSchema = z.object({
   notes: z.string().optional(),
 })
 
+export const updateUnitSchema = createUnitSchema.extend({
+  unitId: z.string().min(1, "Unit ID is required."),
+})
+
+export const deleteUnitSchema = z.object({
+  unitId: z.string().min(1, "Unit ID is required."),
+})
+
 export type CreatePropertyInput = z.infer<typeof createPropertySchema>
+export type UpdatePropertyInput = z.infer<typeof updatePropertySchema>
 export type CreateUnitInput = z.infer<typeof createUnitSchema>
+export type UpdateUnitInput = z.infer<typeof updateUnitSchema>

@@ -61,6 +61,17 @@ export const requireSession = cache(async () => {
 })
 
 /**
+ * Server Component / Page guard that enforces Admin-only routes (e.g. Audit Log).
+ */
+export const requireAdminSession = cache(async () => {
+  const session = await requireSession()
+  if (session.user.role !== "admin") {
+    redirect("/")
+  }
+  return session
+})
+
+/**
  * Non-cached authoritative check for Server Actions.
  */
 export async function requireActionSession(): Promise<
@@ -81,6 +92,24 @@ export async function requireActionSession(): Promise<
   return { ok: true, user: res.user, sessionId: res.sessionId }
 }
 
+/**
+ * Enforces Admin role for mutating Server Actions (blocks Staff & Viewer).
+ */
+export async function requireAdminActionSession(): Promise<
+  | { ok: true; user: AuthUserDto; sessionId: string }
+  | { ok: false; message: string }
+> {
+  const auth = await requireActionSession()
+  if (!auth.ok) return auth
+  if (auth.user.role !== "admin") {
+    return {
+      ok: false,
+      message: `Permission denied: "${auth.user.role}" accounts cannot add, edit, or delete records.`,
+    }
+  }
+  return auth
+}
+
 export async function setSessionCookieFromPayload(params: {
   userId: string
   username: string
@@ -98,7 +127,9 @@ export async function setSessionCookieFromPayload(params: {
   })
 }
 
-export async function issueSingleDeviceSession(user: AuthUserDto): Promise<string> {
+export async function issueSingleDeviceSession(
+  user: AuthUserDto
+): Promise<string> {
   const sessionId = randomUUID()
   await setActiveSessionForUser(user.id, sessionId)
   await setSessionCookieFromPayload({
@@ -110,13 +141,17 @@ export async function issueSingleDeviceSession(user: AuthUserDto): Promise<strin
   return sessionId
 }
 
-export async function clearCurrentSession(): Promise<void> {
+export async function clearCurrentSession(): Promise<AuthUserDto | null> {
   const cookieStore = await cookies()
   const rawToken = cookieStore.get(AUTH_COOKIE_NAME)?.value
   const payload = await verifySessionToken(rawToken)
 
+  let signedOutUser: AuthUserDto | null = null
   if (payload) {
     const dbUser = await findAuthUserById(payload.userId)
+    if (dbUser) {
+      signedOutUser = toPublicAuthUserDto(dbUser)
+    }
     // Only clear DB activeSessionId if this cookie still owns the active session
     if (dbUser && dbUser.activeSessionId === payload.sessionId) {
       await setActiveSessionForUser(dbUser.id, null)
@@ -124,4 +159,5 @@ export async function clearCurrentSession(): Promise<void> {
   }
 
   cookieStore.delete(AUTH_COOKIE_NAME)
+  return signedOutUser
 }

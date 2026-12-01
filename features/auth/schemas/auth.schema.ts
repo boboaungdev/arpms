@@ -1,5 +1,7 @@
 import { z } from "zod"
 
+export const USER_ROLE_VALUES = ["admin", "viewer"] as const
+
 export const loginSchema = z.object({
   username: z
     .string()
@@ -34,5 +36,30 @@ export const changePasswordSchema = z
     path: ["newPassword"],
   })
 
+export const createUserSchema = z.object({
+  username: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .min(2, "Username must be at least 2 characters.")
+    .max(40, "Username must be at most 40 characters.")
+    .regex(
+      /^[a-z0-9._-]+$/,
+      "Username may only contain letters, numbers, '.', '_' or '-'."
+    ),
+  password: z
+    .string()
+    .min(4, "Initial password must be at least 4 characters.")
+    .max(128, "Password is too long."),
+  role: z.enum(USER_ROLE_VALUES),
+})
+
+export const updateUserRoleSchema = z.object({
+  userId: z.string().min(1, "User ID is required."),
+  role: z.enum(USER_ROLE_VALUES),
+})
+
 export type LoginInput = z.infer<typeof loginSchema>
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>
+export type CreateUserInput = z.infer<typeof createUserSchema>
+export type UpdateUserRoleInput = z.infer<typeof updateUserRoleSchema>

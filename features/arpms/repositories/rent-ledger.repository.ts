@@ -41,6 +41,7 @@ function mapDbPayment(row: typeof rentPayments.$inferSelect): RentPayment {
     payerType: row.payerType,
     referenceNo: row.referenceNo,
     notes: row.notes,
+    createdBy: row.createdBy,
     createdAt: row.createdAt,
   }
 }
@@ -158,6 +159,16 @@ export async function markFutureChargesVoidForTenancy(
     )
 }
 
+export async function clearTenancyChargesOnDelete(
+  tenancyId: string
+): Promise<void> {
+  const db = getDb()
+  await db
+    .update(weeklyRentCharges)
+    .set({ tenancyId: null, isVoid: true })
+    .where(eq(weeklyRentCharges.tenancyId, tenancyId))
+}
+
 export async function findRentPaymentsByTaxYear(
   taxYearId: string
 ): Promise<RentPayment[]> {
@@ -188,10 +199,22 @@ export async function insertRentPayment(
       payerType: payment.payerType,
       referenceNo: payment.referenceNo,
       notes: payment.notes,
+      createdBy: payment.createdBy ?? "system",
       createdAt: payment.createdAt,
     })
     .returning()
   return mapDbPayment(inserted)
+}
+
+export async function findRentPaymentById(
+  paymentId: string
+): Promise<RentPayment | null> {
+  const db = getDb()
+  const [row] = await db
+    .select()
+    .from(rentPayments)
+    .where(eq(rentPayments.id, paymentId))
+  return row ? mapDbPayment(row) : null
 }
 
 export async function deleteRentPaymentById(paymentId: string): Promise<boolean> {

@@ -3,17 +3,19 @@
 import { revalidatePath } from "next/cache"
 
 import {
+  deleteTenancySchema,
   moveInTenancySchema,
   updateTenancySchema,
   vacateUnitSchema,
 } from "@/features/arpms/schemas"
 import {
+  deleteTenancyService,
   moveInTenancyService,
   updateTenancyService,
   vacateUnitService,
 } from "@/features/arpms/services"
-import type { ActionResult } from "@/features/arpms/types"
-import { requireActionSession } from "@/features/auth/services"
+import type { ActionResult, BillingCadence } from "@/features/arpms/types"
+import { requireAdminActionSession } from "@/features/auth/services"
 
 function cleanStr(val: FormDataEntryValue | null): string {
   return typeof val === "string" ? val.trim() : ""
@@ -23,7 +25,7 @@ export async function moveInTenancyAction(
   _prev: ActionResult | null,
   formData: FormData
 ): Promise<ActionResult> {
-  const auth = await requireActionSession()
+  const auth = await requireAdminActionSession()
   if (!auth.ok) return { ok: false, message: auth.message }
   const parsed = moveInTenancySchema.safeParse({
     unitId: cleanStr(formData.get("unitId")),
@@ -45,7 +47,7 @@ export async function moveInTenancyAction(
     }
   }
 
-  const res = await moveInTenancyService(parsed.data)
+  const res = await moveInTenancyService(parsed.data, auth.user)
   if (res.ok) revalidatePath("/", "layout")
   return res
 }
@@ -54,21 +56,30 @@ export async function updateTenancyAction(
   _prev: ActionResult | null,
   formData: FormData
 ): Promise<ActionResult> {
-  const auth = await requireActionSession()
+  const auth = await requireAdminActionSession()
   if (!auth.ok) return { ok: false, message: auth.message }
   const weeklyRentVal = formData.get("weeklyRentMajor")
   const depositVal = formData.get("depositMajor")
+  const rawCadence = cleanStr(formData.get("billingCadence"))
+  const rawSource = cleanStr(formData.get("paymentSource"))
 
   const parsed = updateTenancySchema.safeParse({
     tenancyId: cleanStr(formData.get("tenancyId")),
     tenantNamesRaw: cleanStr(formData.get("tenantNamesRaw")),
     status: cleanStr(formData.get("status")) || "active",
+    startDate: cleanStr(formData.get("startDate")) || undefined,
     noticeLeaveDate: cleanStr(formData.get("noticeLeaveDate")) || undefined,
     endDate: cleanStr(formData.get("endDate")) || undefined,
     weeklyRentMajor:
       weeklyRentVal !== null && String(weeklyRentVal).trim() !== ""
         ? weeklyRentVal
         : undefined,
+    billingCadence: (rawCadence || undefined) as BillingCadence | undefined,
+    paymentSource: (rawSource || undefined) as
+      | "tenant"
+      | "housing_benefit"
+      | "mixed"
+      | undefined,
     depositMajor:
       depositVal !== null && String(depositVal).trim() !== ""
         ? depositVal
@@ -84,7 +95,7 @@ export async function updateTenancyAction(
     }
   }
 
-  const res = await updateTenancyService(parsed.data)
+  const res = await updateTenancyService(parsed.data, auth.user)
   if (res.ok) revalidatePath("/", "layout")
   return res
 }
@@ -93,7 +104,7 @@ export async function vacateUnitAction(
   tenancyId: string,
   leaveDateIso: string
 ): Promise<ActionResult> {
-  const auth = await requireActionSession()
+  const auth = await requireAdminActionSession()
   if (!auth.ok) return { ok: false, message: auth.message }
   const parsed = vacateUnitSchema.safeParse({ tenancyId, leaveDateIso })
   if (!parsed.success) {
@@ -105,8 +116,27 @@ export async function vacateUnitAction(
 
   const res = await vacateUnitService(
     parsed.data.tenancyId,
-    parsed.data.leaveDateIso
+    parsed.data.leaveDateIso,
+    auth.user
   )
+  if (res.ok) revalidatePath("/", "layout")
+  return res
+}
+
+export async function deleteTenancyAction(
+  tenancyId: string
+): Promise<ActionResult> {
+  const auth = await requireAdminActionSession()
+  if (!auth.ok) return { ok: false, message: auth.message }
+  const parsed = deleteTenancySchema.safeParse({ tenancyId })
+  if (!parsed.success) {
+    return {
+      ok: false,
+      message: parsed.error.issues[0]?.message ?? "Invalid tenancy ID.",
+    }
+  }
+
+  const res = await deleteTenancyService(parsed.data.tenancyId, auth.user)
   if (res.ok) revalidatePath("/", "layout")
   return res
 }

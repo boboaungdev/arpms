@@ -14,14 +14,14 @@ import {
   parseLegacyDirectoryCsv,
 } from "@/features/arpms/services"
 import type { ActionResult } from "@/features/arpms/types"
-import { requireActionSession } from "@/features/auth/services"
+import { requireAdminActionSession } from "@/features/auth/services"
 
 export async function runNextWeekAutomationAction(
   taxYearId: string
 ): Promise<ActionResult> {
-  const auth = await requireActionSession()
+  const auth = await requireAdminActionSession()
   if (!auth.ok) return { ok: false, message: auth.message }
-  const res = await generateNextWeekCycle(taxYearId)
+  const res = await generateNextWeekCycle(taxYearId, auth.user)
   revalidatePath("/", "layout")
   return {
     ok: true,
@@ -35,9 +35,9 @@ export async function runNextWeekAutomationAction(
 export async function catchUpWeek52AutomationAction(
   taxYearId: string
 ): Promise<ActionResult> {
-  const auth = await requireActionSession()
+  const auth = await requireAdminActionSession()
   if (!auth.ok) return { ok: false, message: auth.message }
-  const res = await catchUpTaxYearWeeks(taxYearId, 52)
+  const res = await catchUpTaxYearWeeks(taxYearId, 52, auth.user)
   revalidatePath("/", "layout")
   return {
     ok: true,
@@ -52,7 +52,7 @@ export async function rolloverNewTaxYearAction(
   startYear: number,
   initialWeeks = 4
 ): Promise<ActionResult> {
-  const auth = await requireActionSession()
+  const auth = await requireAdminActionSession()
   if (!auth.ok) return { ok: false, message: auth.message }
   const parsed = rolloverNewTaxYearSchema.safeParse({ startYear, initialWeeks })
   if (!parsed.success) {
@@ -65,7 +65,8 @@ export async function rolloverNewTaxYearAction(
 
   const res = await createAndRolloverTaxYear(
     parsed.data.startYear,
-    parsed.data.initialWeeks
+    parsed.data.initialWeeks,
+    auth.user
   )
   revalidatePath("/", "layout")
   return {
@@ -79,7 +80,7 @@ export async function importCsvDirectoryAction(
   csvText: string,
   taxYearId: string
 ): Promise<ActionResult> {
-  const auth = await requireActionSession()
+  const auth = await requireAdminActionSession()
   if (!auth.ok) return { ok: false, message: auth.message }
   const parsedInput = importCsvDirectorySchema.safeParse({ csvText, taxYearId })
   if (!parsedInput.success) {
@@ -99,7 +100,8 @@ export async function importCsvDirectoryAction(
 
   const res = await importParsedDirectoryRows(
     parsedCsv.rows,
-    parsedInput.data.taxYearId
+    parsedInput.data.taxYearId,
+    auth.user
   )
   revalidatePath("/", "layout")
   return {

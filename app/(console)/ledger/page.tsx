@@ -24,6 +24,8 @@ import {
   resolveArpmsContext,
   type ArpmsSearchParams,
 } from "@/features/arpms/services"
+import { requireSession } from "@/features/auth/services"
+import { canEditPortfolio } from "@/features/auth/types"
 import { formatDisplayDate } from "@/lib/format/date"
 import { formatMoneyFromGbp } from "@/lib/format/money"
 import { buildConsoleHref } from "@/lib/format/url"
@@ -34,7 +36,11 @@ export default async function WeeklyLedgerPage({
   searchParams: Promise<ArpmsSearchParams>
 }) {
   const sp = await searchParams
-  const ctx = await resolveArpmsContext(sp)
+  const [session, ctx] = await Promise.all([
+    requireSession(),
+    resolveArpmsContext(sp),
+  ])
+  const canEdit = canEditPortfolio(session.user.role)
 
   const [dataset, overview] = await Promise.all([
     getPortfolioDataset(ctx.taxYear.id),
@@ -76,11 +82,13 @@ export default async function WeeklyLedgerPage({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <RecordPaymentDialog
-            taxYearId={ctx.taxYear.id}
-            units={dataset.units}
-            tenancies={dataset.tenancies}
-          />
+          {canEdit ? (
+            <RecordPaymentDialog
+              taxYearId={ctx.taxYear.id}
+              units={dataset.units}
+              tenancies={dataset.tenancies}
+            />
+          ) : null}
           <Button
             size="sm"
             variant="outline"
@@ -99,13 +107,15 @@ export default async function WeeklyLedgerPage({
         </div>
       </div>
 
-      <AutomationPanel
-        taxYear={overview.taxYear}
-        taxYears={overview.taxYears}
-        automationRule={overview.automationRule}
-        maxWeeksGenerated={overview.totals.maxWeeksGenerated}
-        unitsBehindWeek52={overview.totals.unitsBehindWeek52}
-      />
+      {canEdit ? (
+        <AutomationPanel
+          taxYear={overview.taxYear}
+          taxYears={overview.taxYears}
+          automationRule={overview.automationRule}
+          maxWeeksGenerated={overview.totals.maxWeeksGenerated}
+          unitsBehindWeek52={overview.totals.unitsBehindWeek52}
+        />
+      ) : null}
 
       <Tabs defaultValue={pickParam(sp.tab) === "payments" ? "payments" : "matrix"}>
         <TabsList>
@@ -142,8 +152,11 @@ export default async function WeeklyLedgerPage({
                     <TableHead>Tenant</TableHead>
                     <TableHead>Method / Source</TableHead>
                     <TableHead>Ref / Notes</TableHead>
+                    <TableHead>Logged By</TableHead>
                     <TableHead className="text-right">Amount</TableHead>
-                    <TableHead className="text-right">Remove</TableHead>
+                    {canEdit ? (
+                      <TableHead className="text-right">Remove</TableHead>
+                    ) : null}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -181,15 +194,20 @@ export default async function WeeklyLedgerPage({
                         <TableCell className="max-w-[200px] truncate text-xs text-muted-foreground">
                           {p.referenceNo} {p.notes ? `· ${p.notes}` : ""}
                         </TableCell>
+                        <TableCell className="font-mono text-[11px] text-muted-foreground">
+                          {p.createdBy ?? "system"}
+                        </TableCell>
                         <TableCell className="text-right font-mono text-xs font-semibold text-emerald-600 tabular-nums dark:text-emerald-400">
                           +{formatMoneyFromGbp(p.amountMinorGbp)}
                         </TableCell>
-                        <TableCell className="text-right">
-                          <DeletePaymentButton
-                            paymentId={p.id}
-                            label="Delete"
-                          />
-                        </TableCell>
+                        {canEdit ? (
+                          <TableCell className="text-right">
+                            <DeletePaymentButton
+                              paymentId={p.id}
+                              label="Delete"
+                            />
+                          </TableCell>
+                        ) : null}
                       </TableRow>
                     )
                   })}

@@ -1,0 +1,89 @@
+"use server"
+
+import { revalidatePath } from "next/cache"
+
+import {
+  createUserSchema,
+  updateUserRoleSchema,
+  USER_ROLE_VALUES,
+} from "@/features/auth/schemas"
+import {
+  createUserService,
+  deleteUserService,
+  requireAdminActionSession,
+  revokeUserSessionService,
+  updateUserRoleService,
+} from "@/features/auth/services"
+import type { AuthActionResult, UserRole } from "@/features/auth/types"
+
+function cleanStr(val: FormDataEntryValue | null): string {
+  return typeof val === "string" ? val.trim() : ""
+}
+
+export async function createUserAction(
+  _prev: AuthActionResult | null,
+  formData: FormData
+): Promise<AuthActionResult> {
+  const auth = await requireAdminActionSession()
+  if (!auth.ok) return { ok: false, message: auth.message }
+
+  const rawRole = cleanStr(formData.get("role"))
+  const parsed = createUserSchema.safeParse({
+    username: cleanStr(formData.get("username")),
+    password: typeof formData.get("password") === "string" ? formData.get("password") : "",
+    role: USER_ROLE_VALUES.includes(rawRole as UserRole) ? rawRole : "viewer",
+  })
+
+  if (!parsed.success) {
+    return {
+      ok: false,
+      message: parsed.error.issues[0]?.message ?? "Invalid user details.",
+    }
+  }
+
+  const res = await createUserService(auth.user, parsed.data)
+  if (res.ok) revalidatePath("/settings")
+  return res
+}
+
+export async function updateUserRoleAction(
+  userId: string,
+  role: UserRole
+): Promise<AuthActionResult> {
+  const auth = await requireAdminActionSession()
+  if (!auth.ok) return { ok: false, message: auth.message }
+
+  const parsed = updateUserRoleSchema.safeParse({ userId, role })
+  if (!parsed.success) {
+    return {
+      ok: false,
+      message: parsed.error.issues[0]?.message ?? "Invalid role update.",
+    }
+  }
+
+  const res = await updateUserRoleService(auth.user, parsed.data)
+  if (res.ok) revalidatePath("/", "layout")
+  return res
+}
+
+export async function revokeUserSessionAction(
+  targetUserId: string
+): Promise<AuthActionResult> {
+  const auth = await requireAdminActionSession()
+  if (!auth.ok) return { ok: false, message: auth.message }
+
+  const res = await revokeUserSessionService(auth.user, targetUserId)
+  if (res.ok) revalidatePath("/settings")
+  return res
+}
+
+export async function deleteUserAction(
+  targetUserId: string
+): Promise<AuthActionResult> {
+  const auth = await requireAdminActionSession()
+  if (!auth.ok) return { ok: false, message: auth.message }
+
+  const res = await deleteUserService(auth.user, targetUserId)
+  if (res.ok) revalidatePath("/settings")
+  return res
+}

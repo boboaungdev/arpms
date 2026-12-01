@@ -20,6 +20,9 @@ function mapDbCompliance(
     actionRequired: row.actionRequired,
     costMinorGbp: row.costMinorGbp,
     notes: row.notes,
+    createdBy: row.createdBy,
+    updatedBy: row.updatedBy ?? undefined,
+    updatedAt: row.updatedAt.toISOString(),
   }
 }
 
@@ -39,6 +42,7 @@ function mapDbOperationalEntry(
     referenceNo: row.referenceNo ?? undefined,
     holderOrVendor: row.holderOrVendor ?? undefined,
     notes: row.notes,
+    createdBy: row.createdBy,
     createdAt: row.createdAt,
   }
 }
@@ -50,6 +54,17 @@ export async function findAllComplianceRecords(): Promise<ComplianceRecord[]> {
     .from(complianceRecords)
     .orderBy(asc(complianceRecords.expiryDate))
   return rows.map(mapDbCompliance)
+}
+
+export async function findComplianceRecordById(
+  recordId: string
+): Promise<ComplianceRecord | null> {
+  const db = getDb()
+  const [row] = await db
+    .select()
+    .from(complianceRecords)
+    .where(eq(complianceRecords.id, recordId))
+  return row ? mapDbCompliance(row) : null
 }
 
 export async function insertComplianceRecord(
@@ -71,6 +86,8 @@ export async function insertComplianceRecord(
       actionRequired: Boolean(record.actionRequired),
       costMinorGbp: record.costMinorGbp,
       notes: record.notes,
+      createdBy: record.createdBy ?? "system",
+      updatedBy: record.updatedBy ?? record.createdBy ?? "system",
     })
     .returning()
   return mapDbCompliance(inserted)
@@ -79,12 +96,18 @@ export async function insertComplianceRecord(
 export async function markComplianceRecordRenewed(
   recordId: string,
   issueDate: string,
-  expiryDate: string
+  expiryDate: string,
+  updatedBy?: string
 ): Promise<boolean> {
   const db = getDb()
   const updated = await db
     .update(complianceRecords)
-    .set({ actionRequired: false, issueDate, expiryDate })
+    .set({
+      actionRequired: false,
+      issueDate,
+      expiryDate,
+      ...(updatedBy ? { updatedBy } : {}),
+    })
     .where(eq(complianceRecords.id, recordId))
     .returning({ id: complianceRecords.id })
   return updated.length > 0
@@ -110,6 +133,17 @@ export async function findAllOperationalEntries(): Promise<OperationalEntry[]> {
   return rows.map(mapDbOperationalEntry)
 }
 
+export async function findOperationalEntryById(
+  entryId: string
+): Promise<OperationalEntry | null> {
+  const db = getDb()
+  const [row] = await db
+    .select()
+    .from(operationalEntries)
+    .where(eq(operationalEntries.id, entryId))
+  return row ? mapDbOperationalEntry(row) : null
+}
+
 export async function insertOperationalEntry(
   entry: OperationalEntry
 ): Promise<OperationalEntry> {
@@ -129,6 +163,7 @@ export async function insertOperationalEntry(
       referenceNo: entry.referenceNo ?? null,
       holderOrVendor: entry.holderOrVendor ?? null,
       notes: entry.notes,
+      createdBy: entry.createdBy ?? "system",
       createdAt: entry.createdAt,
     })
     .returning()

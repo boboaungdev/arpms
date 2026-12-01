@@ -67,6 +67,7 @@ export const rentPayments = pgTable("rent_payments", {
   payerType: paymentPayerTypeEnum("payer_type").notNull().default("tenant"),
   referenceNo: text("reference_no").notNull().default(""),
   notes: text("notes").notNull().default(""),
+  createdBy: text("created_by").notNull().default("system"),
   createdAt: text("created_at").notNull(),
 })
 

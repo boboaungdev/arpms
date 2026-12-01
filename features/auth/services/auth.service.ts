@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto"
 
+import { recordAuditLog } from "@/features/audit/services"
 import {
   findAuthUserById,
   findAuthUserByUsername,
@@ -31,7 +32,22 @@ export async function loginWithCredentialsService(
     return { ok: false, message: "Invalid username or password." }
   }
 
-  await issueSingleDeviceSession(toPublicAuthUserDto(user))
+  const hadPreviousSession = Boolean(user.activeSessionId)
+  const publicUser = toPublicAuthUserDto(user)
+  await issueSingleDeviceSession(publicUser)
+
+  await recordAuditLog({
+    actor: publicUser,
+    action: "login",
+    entityType: "user",
+    entityId: publicUser.id,
+    entityLabel: publicUser.username,
+    summary: hadPreviousSession
+      ? `Signed in as ${publicUser.username} (replaced prior device session)`
+      : `Signed in as ${publicUser.username}`,
+    metadata: { role: publicUser.role, replacedPriorSession: hadPreviousSession },
+  })
+
   return { ok: true, message: `Signed in as ${user.username}.` }
 }
 
@@ -67,6 +83,15 @@ export async function changePasswordService(
     sessionId: rotatedSessionId,
   })
 
+  await recordAuditLog({
+    actor: toPublicAuthUserDto(updated),
+    action: "password_change",
+    entityType: "user",
+    entityId: updated.id,
+    entityLabel: updated.username,
+    summary: `${updated.username} updated their own password and rotated device session`,
+  })
+
   return {
     ok: true,
     message: "Password updated and active session rotated.",
@@ -74,5 +99,15 @@ export async function changePasswordService(
 }
 
 export async function logoutService(): Promise<void> {
-  await clearCurrentSession()
+  const user = await clearCurrentSession()
+  if (user) {
+    await recordAuditLog({
+      actor: user,
+      action: "logout",
+      entityType: "user",
+      entityId: user.id,
+      entityLabel: user.username,
+      summary: `${user.username} signed out`,
+    })
+  }
 }

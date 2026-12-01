@@ -13,6 +13,9 @@ function mapDbProperty(row: typeof properties.$inferSelect): Property {
     city: row.city,
     postcode: row.postcode,
     notes: row.notes,
+    createdBy: row.createdBy,
+    updatedBy: row.updatedBy ?? undefined,
+    updatedAt: row.updatedAt.toISOString(),
   }
 }
 
@@ -26,6 +29,9 @@ function mapDbUnit(row: typeof rentalUnits.$inferSelect): RentalUnit {
     floor: row.floor,
     weeklyRentMinorGbp: row.weeklyRentMinorGbp,
     notes: row.notes,
+    createdBy: row.createdBy,
+    updatedBy: row.updatedBy ?? undefined,
+    updatedAt: row.updatedAt.toISOString(),
   }
 }
 
@@ -56,9 +62,43 @@ export async function insertProperty(prop: Property): Promise<Property> {
       city: prop.city,
       postcode: prop.postcode,
       notes: prop.notes,
+      createdBy: prop.createdBy ?? "system",
+      updatedBy: prop.updatedBy ?? prop.createdBy ?? "system",
     })
     .returning()
   return mapDbProperty(inserted)
+}
+
+export async function updatePropertyFields(
+  propertyId: string,
+  patch: Partial<Omit<Property, "id">>
+): Promise<Property | null> {
+  const db = getDb()
+  const updateData: Partial<typeof properties.$inferInsert> = {}
+  if (patch.code !== undefined) updateData.code = patch.code
+  if (patch.name !== undefined) updateData.name = patch.name
+  if (patch.street !== undefined) updateData.street = patch.street
+  if (patch.city !== undefined) updateData.city = patch.city
+  if (patch.postcode !== undefined) updateData.postcode = patch.postcode
+  if (patch.notes !== undefined) updateData.notes = patch.notes
+  if (patch.updatedBy !== undefined) updateData.updatedBy = patch.updatedBy
+  if (Object.keys(updateData).length === 0) return null
+
+  const [updated] = await db
+    .update(properties)
+    .set(updateData)
+    .where(eq(properties.id, propertyId))
+    .returning()
+  return updated ? mapDbProperty(updated) : null
+}
+
+export async function deletePropertyById(propertyId: string): Promise<boolean> {
+  const db = getDb()
+  const deleted = await db
+    .delete(properties)
+    .where(eq(properties.id, propertyId))
+    .returning({ id: properties.id })
+  return deleted.length > 0
 }
 
 export async function findAllUnits(): Promise<RentalUnit[]> {
@@ -92,6 +132,8 @@ export async function insertUnit(unit: RentalUnit): Promise<RentalUnit> {
       floor: unit.floor,
       weeklyRentMinorGbp: unit.weeklyRentMinorGbp,
       notes: unit.notes,
+      createdBy: unit.createdBy ?? "system",
+      updatedBy: unit.updatedBy ?? unit.createdBy ?? "system",
     })
     .returning()
   return mapDbUnit(inserted)
@@ -99,20 +141,35 @@ export async function insertUnit(unit: RentalUnit): Promise<RentalUnit> {
 
 export async function updateUnitFields(
   unitId: string,
-  patch: { weeklyRentMinorGbp?: number; notes?: string }
-): Promise<void> {
+  patch: Partial<Omit<RentalUnit, "id">>
+): Promise<RentalUnit | null> {
   const db = getDb()
   const updateData: Partial<typeof rentalUnits.$inferInsert> = {}
+  if (patch.propertyId !== undefined) updateData.propertyId = patch.propertyId
+  if (patch.unitLabel !== undefined) updateData.unitLabel = patch.unitLabel
+  if (patch.displayName !== undefined) updateData.displayName = patch.displayName
+  if (patch.unitType !== undefined) updateData.unitType = patch.unitType
+  if (patch.floor !== undefined) updateData.floor = patch.floor
   if (patch.weeklyRentMinorGbp !== undefined) {
     updateData.weeklyRentMinorGbp = patch.weeklyRentMinorGbp
   }
-  if (patch.notes !== undefined) {
-    updateData.notes = patch.notes
-  }
-  if (Object.keys(updateData).length === 0) return
+  if (patch.notes !== undefined) updateData.notes = patch.notes
+  if (patch.updatedBy !== undefined) updateData.updatedBy = patch.updatedBy
+  if (Object.keys(updateData).length === 0) return null
 
-  await db
+  const [updated] = await db
     .update(rentalUnits)
     .set(updateData)
     .where(eq(rentalUnits.id, unitId))
+    .returning()
+  return updated ? mapDbUnit(updated) : null
+}
+
+export async function deleteUnitById(unitId: string): Promise<boolean> {
+  const db = getDb()
+  const deleted = await db
+    .delete(rentalUnits)
+    .where(eq(rentalUnits.id, unitId))
+    .returning({ id: rentalUnits.id })
+  return deleted.length > 0
 }
