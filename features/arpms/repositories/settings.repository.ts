@@ -12,7 +12,6 @@ import { findAllProperties, findAllUnits } from "./properties.repository"
 import {
   findAllRentPayments,
   findAllTaxYears,
-  findRentPaymentsByTaxYear,
   findWeeklyChargesByTaxYear,
 } from "./rent-ledger.repository"
 import { findAllTenancies } from "./tenancies.repository"
@@ -93,8 +92,10 @@ export async function updateAutomationLastRun(iso: string): Promise<void> {
     .where(eq(automationRules.id, DEFAULT_AUTOMATION_RULE.id))
 }
 
+const getCachedTaxYears = cache(findAllTaxYears)
+
 const loadDatasetForTaxYearId = cache(async (activeTaxYearId: string) => {
-  const taxYears = await findAllTaxYears()
+  const taxYears = await getCachedTaxYears()
   const activeTaxYear =
     (activeTaxYearId
       ? taxYears.find((y) => y.id === activeTaxYearId)
@@ -105,7 +106,6 @@ const loadDatasetForTaxYearId = cache(async (activeTaxYearId: string) => {
     units,
     tenancies,
     weeklyCharges,
-    rentPayments,
     allRentPayments,
     complianceRecords,
     operationalEntries,
@@ -117,14 +117,15 @@ const loadDatasetForTaxYearId = cache(async (activeTaxYearId: string) => {
     activeTaxYear
       ? findWeeklyChargesByTaxYear(activeTaxYear.id)
       : Promise.resolve([]),
-    activeTaxYear
-      ? findRentPaymentsByTaxYear(activeTaxYear.id)
-      : Promise.resolve([]),
     findAllRentPayments(),
     findAllComplianceRecords(),
     findAllOperationalEntries(),
     getAutomationRule(),
   ])
+
+  const rentPayments = activeTaxYear
+    ? allRentPayments.filter((p) => p.taxYearId === activeTaxYear.id)
+    : []
 
   return {
     taxYears,
@@ -142,7 +143,7 @@ const loadDatasetForTaxYearId = cache(async (activeTaxYearId: string) => {
 })
 
 export const getPortfolioDataset = cache(async (taxYearId?: string) => {
-  const taxYears = await findAllTaxYears()
+  const taxYears = await getCachedTaxYears()
   const activeTaxYear =
     (taxYearId ? taxYears.find((y) => y.id === taxYearId) : undefined) ??
     taxYears[0]

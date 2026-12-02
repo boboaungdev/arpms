@@ -40,8 +40,8 @@ async function ConsoleTopbarLoader({
   return (
     <ConsoleTopbar
       propertyTree={propertyTree}
+      properties={dataset.properties}
       units={dataset.units}
-      tenancies={dataset.tenancies}
       taxYears={dataset.taxYears}
       currentUser={currentUser}
     />

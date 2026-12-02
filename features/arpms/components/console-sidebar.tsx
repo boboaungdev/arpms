@@ -5,38 +5,35 @@ import Link, { useLinkStatus } from "next/link"
 import { usePathname, useSearchParams } from "next/navigation"
 import {
   Building2,
-  CalendarCheck,
-  ChevronDown,
-  ChevronRight,
   FileSpreadsheet,
   History,
   Home,
   LayoutGrid,
   LogOut,
+  Receipt,
   Settings,
   ShieldCheck,
   UserCheck,
   Users,
+  ChevronDown,
+  ChevronRight,
 } from "lucide-react"
 
 import { cn } from "cn"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import type { PropertyTreeNode } from "@/features/arpms/types"
 import { logoutAction } from "@/features/auth/actions/auth.actions"
-import {
-  canViewAuditLog,
-  type AuthUserDto,
-} from "@/features/auth/types"
+import { canViewAuditLog, type AuthUserDto } from "@/features/auth/types"
 import { formatMoneyFromGbp } from "@/lib/format/money"
-import { buildConsoleHref } from "@/lib/format/url"
+import { buildConsoleHref, pickConsoleNavQuery } from "@/lib/format/url"
 
-const NAV_ITEMS = [
-  { href: "/", label: "Control Overview", icon: LayoutGrid, adminOnly: false },
+export const CONSOLE_NAV_ITEMS = [
+  { href: "/", label: "Business Overview", icon: LayoutGrid, adminOnly: false },
+  { href: "/ledger", label: "Income, Expense & Tax", icon: Receipt, adminOnly: false },
   { href: "/properties", label: "Properties & Units", icon: Home, adminOnly: false },
-  { href: "/ledger", label: "Weekly Rent Ledger", icon: CalendarCheck, adminOnly: false },
   { href: "/tenancies", label: "Tenants & Deposits", icon: Users, adminOnly: false },
   { href: "/compliance", label: "Compliance & Claims", icon: ShieldCheck, adminOnly: false },
-  { href: "/reports", label: "Monthly & A4 Reports", icon: FileSpreadsheet, adminOnly: false },
+  { href: "/reports", label: "A4 Print Studio", icon: FileSpreadsheet, adminOnly: false },
   { href: "/audit", label: "Audit Log", icon: History, adminOnly: true },
   { href: "/settings", label: "Settings & Access", icon: Settings, adminOnly: false },
 ]
@@ -54,21 +51,18 @@ function SidebarLinkIndicator() {
   )
 }
 
-export function ConsoleSidebar({
+export function ConsoleNavContent({
   propertyTree,
   currentUser,
+  onNavigate,
 }: {
   propertyTree: PropertyTreeNode[]
   currentUser: AuthUserDto
+  onNavigate?: () => void
 }) {
   const pathname = usePathname()
   const searchParams = useSearchParams()
-
-  const preservedQuery: Record<string, string | undefined> = {
-    fy: searchParams.get("fy") ?? undefined,
-    scope: searchParams.get("scope") ?? undefined,
-    month: searchParams.get("month") ?? undefined,
-  }
+  const preservedQuery = pickConsoleNavQuery(searchParams)
 
   const scopedPropertyId = preservedQuery.scope?.startsWith("property:")
     ? preservedQuery.scope.slice("property:".length)
@@ -89,9 +83,13 @@ export function ConsoleSidebar({
   }
 
   return (
-    <aside className="no-print hidden w-68 shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground lg:sticky lg:top-0 lg:flex lg:h-dvh lg:self-start">
+    <div className="flex h-full min-h-0 flex-col bg-sidebar text-sidebar-foreground">
       <div className="flex h-12 shrink-0 items-center justify-between border-b border-sidebar-border px-4">
-        <Link href={buildConsoleHref("/", preservedQuery)} className="min-w-0">
+        <Link
+          href={buildConsoleHref("/", preservedQuery)}
+          onClick={onNavigate}
+          className="min-w-0"
+        >
           <div className="flex items-center gap-2.5">
             <span className="inline-flex size-6 items-center justify-center bg-primary font-mono text-[10px] font-bold text-primary-foreground">
               AR
@@ -99,7 +97,7 @@ export function ConsoleSidebar({
             <div className="leading-tight">
               <div className="text-xs font-semibold tracking-tight">ARPMS</div>
               <div className="font-mono text-[10px] text-muted-foreground">
-                Rental Automation
+                Property Business Suite
               </div>
             </div>
           </div>
@@ -108,9 +106,9 @@ export function ConsoleSidebar({
 
       <nav className="shrink-0 space-y-0.5 p-2">
         <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-          Modules
+          Workspace
         </div>
-        {NAV_ITEMS.filter(
+        {CONSOLE_NAV_ITEMS.filter(
           (item) => !item.adminOnly || canViewAuditLog(currentUser.role)
         ).map((item) => {
           const Icon = item.icon
@@ -122,6 +120,7 @@ export function ConsoleSidebar({
             <Link
               key={item.href}
               href={buildConsoleHref(item.href, preservedQuery)}
+              onClick={onNavigate}
               className={cn(
                 "flex items-center gap-2 px-2.5 py-1.5 text-xs transition-colors",
                 isActive
@@ -144,10 +143,12 @@ export function ConsoleSidebar({
       >
         <div className="mb-1.5 flex items-center justify-between px-2">
           <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-            Portfolio Units ({propertyTree.reduce((s, p) => s + p.units.length, 0)})
+            Properties ({propertyTree.length} ·{" "}
+            {propertyTree.reduce((s, p) => s + p.units.length, 0)} units)
           </span>
           <Link
             href={buildConsoleHref("/", preservedQuery, { scope: "all" })}
+            onClick={onNavigate}
             className="text-[10px] font-medium text-primary hover:underline"
           >
             All
@@ -179,6 +180,7 @@ export function ConsoleSidebar({
                     href={buildConsoleHref("/", preservedQuery, {
                       scope: `property:${property.id}`,
                     })}
+                    onClick={onNavigate}
                     className={cn(
                       "flex min-w-0 flex-1 items-center justify-between gap-1.5 px-1.5 py-1 text-[11px] font-medium transition-colors hover:bg-sidebar-accent",
                       preservedQuery.scope === `property:${property.id}`
@@ -209,6 +211,7 @@ export function ConsoleSidebar({
                         <Link
                           key={u.unit.id}
                           href={unitHref}
+                          onClick={onNavigate}
                           className={cn(
                             "flex items-center justify-between gap-1 px-2 py-1 text-[11px] transition-colors hover:bg-sidebar-accent",
                             isUnitActive
@@ -234,7 +237,10 @@ export function ConsoleSidebar({
                           </span>
                           {u.activeArrearsMinorGbp > 0 ? (
                             <span className="shrink-0 font-mono text-[9px] text-rose-600 dark:text-rose-400">
-                              -{formatMoneyFromGbp(u.activeArrearsMinorGbp, { compact: true })}
+                              -
+                              {formatMoneyFromGbp(u.activeArrearsMinorGbp, {
+                                compact: true,
+                              })}
                             </span>
                           ) : u.occupancyStatus === "vacant" ? (
                             <span className="shrink-0 font-mono text-[9px] text-amber-600 dark:text-amber-400">
@@ -257,6 +263,7 @@ export function ConsoleSidebar({
         <div className="flex items-center justify-between gap-2">
           <Link
             href={buildConsoleHref("/settings#password", preservedQuery)}
+            onClick={onNavigate}
             title="Account & Change Password"
             className="flex min-w-0 flex-1 items-center gap-2 rounded-sm px-1.5 py-1 transition-colors hover:bg-sidebar-accent"
           >
@@ -284,6 +291,23 @@ export function ConsoleSidebar({
           </form>
         </div>
       </div>
+    </div>
+  )
+}
+
+export function ConsoleSidebar({
+  propertyTree,
+  currentUser,
+}: {
+  propertyTree: PropertyTreeNode[]
+  currentUser: AuthUserDto
+}) {
+  return (
+    <aside className="no-print hidden w-68 shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground lg:sticky lg:top-0 lg:flex lg:h-dvh lg:self-start">
+      <ConsoleNavContent
+        propertyTree={propertyTree}
+        currentUser={currentUser}
+      />
     </aside>
   )
 }

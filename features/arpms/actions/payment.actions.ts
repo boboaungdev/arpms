@@ -24,7 +24,7 @@ export async function recordRentPaymentAction(
   const auth = await requireAdminActionSession()
   if (!auth.ok) return { ok: false, message: auth.message }
   const parsed = recordRentPaymentSchema.safeParse({
-    taxYearId: cleanStr(formData.get("taxYearId")),
+    taxYearId: cleanStr(formData.get("taxYearId")) || undefined,
     unitId: cleanStr(formData.get("unitId")),
     paymentDate: cleanStr(formData.get("paymentDate")),
     weekCommencing: cleanStr(formData.get("weekCommencing")) || undefined,

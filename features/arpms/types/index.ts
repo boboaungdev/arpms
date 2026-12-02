@@ -1,4 +1,5 @@
 export * from "./domain"
+export * from "./categories"
 export * from "./ledger"
 export * from "./portfolio"
 export * from "./compliance"

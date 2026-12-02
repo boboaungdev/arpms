@@ -8,6 +8,10 @@ import type {
 import { getDb } from "@/lib/db"
 import { authUsers } from "@/lib/db/schemas"
 
+function toIso(val: Date | string): string {
+  return val instanceof Date ? val.toISOString() : String(val)
+}
+
 function mapDbUser(row: typeof authUsers.$inferSelect): AuthUserWithSecrets {
   return {
     id: row.id,
@@ -16,8 +20,8 @@ function mapDbUser(row: typeof authUsers.$inferSelect): AuthUserWithSecrets {
     role: row.role,
     activeSessionId: row.activeSessionId ?? null,
     hasActiveSession: Boolean(row.activeSessionId),
-    createdAt: row.createdAt.toISOString(),
-    updatedAt: row.updatedAt.toISOString(),
+    createdAt: toIso(row.createdAt),
+    updatedAt: toIso(row.updatedAt),
   }
 }
 

@@ -4,6 +4,10 @@ import type { Property, RentalUnit } from "@/features/arpms/types"
 import { getDb } from "@/lib/db"
 import { properties, rentalUnits } from "@/lib/db/schemas"
 
+function toIso(val: Date | string): string {
+  return val instanceof Date ? val.toISOString() : String(val)
+}
+
 function mapDbProperty(row: typeof properties.$inferSelect): Property {
   return {
     id: row.id,
@@ -15,7 +19,7 @@ function mapDbProperty(row: typeof properties.$inferSelect): Property {
     notes: row.notes,
     createdBy: row.createdBy,
     updatedBy: row.updatedBy ?? undefined,
-    updatedAt: row.updatedAt.toISOString(),
+    updatedAt: toIso(row.updatedAt),
   }
 }
 
@@ -31,7 +35,7 @@ function mapDbUnit(row: typeof rentalUnits.$inferSelect): RentalUnit {
     notes: row.notes,
     createdBy: row.createdBy,
     updatedBy: row.updatedBy ?? undefined,
-    updatedAt: row.updatedAt.toISOString(),
+    updatedAt: toIso(row.updatedAt),
   }
 }
 

@@ -173,8 +173,8 @@ export default async function UnitDetailPage({
               render={
                 <Link
                   href={buildConsoleHref("/reports", currentQuery, {
-                    template: "unit_statement",
-                    unit: unit.id,
+                    template: "pnl_statement",
+                    scope: `unit:${unit.id}`,
                   })}
                 />
               }

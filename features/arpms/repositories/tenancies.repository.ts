@@ -4,6 +4,10 @@ import type { Tenancy } from "@/features/arpms/types"
 import { getDb } from "@/lib/db"
 import { tenancies } from "@/lib/db/schemas"
 
+function toIso(val: Date | string): string {
+  return val instanceof Date ? val.toISOString() : String(val)
+}
+
 function mapDbTenancy(row: typeof tenancies.$inferSelect): Tenancy {
   return {
     id: row.id,
@@ -24,7 +28,7 @@ function mapDbTenancy(row: typeof tenancies.$inferSelect): Tenancy {
     notes: row.notes,
     createdBy: row.createdBy,
     updatedBy: row.updatedBy ?? undefined,
-    updatedAt: row.updatedAt.toISOString(),
+    updatedAt: toIso(row.updatedAt),
   }
 }
 

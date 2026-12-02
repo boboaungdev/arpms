@@ -27,6 +27,10 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(loginUrl)
   }
 
+  if (pathname.startsWith("/audit") && payload.role !== "admin") {
+    return NextResponse.redirect(new URL("/", request.url))
+  }
+
   return NextResponse.next()
 }
 

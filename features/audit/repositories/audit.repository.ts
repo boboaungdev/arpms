@@ -10,6 +10,10 @@ import type { UserRole } from "@/features/auth/types"
 import { getDb } from "@/lib/db"
 import { auditLogs } from "@/lib/db/schemas"
 
+function toIso(val: Date | string): string {
+  return val instanceof Date ? val.toISOString() : String(val)
+}
+
 function mapDbAuditLog(row: typeof auditLogs.$inferSelect): AuditLogDto {
   return {
     id: row.id,
@@ -22,7 +26,7 @@ function mapDbAuditLog(row: typeof auditLogs.$inferSelect): AuditLogDto {
     entityLabel: row.entityLabel,
     summary: row.summary,
     metadata: row.metadata ?? null,
-    createdAt: row.createdAt.toISOString(),
+    createdAt: toIso(row.createdAt),
   }
 }
 

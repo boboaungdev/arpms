@@ -5,7 +5,10 @@ import { revalidatePath } from "next/cache"
 import {
   createComplianceRecordSchema,
   createOperationalEntrySchema,
+  deleteComplianceRecordSchema,
+  deleteOperationalEntrySchema,
   markComplianceRenewedSchema,
+  updateOperationalEntrySchema,
 } from "@/features/arpms/schemas"
 import {
   createComplianceRecordService,
@@ -13,6 +16,7 @@ import {
   deleteComplianceRecordService,
   deleteOperationalEntryService,
   markComplianceRenewedService,
+  updateOperationalEntryService,
 } from "@/features/arpms/services"
 import type { ActionResult } from "@/features/arpms/types"
 import { requireAdminActionSession } from "@/features/auth/services"
@@ -86,7 +90,14 @@ export async function deleteComplianceRecordAction(
 ): Promise<ActionResult> {
   const auth = await requireAdminActionSession()
   if (!auth.ok) return { ok: false, message: auth.message }
-  const res = await deleteComplianceRecordService(recordId, auth.user)
+  const parsed = deleteComplianceRecordSchema.safeParse({ recordId })
+  if (!parsed.success) {
+    return { ok: false, message: "Invalid certificate ID." }
+  }
+  const res = await deleteComplianceRecordService(
+    parsed.data.recordId,
+    auth.user
+  )
   if (res.ok) revalidatePath("/", "layout")
   return res
 }
@@ -101,10 +112,11 @@ export async function createOperationalEntryAction(
     propertyId: cleanStr(formData.get("propertyId")),
     unitId: cleanStr(formData.get("unitId")) || undefined,
     entryDate: cleanStr(formData.get("entryDate")),
-    kind: cleanStr(formData.get("kind")) || "note",
+    kind: cleanStr(formData.get("kind")) || "expense",
     category: cleanStr(formData.get("category")) || "general",
     title: cleanStr(formData.get("title")),
     amountMajor: formData.get("amountMajor") || 0,
+    paymentMethod: cleanStr(formData.get("paymentMethod")) || "bank_transfer",
     referenceNo: cleanStr(formData.get("referenceNo")) || undefined,
     holderOrVendor: cleanStr(formData.get("holderOrVendor")) || undefined,
     notes: cleanStr(formData.get("notes")) || undefined,
@@ -113,12 +125,44 @@ export async function createOperationalEntryAction(
   if (!parsed.success) {
     return {
       ok: false,
-      message:
-        parsed.error.issues[0]?.message ?? "Invalid operational entry.",
+      message: parsed.error.issues[0]?.message ?? "Invalid financial entry.",
     }
   }
 
   const res = await createOperationalEntryService(parsed.data, auth.user)
+  if (res.ok) revalidatePath("/", "layout")
+  return res
+}
+
+export async function updateOperationalEntryAction(
+  _prev: ActionResult | null,
+  formData: FormData
+): Promise<ActionResult> {
+  const auth = await requireAdminActionSession()
+  if (!auth.ok) return { ok: false, message: auth.message }
+  const parsed = updateOperationalEntrySchema.safeParse({
+    entryId: cleanStr(formData.get("entryId")),
+    propertyId: cleanStr(formData.get("propertyId")),
+    unitId: cleanStr(formData.get("unitId")) || undefined,
+    entryDate: cleanStr(formData.get("entryDate")),
+    kind: cleanStr(formData.get("kind")) || "expense",
+    category: cleanStr(formData.get("category")) || "general",
+    title: cleanStr(formData.get("title")),
+    amountMajor: formData.get("amountMajor") || 0,
+    paymentMethod: cleanStr(formData.get("paymentMethod")) || "bank_transfer",
+    referenceNo: cleanStr(formData.get("referenceNo")) || undefined,
+    holderOrVendor: cleanStr(formData.get("holderOrVendor")) || undefined,
+    notes: cleanStr(formData.get("notes")) || undefined,
+  })
+
+  if (!parsed.success) {
+    return {
+      ok: false,
+      message: parsed.error.issues[0]?.message ?? "Invalid entry update.",
+    }
+  }
+
+  const res = await updateOperationalEntryService(parsed.data, auth.user)
   if (res.ok) revalidatePath("/", "layout")
   return res
 }
@@ -128,7 +172,14 @@ export async function deleteOperationalEntryAction(
 ): Promise<ActionResult> {
   const auth = await requireAdminActionSession()
   if (!auth.ok) return { ok: false, message: auth.message }
-  const res = await deleteOperationalEntryService(entryId, auth.user)
+  const parsed = deleteOperationalEntrySchema.safeParse({ entryId })
+  if (!parsed.success) {
+    return { ok: false, message: "Invalid entry ID." }
+  }
+  const res = await deleteOperationalEntryService(
+    parsed.data.entryId,
+    auth.user
+  )
   if (res.ok) revalidatePath("/", "layout")
   return res
 }

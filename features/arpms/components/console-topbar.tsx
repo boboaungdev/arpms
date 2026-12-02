@@ -7,41 +7,54 @@ import { useTheme } from "next-themes"
 import {
   Calendar,
   FileSpreadsheet,
-  LogOut,
+  Menu,
   Moon,
   Printer,
-  Settings,
   Sun,
 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet"
 import { AppSelect } from "@/features/arpms/components/app-select"
+import { ConsoleNavContent } from "@/features/arpms/components/console-sidebar"
+import { FinancialEntryDialog } from "@/features/arpms/components/financial-entry-dialog"
 import { useConsoleNavigation } from "@/features/arpms/components/navigation-transition"
 import type {
+  Property,
   PropertyTreeNode,
   RentalUnit,
   TaxYear,
-  Tenancy,
 } from "@/features/arpms/types"
-import { logoutAction } from "@/features/auth/actions/auth.actions"
 import {
   canEditPortfolio,
   canPrintReports,
   type AuthUserDto,
 } from "@/features/auth/types"
-import { buildConsoleHref } from "@/lib/format/url"
-import { RecordPaymentDialog } from "./record-payment-dialog"
+import {
+  getCurrentWeekStartIso,
+  getCurrentYearMonth,
+  getReferenceTodayIso,
+  type PeriodMode,
+} from "@/lib/format/date"
+import { buildConsoleHref, pickConsoleNavQuery } from "@/lib/format/url"
 
 export function ConsoleTopbar({
   propertyTree,
+  properties,
   units,
-  tenancies,
   taxYears,
   currentUser,
 }: {
   propertyTree: PropertyTreeNode[]
+  properties: Property[]
   units: RentalUnit[]
-  tenancies: Tenancy[]
   taxYears: TaxYear[]
   currentUser: AuthUserDto
 }) {
@@ -51,8 +64,22 @@ export function ConsoleTopbar({
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const { resolvedTheme, setTheme } = useTheme()
+  const [mobileNavOpen, setMobileNavOpen] = React.useState(false)
 
-  const activeFyId = searchParams.get("fy") || taxYears[0]?.id || ""
+  const rawMode = searchParams.get("mode")
+  const periodMode: PeriodMode =
+    rawMode === "weekly" || rawMode === "yearly" || rawMode === "custom"
+      ? rawMode
+      : "monthly"
+
+  const activeMonth = searchParams.get("month") || getCurrentYearMonth()
+  const activeWeek = searchParams.get("week") || getCurrentWeekStartIso()
+  const activeYear =
+    searchParams.get("year") || taxYears[0]?.id || String(new Date().getFullYear())
+  const todayIso = getReferenceTodayIso()
+  const activeFrom = searchParams.get("from") || `${todayIso.slice(0, 7)}-01`
+  const activeTo = searchParams.get("to") || todayIso
+
   const unitMatch = pathname.match(/^\/units\/([^/]+)$/)
   const scopeKey = unitMatch
     ? `unit:${unitMatch[1]}`
@@ -84,53 +111,170 @@ export function ConsoleTopbar({
     navigateWithUpdates({ scope: nextScope }, true)
   }
 
+  const currentYearNum = new Date().getFullYear()
+  const yearOptions = [
+    ...taxYears.map((fy) => ({ value: fy.id, label: fy.label })),
+    ...[currentYearNum, currentYearNum - 1, currentYearNum - 2].map((y) => ({
+      value: String(y),
+      label: `${y} Calendar Year`,
+    })),
+  ]
+
+  const preservedQuery = pickConsoleNavQuery(searchParams)
+  const reportHref = buildConsoleHref("/reports", preservedQuery, {
+    scope: scopeKey,
+    template: "pnl_statement",
+  })
+
+  const defaultPropId = scopeKey.startsWith("property:")
+    ? scopeKey.slice("property:".length)
+    : undefined
   const defaultUnitId = scopeKey.startsWith("unit:")
     ? scopeKey.slice("unit:".length)
-    : units[0]?.id
-
-  const reportHref = buildConsoleHref("/reports", {
-    fy: activeFyId,
-    scope: scopeKey,
-    month: searchParams.get("month") ?? undefined,
-  })
-  const settingsHref = buildConsoleHref("/settings#password", {
-    fy: activeFyId,
-    scope: scopeKey,
-    month: searchParams.get("month") ?? undefined,
-  })
+    : undefined
 
   return (
-    <header className="no-print sticky top-0 z-30 flex flex-wrap items-center justify-between gap-2 border-b border-border bg-background/95 px-4 py-2 backdrop-blur">
-      <div className="flex flex-wrap items-center gap-2">
-        <label className="sr-only" htmlFor="topbar-fy">
-          Tax Year
-        </label>
+    <header className="no-print sticky top-0 z-30 flex flex-wrap items-center justify-between gap-2 border-b border-border bg-background/95 px-3 py-2 backdrop-blur sm:px-4">
+      <div className="flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-2">
+        {/* Mobile Navigation Drawer */}
+        <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
+          <SheetTrigger
+            render={
+              <Button
+                size="icon-sm"
+                variant="outline"
+                className="lg:hidden"
+                aria-label="Open navigation menu"
+              >
+                <Menu className="size-4" />
+              </Button>
+            }
+          />
+          <SheetContent
+            side="left"
+            showCloseButton
+            className="w-72 overflow-hidden p-0 sm:max-w-xs"
+          >
+            <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
+            <SheetDescription className="sr-only">
+              Navigate between ARPMS business modules and properties.
+            </SheetDescription>
+            <ConsoleNavContent
+              propertyTree={propertyTree}
+              currentUser={currentUser}
+              onNavigate={() => setMobileNavOpen(false)}
+            />
+          </SheetContent>
+        </Sheet>
+
+        {/* Period Mode Selector */}
         <AppSelect
-          id="topbar-fy"
+          id="topbar-period-mode"
           size="sm"
-          value={activeFyId}
-          onValueChange={(nextFy) =>
-            navigateWithUpdates({ fy: nextFy, month: undefined })
+          value={periodMode}
+          onValueChange={(next) =>
+            navigateWithUpdates({ mode: next as PeriodMode })
           }
           leadingIcon={<Calendar className="size-3.5" />}
-          triggerClassName="w-fit min-w-[140px] bg-card font-medium"
-          contentClassName="min-w-[180px]"
-          options={taxYears.map((fy) => ({
-            value: fy.id,
-            label: fy.label,
-          }))}
+          triggerClassName="w-fit min-w-[116px] bg-card font-medium"
+          options={[
+            { value: "monthly", label: "Monthly" },
+            { value: "weekly", label: "Weekly" },
+            { value: "yearly", label: "Yearly" },
+            { value: "custom", label: "Custom" },
+          ]}
         />
 
-        <label className="sr-only" htmlFor="topbar-scope">
-          Scope
-        </label>
+        {/* Active Period Picker */}
+        {periodMode === "monthly" ? (
+          <Input
+            aria-label="Select month"
+            type="month"
+            value={activeMonth}
+            onChange={(e) => {
+              if (e.target.value) {
+                navigateWithUpdates({ mode: "monthly", month: e.target.value })
+              }
+            }}
+            className="h-7 w-36 bg-card font-mono text-xs"
+          />
+        ) : null}
+
+        {periodMode === "weekly" ? (
+          <Input
+            aria-label="Select week start date"
+            type="date"
+            value={activeWeek}
+            onChange={(e) => {
+              if (e.target.value) {
+                navigateWithUpdates({ mode: "weekly", week: e.target.value })
+              }
+            }}
+            className="h-7 w-34 bg-card font-mono text-xs"
+          />
+        ) : null}
+
+        {periodMode === "yearly" ? (
+          <AppSelect
+            id="topbar-year"
+            size="sm"
+            value={activeYear}
+            onValueChange={(val) =>
+              navigateWithUpdates({
+                mode: "yearly",
+                year: val,
+                fy: val.startsWith("fy-") ? val : undefined,
+              })
+            }
+            triggerClassName="w-fit min-w-[140px] bg-card font-medium"
+            options={yearOptions}
+          />
+        ) : null}
+
+        {periodMode === "custom" ? (
+          <div className="flex items-center gap-1">
+            <Input
+              aria-label="Start date"
+              type="date"
+              value={activeFrom}
+              onChange={(e) => {
+                if (e.target.value) {
+                  navigateWithUpdates({
+                    mode: "custom",
+                    from: e.target.value,
+                    to: activeTo,
+                  })
+                }
+              }}
+              className="h-7 w-32 bg-card font-mono text-xs"
+            />
+            <span className="text-[11px] text-muted-foreground">–</span>
+            <Input
+              aria-label="End date"
+              type="date"
+              value={activeTo}
+              onChange={(e) => {
+                if (e.target.value) {
+                  navigateWithUpdates({
+                    mode: "custom",
+                    from: activeFrom,
+                    to: e.target.value,
+                  })
+                }
+              }}
+              className="h-7 w-32 bg-card font-mono text-xs"
+            />
+          </div>
+        ) : null}
+
+        {/* Portfolio Scope Selector */}
         <AppSelect
           id="topbar-scope"
           size="sm"
           value={scopeKey}
           onValueChange={handleScopeChange}
-          triggerClassName="w-fit max-w-[240px] min-w-[190px] bg-card font-medium"
-          contentClassName="min-w-[240px]"
+          triggerClassName="w-fit max-w-[220px] min-w-[155px] bg-card font-medium"
+          contentClassName="min-w-[230px]"
           options={[
             { value: "all", label: `All Properties (${units.length} units)` },
             { value: "type:flat", label: "Residential Flats Only" },
@@ -155,10 +299,22 @@ export function ConsoleTopbar({
         />
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex h-7 items-center border border-border bg-muted/40 px-2 font-mono text-[11px] font-medium text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <span className="hidden h-7 items-center border border-border bg-muted/40 px-2 font-mono text-[11px] font-medium text-muted-foreground xl:inline-flex">
           £ GBP
         </span>
+
+        {canEdit ? (
+          <FinancialEntryDialog
+            properties={properties}
+            units={units}
+            defaultKind="income"
+            defaultPropertyId={defaultPropId}
+            defaultUnitId={defaultUnitId}
+            triggerLabel="Add Entry"
+            triggerSize="sm"
+          />
+        ) : null}
 
         <Button
           size="sm"
@@ -169,24 +325,15 @@ export function ConsoleTopbar({
           {canPrint ? (
             <>
               <Printer className="size-3.5" />
-              <span className="hidden sm:inline">Monthly &amp; A4 Reports</span>
+              <span className="hidden md:inline">A4 Print Studio</span>
             </>
           ) : (
             <>
               <FileSpreadsheet className="size-3.5" />
-              <span className="hidden sm:inline">View Reports</span>
+              <span className="hidden md:inline">Reports</span>
             </>
           )}
         </Button>
-
-        {canEdit ? (
-          <RecordPaymentDialog
-            taxYearId={activeFyId}
-            units={units}
-            tenancies={tenancies}
-            defaultUnitId={defaultUnitId}
-          />
-        ) : null}
 
         <Button
           size="icon-sm"
@@ -199,23 +346,6 @@ export function ConsoleTopbar({
           <Sun className="size-3.5 scale-100 dark:scale-0" />
           <Moon className="absolute size-3.5 scale-0 dark:scale-100" />
         </Button>
-
-        <Button
-          size="icon-sm"
-          variant="outline"
-          nativeButton={false}
-          className="lg:hidden"
-          aria-label="Settings and password"
-          render={<Link href={settingsHref} />}
-        >
-          <Settings className="size-3.5" />
-        </Button>
-
-        <form action={logoutAction} className="lg:hidden">
-          <Button size="icon-sm" variant="outline" type="submit" aria-label="Sign out">
-            <LogOut className="size-3.5" />
-          </Button>
-        </form>
       </div>
     </header>
   )

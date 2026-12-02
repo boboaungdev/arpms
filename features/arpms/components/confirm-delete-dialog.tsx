@@ -15,6 +15,10 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import {
+  deleteOperationalEntryAction,
+} from "@/features/arpms/actions/compliance.actions"
+import { deleteRentPaymentAction } from "@/features/arpms/actions/payment.actions"
+import {
   deletePropertyAction,
   deleteUnitAction,
 } from "@/features/arpms/actions/property.actions"
@@ -30,7 +34,12 @@ export function ConfirmDeleteDialog({
   redirectTo,
   trigger,
 }: {
-  entityType: "property" | "unit" | "tenancy"
+  entityType:
+    | "property"
+    | "unit"
+    | "tenancy"
+    | "rent_payment"
+    | "operational_entry"
   entityId: string
   title: string
   description: string
@@ -46,6 +55,9 @@ export function ConfirmDeleteDialog({
   async function runDeleteAction(): Promise<ActionResult> {
     if (entityType === "property") return deletePropertyAction(entityId)
     if (entityType === "unit") return deleteUnitAction(entityId)
+    if (entityType === "rent_payment") return deleteRentPaymentAction(entityId)
+    if (entityType === "operational_entry")
+      return deleteOperationalEntryAction(entityId)
     return deleteTenancyAction(entityId)
   }
 

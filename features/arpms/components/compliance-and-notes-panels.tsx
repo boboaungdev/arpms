@@ -26,6 +26,7 @@ import {
   markComplianceRenewedAction,
 } from "@/features/arpms/actions/compliance.actions"
 import type { ActionResult, Property, RentalUnit } from "@/features/arpms/types"
+import { getReferenceTodayIso } from "@/lib/format/date"
 
 export function AddComplianceDialog({
   properties,
@@ -121,7 +122,7 @@ export function AddComplianceDialog({
               <Input
                 id="comp-ref"
                 name="referenceNumber"
-                placeholder="e.g. EPC-2021-904"
+                placeholder="e.g. EPC-2026-904"
                 required
                 className="font-mono"
               />
@@ -168,7 +169,7 @@ export function AddComplianceDialog({
                 id="comp-issue"
                 name="issueDate"
                 type="date"
-                defaultValue="2021-03-01"
+                defaultValue={getReferenceTodayIso()}
                 required
                 className="font-mono"
               />
@@ -179,7 +180,7 @@ export function AddComplianceDialog({
                 id="comp-exp"
                 name="expiryDate"
                 type="date"
-                defaultValue="2031-03-01"
+                defaultValue={`${Number(getReferenceTodayIso().slice(0, 4)) + 1}${getReferenceTodayIso().slice(4)}`}
                 required
                 className="font-mono"
               />
@@ -378,7 +379,7 @@ export function AddOperationalEntryDialog({
                 id="op-date"
                 name="entryDate"
                 type="date"
-                defaultValue="2021-02-18"
+                defaultValue={getReferenceTodayIso()}
                 required
                 className="font-mono"
               />

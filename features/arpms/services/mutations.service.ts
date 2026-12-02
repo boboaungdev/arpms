@@ -10,6 +10,7 @@ import {
   deleteTenancyById,
   deleteUnitById,
   findAllProperties,
+  findAllTaxYears,
   findAllTenancies,
   findAllUnits,
   findComplianceRecordById,
@@ -27,6 +28,8 @@ import {
   insertUnit,
   markComplianceRecordRenewed,
   markFutureChargesVoidForTenancy,
+  updateBusinessSettingsRule,
+  updateOperationalEntryFields,
   updatePropertyFields,
   updateTenancyFields,
   updateUnitFields,
@@ -38,6 +41,8 @@ import type {
   CreateUnitInput,
   MoveInTenancyInput,
   RecordRentPaymentInput,
+  UpdateBusinessTaxSettingsInput,
+  UpdateOperationalEntryInput,
   UpdatePropertyInput,
   UpdateTenancyInput,
   UpdateUnitInput,
@@ -70,8 +75,23 @@ export async function recordRentPaymentService(
   input: RecordRentPaymentInput,
   actor: AuthUserDto
 ): Promise<ActionResult> {
-  const unit = await findUnitById(input.unitId)
+  const [unit, allTaxYears, tenancies] = await Promise.all([
+    findUnitById(input.unitId),
+    findAllTaxYears(),
+    findAllTenancies(),
+  ])
   if (!unit) return { ok: false, message: "Unit not found." }
+  if (allTaxYears.length === 0) {
+    return { ok: false, message: "No tax year configured in database." }
+  }
+
+  const matchedByDate = allTaxYears.find(
+    (ty) => input.paymentDate >= ty.startDate && input.paymentDate <= ty.endDate
+  )
+  const matchedByInput = input.taxYearId
+    ? allTaxYears.find((ty) => ty.id === input.taxYearId)
+    : undefined
+  const resolvedTaxYear = matchedByDate ?? matchedByInput ?? allTaxYears[0]
 
   const amountMinorGbp = parseMajorToMinor(input.amountMajor)
 
@@ -80,10 +100,7 @@ export async function recordRentPaymentService(
       ? input.weekCommencing
       : snapToThursdayWcomm(input.paymentDate)
 
-  const [charges, tenancies] = await Promise.all([
-    findWeeklyChargesByTaxYear(input.taxYearId),
-    findAllTenancies(),
-  ])
+  const charges = await findWeeklyChargesByTaxYear(resolvedTaxYear.id)
 
   const chargeForWeek = charges.find(
     (c) => c.unitId === unit.id && c.weekCommencing === wcomm
@@ -96,7 +113,7 @@ export async function recordRentPaymentService(
 
   await insertRentPayment({
     id: paymentId,
-    taxYearId: input.taxYearId,
+    taxYearId: resolvedTaxYear.id,
     unitId: unit.id,
     tenancyId,
     weekCommencing: wcomm,
@@ -116,10 +133,11 @@ export async function recordRentPaymentService(
     entityType: "payment",
     entityId: paymentId,
     entityLabel: `${unit.displayName} (${formatMoneyFromGbp(amountMinorGbp)})`,
-    summary: `Recorded ${formatMoneyFromGbp(amountMinorGbp)} ${input.paymentMethod.replace("_", " ")} payment for ${unit.displayName} (W.COMM ${wcomm})`,
+    summary: `Recorded ${formatMoneyFromGbp(amountMinorGbp)} ${input.paymentMethod.replace("_", " ")} rent income for ${unit.displayName} (${input.paymentDate})`,
     metadata: {
       unitId: unit.id,
       amountMinorGbp,
+      paymentDate: input.paymentDate,
       weekCommencing: wcomm,
       referenceNo,
     },
@@ -127,7 +145,7 @@ export async function recordRentPaymentService(
 
   return {
     ok: true,
-    message: `Recorded rent payment for ${unit.displayName} (W.COMM ${wcomm}).`,
+    message: `Recorded rent income for ${unit.displayName} on ${input.paymentDate}.`,
   }
 }
 
@@ -575,13 +593,19 @@ export async function createComplianceRecordService(
   input: CreateComplianceRecordInput,
   actor: AuthUserDto
 ): Promise<ActionResult> {
+  const scopeCheck = await resolvePropertyAndUnitForEntry(
+    input.propertyId,
+    input.unitId
+  )
+  if (!scopeCheck.ok) return { ok: false, message: scopeCheck.message }
+
   const costMinorGbp = parseMajorToMinor(input.costMajor)
   const recId = createId("comp")
 
   await insertComplianceRecord({
     id: recId,
-    propertyId: input.propertyId,
-    unitId: input.unitId || undefined,
+    propertyId: scopeCheck.propertyId,
+    unitId: scopeCheck.unitId,
     certType: input.certType,
     title: input.title,
     providerName: input.providerName,
@@ -661,27 +685,62 @@ export async function deleteComplianceRecordService(
   return { ok: true, message: "Compliance certificate deleted." }
 }
 
+async function resolvePropertyAndUnitForEntry(
+  propertyId: string,
+  unitId?: string
+): Promise<
+  | { ok: true; propertyId: string; unitId?: string }
+  | { ok: false; message: string }
+> {
+  const property = await findPropertyById(propertyId)
+  if (!property) {
+    return { ok: false, message: "Selected property does not exist." }
+  }
+  if (!unitId) {
+    return { ok: true, propertyId: property.id }
+  }
+  const unit = await findUnitById(unitId)
+  if (!unit) {
+    return { ok: false, message: "Selected unit does not exist." }
+  }
+  if (unit.propertyId !== property.id) {
+    return {
+      ok: false,
+      message: "Selected unit does not belong to the chosen property.",
+    }
+  }
+  return { ok: true, propertyId: property.id, unitId: unit.id }
+}
+
 export async function createOperationalEntryService(
   input: CreateOperationalEntryInput,
   actor: AuthUserDto
 ): Promise<ActionResult> {
+  const scopeCheck = await resolvePropertyAndUnitForEntry(
+    input.propertyId,
+    input.unitId
+  )
+  if (!scopeCheck.ok) return { ok: false, message: scopeCheck.message }
+
   const amountMinorGbp =
     input.kind === "note" ? 0 : parseMajorToMinor(input.amountMajor)
   const entryId = createId("op")
 
   await insertOperationalEntry({
     id: entryId,
-    propertyId: input.propertyId,
-    unitId: input.unitId || undefined,
+    propertyId: scopeCheck.propertyId,
+    unitId: scopeCheck.unitId,
     entryDate: input.entryDate,
     kind: input.kind,
     category: input.category,
     title: input.title,
     amountMinorGbp,
+    paymentMethod: input.paymentMethod,
     referenceNo: input.referenceNo || undefined,
     holderOrVendor: input.holderOrVendor || undefined,
     notes: input.notes ?? "",
     createdBy: actor.username,
+    updatedBy: actor.username,
     createdAt: new Date().toISOString(),
   })
 
@@ -691,10 +750,67 @@ export async function createOperationalEntryService(
     entityType: "operational_entry",
     entityId: entryId,
     entityLabel: input.title,
-    summary: `Logged ${input.kind} "${input.title}"${amountMinorGbp > 0 ? ` (${formatMoneyFromGbp(amountMinorGbp)})` : ""}`,
+    summary: `Logged ${input.kind} "${input.title}" on ${input.entryDate}${amountMinorGbp > 0 ? ` (${formatMoneyFromGbp(amountMinorGbp)})` : ""}`,
+    metadata: {
+      kind: input.kind,
+      category: input.category,
+      entryDate: input.entryDate,
+      amountMinorGbp,
+      referenceNo: input.referenceNo || null,
+    },
   })
 
-  return { ok: true, message: `Saved ${input.kind} "${input.title}".` }
+  return { ok: true, message: `Saved ${input.kind} "${input.title}".`, extraId: entryId }
+}
+
+export async function updateOperationalEntryService(
+  input: UpdateOperationalEntryInput,
+  actor: AuthUserDto
+): Promise<ActionResult> {
+  const existing = await findOperationalEntryById(input.entryId)
+  if (!existing) return { ok: false, message: "Transaction entry not found." }
+
+  const scopeCheck = await resolvePropertyAndUnitForEntry(
+    input.propertyId,
+    input.unitId
+  )
+  if (!scopeCheck.ok) return { ok: false, message: scopeCheck.message }
+
+  const amountMinorGbp =
+    input.kind === "note" ? 0 : parseMajorToMinor(input.amountMajor)
+
+  const updated = await updateOperationalEntryFields(existing.id, {
+    propertyId: scopeCheck.propertyId,
+    unitId: scopeCheck.unitId ?? null,
+    entryDate: input.entryDate,
+    kind: input.kind,
+    category: input.category,
+    title: input.title,
+    amountMinorGbp,
+    paymentMethod: input.paymentMethod,
+    referenceNo: input.referenceNo || null,
+    holderOrVendor: input.holderOrVendor || null,
+    notes: input.notes ?? "",
+    updatedBy: actor.username,
+  })
+  if (!updated) return { ok: false, message: "Could not update entry." }
+
+  await recordAuditLog({
+    actor,
+    action: "update",
+    entityType: "operational_entry",
+    entityId: existing.id,
+    entityLabel: input.title,
+    summary: `Updated ${input.kind} "${input.title}" (${input.entryDate}, ${formatMoneyFromGbp(amountMinorGbp)})`,
+    metadata: {
+      previousAmountMinorGbp: existing.amountMinorGbp,
+      nextAmountMinorGbp: amountMinorGbp,
+      previousKind: existing.kind,
+      nextKind: input.kind,
+    },
+  })
+
+  return { ok: true, message: `Updated ${input.kind} "${input.title}".` }
 }
 
 export async function deleteOperationalEntryService(
@@ -713,8 +829,37 @@ export async function deleteOperationalEntryService(
     entityType: "operational_entry",
     entityId: existing.id,
     entityLabel: existing.title,
-    summary: `Deleted ${existing.kind} entry "${existing.title}"`,
+    summary: `Deleted ${existing.kind} entry "${existing.title}" (${formatMoneyFromGbp(existing.amountMinorGbp)})`,
   })
 
-  return { ok: true, message: "Operational record deleted." }
+  return { ok: true, message: "Financial record deleted." }
+}
+
+export async function updateBusinessTaxSettingsService(
+  input: UpdateBusinessTaxSettingsInput,
+  actor: AuthUserDto
+): Promise<ActionResult> {
+  const taxRateBps = Math.round(input.taxRatePct * 100)
+  await updateBusinessSettingsRule({
+    taxRateBps,
+    arrearsAlertThresholdWeeks: input.arrearsAlertThresholdWeeks,
+  })
+
+  await recordAuditLog({
+    actor,
+    action: "update",
+    entityType: "automation",
+    entityId: "auto-weekly-rent",
+    entityLabel: "Business Tax & Alert Settings",
+    summary: `Updated estimated tax reserve rate to ${input.taxRatePct.toFixed(1)}% and arrears alert threshold to ${input.arrearsAlertThresholdWeeks} weeks`,
+    metadata: {
+      taxRateBps,
+      arrearsAlertThresholdWeeks: input.arrearsAlertThresholdWeeks,
+    },
+  })
+
+  return {
+    ok: true,
+    message: `Saved tax reserve rate (${input.taxRatePct.toFixed(1)}%) and alert threshold.`,
+  }
 }

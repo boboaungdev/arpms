@@ -4,6 +4,11 @@ import type { ComplianceRecord, OperationalEntry } from "@/features/arpms/types"
 import { getDb } from "@/lib/db"
 import { complianceRecords, operationalEntries } from "@/lib/db/schemas"
 
+function toIsoOptional(val: Date | string | null | undefined): string | undefined {
+  if (!val) return undefined
+  return val instanceof Date ? val.toISOString() : String(val)
+}
+
 function mapDbCompliance(
   row: typeof complianceRecords.$inferSelect
 ): ComplianceRecord {
@@ -22,7 +27,7 @@ function mapDbCompliance(
     notes: row.notes,
     createdBy: row.createdBy,
     updatedBy: row.updatedBy ?? undefined,
-    updatedAt: row.updatedAt.toISOString(),
+    updatedAt: toIsoOptional(row.updatedAt),
   }
 }
 
@@ -46,7 +51,7 @@ function mapDbOperationalEntry(
     createdBy: row.createdBy,
     updatedBy: row.updatedBy ?? undefined,
     createdAt: row.createdAt,
-    updatedAt: row.updatedAt.toISOString(),
+    updatedAt: toIsoOptional(row.updatedAt),
   }
 }
 

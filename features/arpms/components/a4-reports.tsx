@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { usePathname, useSearchParams } from "next/navigation"
-import { Printer, ZoomIn } from "lucide-react"
+import { CalendarRange, Check, Printer, ZoomIn } from "lucide-react"
 import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
@@ -14,22 +14,34 @@ import { A4SheetSkeleton } from "@/features/arpms/components/page-skeletons"
 import {
   ARPMS_REPORT_TEMPLATES,
   type ArpmsReportTemplateId,
-  type RentalUnit,
+  type TaxYear,
 } from "@/features/arpms/types"
+import type { PeriodMode, ResolvedPeriodRange } from "@/lib/format/date"
 import { buildConsoleHref } from "@/lib/format/url"
+
+export interface ReportPrintOptions {
+  includeIncome: boolean
+  includeExpense: boolean
+  includeTax: boolean
+  showNotes: boolean
+  showRecordedBy: boolean
+  orientation: "portrait" | "landscape"
+}
 
 export function ArpmsReportToolbar({
   activeTemplate,
-  units,
-  selectedUnitId,
+  period,
+  taxYears,
+  options,
   preparedBy,
   approvedBy,
   canPrint,
   children,
 }: {
   activeTemplate: ArpmsReportTemplateId
-  units: RentalUnit[]
-  selectedUnitId: string
+  period: ResolvedPeriodRange
+  taxYears: TaxYear[]
+  options: ReportPrintOptions
   preparedBy: string
   approvedBy: string
   canPrint: boolean
@@ -40,6 +52,8 @@ export function ArpmsReportToolbar({
   const searchParams = useSearchParams()
 
   const [zoom, setZoom] = React.useState<"75" | "90" | "100">("100")
+  const fromRef = React.useRef<HTMLInputElement>(null)
+  const toRef = React.useRef<HTMLInputElement>(null)
   const prepRef = React.useRef<HTMLInputElement>(null)
   const apprRef = React.useRef<HTMLInputElement>(null)
 
@@ -51,6 +65,15 @@ export function ArpmsReportToolbar({
     push(buildConsoleHref(pathname, current, updates))
   }
 
+  function applyCustomDates(e: React.FormEvent) {
+    e.preventDefault()
+    pushParams({
+      mode: "custom",
+      from: fromRef.current?.value || undefined,
+      to: toRef.current?.value || undefined,
+    })
+  }
+
   function applySignatories(e: React.FormEvent) {
     e.preventDefault()
     pushParams({
@@ -59,17 +82,40 @@ export function ArpmsReportToolbar({
     })
   }
 
+  const currentYearNum = new Date().getFullYear()
+  const yearOptions = [
+    ...taxYears.map((ty) => ({ value: ty.id, label: `${ty.label} (Tax Year)` })),
+    ...[currentYearNum, currentYearNum - 1, currentYearNum - 2, currentYearNum - 3].map(
+      (yr) => ({
+        value: String(yr),
+        label: `Calendar Year ${yr}`,
+      })
+    ),
+  ]
+
+  const toggleItems: Array<{
+    key: "inc" | "exp" | "tax" | "notes" | "meta"
+    label: string
+    active: boolean
+  }> = [
+    { key: "inc", label: "Income", active: options.includeIncome },
+    { key: "exp", label: "Expenses", active: options.includeExpense },
+    { key: "tax", label: "Tax", active: options.includeTax },
+    { key: "notes", label: "Ref & Notes", active: options.showNotes },
+    { key: "meta", label: "Recorded By", active: options.showRecordedBy },
+  ]
+
   return (
     <div className="print-reset-layout space-y-4">
-      <div className="no-print space-y-3 border border-border bg-card p-3">
+      <div className="no-print space-y-3 border border-border bg-card p-3 sm:p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h1 className="text-sm font-semibold">
-              ARPMS Report Center &amp; A4 Print Studio (210mm × 297mm)
+              Business A4 Print Studio ({options.orientation === "landscape" ? "297mm × 210mm" : "210mm × 297mm"})
             </h1>
             <p className="text-[11px] text-muted-foreground">
-              Interactive Monthly &amp; Year-End reports formatted cleanly for A4 PDF
-              printing.
+              Choose Monthly, Weekly, Yearly, or any Custom Date Range and toggle
+              the exact sections you want on A4 PDF.
             </p>
           </div>
 
@@ -106,6 +152,7 @@ export function ArpmsReportToolbar({
           </div>
         </div>
 
+        {/* Templates */}
         <div className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-5">
           {ARPMS_REPORT_TEMPLATES.map((tpl) => {
             const selected = tpl.id === activeTemplate
@@ -121,9 +168,7 @@ export function ArpmsReportToolbar({
                     : "border-border bg-background hover:bg-muted/60"
                 )}
               >
-                <div className="text-[11px] font-semibold">
-                  {tpl.shortLabel}
-                </div>
+                <div className="text-[11px] font-semibold">{tpl.shortLabel}</div>
                 <div
                   className={cn(
                     "mt-0.5 line-clamp-2 text-[10px]",
@@ -139,28 +184,143 @@ export function ArpmsReportToolbar({
           })}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2">
-          {activeTemplate === "unit_statement" ? (
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] font-medium text-muted-foreground">
-                Statement Unit:
-              </span>
-              <AppSelect
-                size="sm"
-                value={selectedUnitId}
-                disabled={units.length === 0}
-                placeholder="No units added"
-                onValueChange={(nextUnit) => pushParams({ unit: nextUnit })}
-                triggerClassName="w-fit min-w-[190px]"
-                options={units.map((u) => ({
-                  value: u.id,
-                  label: u.displayName,
-                }))}
+        {/* Flexible Date Window Controls */}
+        <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
+            <CalendarRange className="size-3.5" />
+            Date Range:
+          </span>
+
+          <AppSelect
+            size="sm"
+            value={period.mode}
+            onValueChange={(nextMode) =>
+              pushParams({ mode: nextMode as PeriodMode })
+            }
+            triggerClassName="w-fit min-w-[130px]"
+            options={[
+              { value: "monthly", label: "Monthly" },
+              { value: "weekly", label: "Weekly (7 Days)" },
+              { value: "yearly", label: "Yearly" },
+              { value: "custom", label: "Custom Dates" },
+            ]}
+          />
+
+          {period.mode === "monthly" ? (
+            <Input
+              type="month"
+              value={period.yearMonth}
+              onChange={(e) => {
+                if (e.target.value) {
+                  pushParams({ mode: "monthly", month: e.target.value })
+                }
+              }}
+              className="h-7 w-40 font-mono text-xs"
+            />
+          ) : null}
+
+          {period.mode === "weekly" ? (
+            <div className="flex items-center gap-1.5">
+              <span className="text-[11px] text-muted-foreground">Week of:</span>
+              <Input
+                type="date"
+                value={period.weekStart}
+                onChange={(e) => {
+                  if (e.target.value) {
+                    pushParams({ mode: "weekly", week: e.target.value })
+                  }
+                }}
+                className="h-7 w-36 font-mono text-xs"
               />
             </div>
-          ) : (
-            <div />
-          )}
+          ) : null}
+
+          {period.mode === "yearly" ? (
+            <AppSelect
+              size="sm"
+              value={period.yearValue}
+              onValueChange={(val) => pushParams({ mode: "yearly", year: val })}
+              triggerClassName="w-fit min-w-[180px]"
+              options={yearOptions}
+            />
+          ) : null}
+
+          {period.mode === "custom" ? (
+            <form
+              key={`${period.startDate}-${period.endDate}`}
+              onSubmit={applyCustomDates}
+              className="flex flex-wrap items-center gap-1.5"
+            >
+              <Input
+                ref={fromRef}
+                type="date"
+                aria-label="From date"
+                defaultValue={period.startDate}
+                className="h-7 w-36 font-mono text-xs"
+              />
+              <span className="text-xs text-muted-foreground">→</span>
+              <Input
+                ref={toRef}
+                type="date"
+                aria-label="To date"
+                defaultValue={period.endDate}
+                className="h-7 w-36 font-mono text-xs"
+              />
+              <Button type="submit" size="xs" variant="outline">
+                Apply
+              </Button>
+            </form>
+          ) : null}
+
+          <div className="ml-auto inline-flex items-center border border-border bg-muted/40 p-0.5 text-[11px]">
+            {(["portrait", "landscape"] as const).map((o) => (
+              <button
+                key={o}
+                type="button"
+                onClick={() => pushParams({ orient: o })}
+                className={cn(
+                  "px-2 py-0.5 capitalize transition-colors",
+                  options.orientation === o
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                {o}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Section Toggles + Signatories */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="mr-1 text-[11px] font-medium text-muted-foreground">
+              Print Columns:
+            </span>
+            {toggleItems.map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() =>
+                  pushParams({ [item.key]: item.active ? "0" : "1" })
+                }
+                className={cn(
+                  "inline-flex h-6 items-center gap-1 border px-2 text-[11px] transition-colors",
+                  item.active
+                    ? "border-primary bg-primary/10 font-medium text-foreground"
+                    : "border-border bg-background text-muted-foreground hover:bg-muted"
+                )}
+              >
+                <Check
+                  className={cn(
+                    "size-3",
+                    item.active ? "opacity-100" : "opacity-25"
+                  )}
+                />
+                {item.label}
+              </button>
+            ))}
+          </div>
 
           <form
             onSubmit={applySignatories}
@@ -170,13 +330,13 @@ export function ArpmsReportToolbar({
               ref={prepRef}
               defaultValue={preparedBy}
               placeholder="Prepared by"
-              className="h-7 w-40 text-xs"
+              className="h-7 w-36 text-xs"
             />
             <Input
               ref={apprRef}
               defaultValue={approvedBy}
               placeholder="Approved by"
-              className="h-7 w-40 text-xs"
+              className="h-7 w-36 text-xs"
             />
             <Button type="submit" size="xs" variant="outline">
               Update Signatories

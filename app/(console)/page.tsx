@@ -2,6 +2,7 @@ import Link from "next/link"
 import {
   AlertTriangle,
   ArrowRight,
+  Building2,
   FileSpreadsheet,
   ShieldAlert,
 } from "lucide-react"
@@ -23,19 +24,23 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { AutomationPanel } from "@/features/arpms/components/automation-panel"
-import { KpiStrip } from "@/features/arpms/components/kpi-strip"
-import { PortfolioCharts } from "@/features/arpms/components/portfolio-charts"
+import {
+  BusinessPnlKpiStrip,
+  MonthlyPnlCharts,
+} from "@/features/arpms/components/business-pnl-overview"
+import { FinancialEntryDialog } from "@/features/arpms/components/financial-entry-dialog"
 import { RecordPaymentDialog } from "@/features/arpms/components/record-payment-dialog"
 import { getPortfolioDataset } from "@/features/arpms/repositories"
 import {
+  buildBusinessPnlSummary,
   buildPortfolioOverview,
   pickParam,
   resolveArpmsContext,
   type ArpmsSearchParams,
 } from "@/features/arpms/services"
+import { CATEGORY_LABELS } from "@/features/arpms/types"
 import { requireSession } from "@/features/auth/services"
-import { canEditPortfolio } from "@/features/auth/types"
+import { canEditPortfolio, canPrintReports } from "@/features/auth/types"
 import { formatDisplayDate } from "@/lib/format/date"
 import { formatMoneyFromGbp } from "@/lib/format/money"
 import { buildConsoleHref } from "@/lib/format/url"
@@ -51,11 +56,17 @@ export default async function ArpmsOverviewPage({
     resolveArpmsContext(sp),
   ])
   const canEdit = canEditPortfolio(session.user.role)
+  const canPrint = canPrintReports(session.user.role)
 
-  const [dataset, model] = await Promise.all([
+  const [dataset, model, pnl] = await Promise.all([
     getPortfolioDataset(ctx.taxYear.id),
     buildPortfolioOverview({
       taxYear: ctx.taxYear,
+      scope: ctx.scope,
+    }),
+    buildBusinessPnlSummary({
+      taxYear: ctx.taxYear,
+      period: ctx.period,
       scope: ctx.scope,
     }),
   ])
@@ -63,32 +74,45 @@ export default async function ArpmsOverviewPage({
   const currentQuery: Record<string, string | undefined> = {
     fy: ctx.taxYear.id,
     scope: pickParam(sp.scope),
+    mode: pickParam(sp.mode),
     month: pickParam(sp.month),
+    week: pickParam(sp.week),
+    year: pickParam(sp.year),
+    from: pickParam(sp.from),
+    to: pickParam(sp.to),
   }
 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-lg font-semibold tracking-tight">
               {model.scope.scopeLabel}
             </h1>
             <Badge variant="outline" className="font-mono text-[11px]">
-              {model.taxYear.label}
+              {ctx.period.label}
             </Badge>
             <Badge variant="secondary" className="font-mono text-[11px]">
               GBP (£)
             </Badge>
           </div>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            {model.scope.scopeSubtitle} · UK Tax Year W.COMM{" "}
-            {formatDisplayDate(model.taxYear.startDate)} →{" "}
-            {formatDisplayDate(model.taxYear.endDate)}
+            {model.scope.scopeSubtitle} · Period{" "}
+            {formatDisplayDate(ctx.period.startDate)} →{" "}
+            {formatDisplayDate(ctx.period.endDate)}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {canEdit ? (
+            <FinancialEntryDialog
+              properties={dataset.properties}
+              units={dataset.units}
+              defaultKind="income"
+              triggerLabel="Add Income / Expense / Tax"
+            />
+          ) : null}
           <Button
             size="sm"
             variant="outline"
@@ -96,40 +120,16 @@ export default async function ArpmsOverviewPage({
             render={
               <Link
                 href={buildConsoleHref("/reports", currentQuery, {
-                  template: "monthly",
+                  template: "pnl_statement",
                 })}
               />
             }
           >
             <FileSpreadsheet className="size-3.5" />
-            Monthly Report
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            nativeButton={false}
-            render={
-              <Link
-                href={buildConsoleHref("/reports", currentQuery, {
-                  template: "year_end",
-                })}
-              />
-            }
-          >
-            Year-End Summary
+            {canPrint ? "Print A4 P&L" : "View P&L Report"}
           </Button>
         </div>
       </div>
-
-      {canEdit ? (
-        <AutomationPanel
-          taxYear={model.taxYear}
-          taxYears={model.taxYears}
-          automationRule={model.automationRule}
-          maxWeeksGenerated={model.totals.maxWeeksGenerated}
-          unitsBehindWeek52={model.totals.unitsBehindWeek52}
-        />
-      ) : null}
 
       {model.complianceAlerts.length > 0 ? (
         <div className="flex flex-wrap items-center justify-between gap-2 border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs">
@@ -155,17 +155,58 @@ export default async function ArpmsOverviewPage({
         </div>
       ) : null}
 
-      <KpiStrip model={model} />
+      {/* Core Business P&L KPIs: Income, Expenses, Tax, Net Profit */}
+      <BusinessPnlKpiStrip pnl={pnl} />
 
-      <PortfolioCharts model={model} />
+      {/* Compact Operational & Occupancy Strip */}
+      <div className="grid gap-2.5 sm:grid-cols-3">
+        <div className="flex items-center justify-between border border-border bg-card px-3.5 py-2.5 text-xs">
+          <div className="flex items-center gap-2 text-muted-foreground">
+            <Building2 className="size-3.5" />
+            <span>Portfolio Occupancy</span>
+          </div>
+          <span className="font-mono font-semibold tabular-nums">
+            {model.totals.occupiedUnitCount} / {model.totals.unitCount} units (
+            {model.totals.occupancyRatePct}%)
+          </span>
+        </div>
 
+        <div className="flex items-center justify-between border border-border bg-card px-3.5 py-2.5 text-xs">
+          <span className="text-muted-foreground">Active Tenant Arrears</span>
+          <span
+            className={`font-mono font-semibold tabular-nums ${
+              model.totals.activeArrearsMinorGbp > 0
+                ? "text-rose-600 dark:text-rose-400"
+                : "text-emerald-600 dark:text-emerald-400"
+            }`}
+          >
+            {model.totals.activeArrearsMinorGbp > 0
+              ? `-${formatMoneyFromGbp(model.totals.activeArrearsMinorGbp)}`
+              : "£0.00"}
+          </span>
+        </div>
+
+        <div className="flex items-center justify-between border border-border bg-card px-3.5 py-2.5 text-xs">
+          <span className="text-muted-foreground">Vacant / Void Exposure</span>
+          <span className="font-mono font-semibold text-amber-600 tabular-nums dark:text-amber-400">
+            {formatMoneyFromGbp(model.totals.voidLossMinorGbp)} ({model.totals.vacantUnitCount} empty)
+          </span>
+        </div>
+      </div>
+
+      {/* Monthly P&L Chart + Expense & Tax Category Breakdown */}
+      <MonthlyPnlCharts pnl={pnl} />
+
+      {/* Property Business P&L Rollup */}
       <Card>
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 border-b">
           <div>
-            <CardTitle className="text-sm">Property Portfolio Rollup</CardTitle>
+            <CardTitle className="text-sm">
+              Property Profit &amp; Loss Rollup ({ctx.period.shortLabel})
+            </CardTitle>
             <CardDescription className="text-xs">
-              Click any property to filter dashboard scope or jump into unit 52-week
-              ledgers
+              Income, expenses, tax, and net profit by property — click any
+              property to filter dashboard scope
             </CardDescription>
           </div>
           <Button
@@ -174,7 +215,7 @@ export default async function ArpmsOverviewPage({
             nativeButton={false}
             render={<Link href={buildConsoleHref("/properties", currentQuery)} />}
           >
-            Master Directory
+            Properties &amp; Units
             <ArrowRight className="size-3" />
           </Button>
         </CardHeader>
@@ -184,55 +225,65 @@ export default async function ArpmsOverviewPage({
               <TableRow>
                 <TableHead>Property</TableHead>
                 <TableHead className="text-center">Occupancy</TableHead>
-                <TableHead className="text-right">Occupied Expected</TableHead>
-                <TableHead className="text-right">Void Loss</TableHead>
-                <TableHead className="text-right">Collected</TableHead>
-                <TableHead className="text-right">Active Arrears</TableHead>
-                <TableHead className="text-right">Collection %</TableHead>
+                <TableHead className="text-right">Income</TableHead>
+                <TableHead className="text-right">Expenses</TableHead>
+                <TableHead className="text-right">Tax</TableHead>
+                <TableHead className="text-right">Net Profit</TableHead>
+                <TableHead className="text-right">Margin</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {model.propertyRollups.map((prop) => (
-                <TableRow key={prop.property.id}>
+              {pnl.propertyPnl.map((row) => (
+                <TableRow key={row.property.id}>
                   <TableCell>
                     <Link
                       href={buildConsoleHref("/", currentQuery, {
-                        scope: `property:${prop.property.id}`,
+                        scope: `property:${row.property.id}`,
                       })}
                       className="font-medium hover:underline"
                     >
-                      {prop.property.name}
+                      {row.property.name}
                     </Link>
-                    <div className="text-[11px] text-muted-foreground">
-                      {prop.units.map((u) => u.unit.unitLabel).join(", ")}
+                    <div className="font-mono text-[10px] text-muted-foreground">
+                      {row.property.code} · {row.unitCount} unit(s)
                     </div>
                   </TableCell>
                   <TableCell className="text-center font-mono text-xs">
                     <Badge
-                      variant={prop.vacantCount > 0 ? "secondary" : "outline"}
+                      variant={
+                        row.occupiedCount < row.unitCount
+                          ? "secondary"
+                          : "outline"
+                      }
                       className="font-mono text-[10px]"
                     >
-                      {prop.occupiedCount}/{prop.unitCount}
+                      {row.occupiedCount}/{row.unitCount}
                     </Badge>
                   </TableCell>
-                  <TableCell className="text-right font-mono text-xs tabular-nums">
-                    {formatMoneyFromGbp(prop.occupiedExpectedMinorGbp)}
-                  </TableCell>
-                  <TableCell className="text-right font-mono text-xs text-amber-600 tabular-nums dark:text-amber-400">
-                    {prop.voidLossMinorGbp > 0
-                      ? formatMoneyFromGbp(prop.voidLossMinorGbp)
-                      : "—"}
-                  </TableCell>
-                  <TableCell className="text-right font-mono text-xs font-semibold text-emerald-600 tabular-nums dark:text-emerald-400">
-                    {formatMoneyFromGbp(prop.collectedMinorGbp)}
+                  <TableCell className="text-right font-mono text-xs font-medium text-emerald-600 tabular-nums dark:text-emerald-400">
+                    {formatMoneyFromGbp(row.incomeMinorGbp)}
                   </TableCell>
                   <TableCell className="text-right font-mono text-xs text-rose-600 tabular-nums dark:text-rose-400">
-                    {prop.activeArrearsMinorGbp > 0
-                      ? `-${formatMoneyFromGbp(prop.activeArrearsMinorGbp)}`
+                    {row.expenseMinorGbp > 0
+                      ? `-${formatMoneyFromGbp(row.expenseMinorGbp)}`
                       : "—"}
                   </TableCell>
-                  <TableCell className="text-right font-mono text-xs font-medium tabular-nums">
-                    {prop.collectionRatePct}%
+                  <TableCell className="text-right font-mono text-xs text-amber-600 tabular-nums dark:text-amber-400">
+                    {row.taxMinorGbp > 0
+                      ? `-${formatMoneyFromGbp(row.taxMinorGbp)}`
+                      : "—"}
+                  </TableCell>
+                  <TableCell
+                    className={`text-right font-mono text-xs font-semibold tabular-nums ${
+                      row.netProfitMinorGbp >= 0
+                        ? "text-emerald-600 dark:text-emerald-400"
+                        : "text-rose-600 dark:text-rose-400"
+                    }`}
+                  >
+                    {formatMoneyFromGbp(row.netProfitMinorGbp, { signed: true })}
+                  </TableCell>
+                  <TableCell className="text-right font-mono text-xs tabular-nums">
+                    {row.incomeMinorGbp > 0 ? `${row.marginPct}%` : "—"}
                   </TableCell>
                 </TableRow>
               ))}
@@ -241,15 +292,106 @@ export default async function ArpmsOverviewPage({
         </CardContent>
       </Card>
 
+      {/* Bottom 2-column Activity & Arrears */}
       <div className="grid gap-4 lg:grid-cols-12">
-        <Card className="lg:col-span-6">
+        <Card className="lg:col-span-7">
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 border-b">
+            <div>
+              <CardTitle className="text-sm">
+                Recent Cashbook Entries ({ctx.period.shortLabel})
+              </CardTitle>
+              <CardDescription className="text-xs">
+                Latest income, expenses, and tax logged by team members
+              </CardDescription>
+            </div>
+            <Button
+              size="xs"
+              variant="outline"
+              nativeButton={false}
+              render={<Link href={buildConsoleHref("/ledger", currentQuery)} />}
+            >
+              Open Full Cashbook
+              <ArrowRight className="size-3" />
+            </Button>
+          </CardHeader>
+          <CardContent className="p-0">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Date</TableHead>
+                  <TableHead>Entry &amp; Property</TableHead>
+                  <TableHead>By</TableHead>
+                  <TableHead className="text-right">Amount</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {pnl.transactions.length === 0 ? (
+                  <TableRow>
+                    <TableCell
+                      colSpan={4}
+                      className="py-8 text-center text-xs text-muted-foreground"
+                    >
+                      No income, expenses, or tax recorded in {ctx.period.label}{" "}
+                      yet.
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  pnl.transactions.slice(0, 8).map((tx) => {
+                    const isInc = tx.kind === "income"
+                    const isTax = tx.kind === "tax"
+                    return (
+                      <TableRow key={`${tx.sourceTable}:${tx.id}`}>
+                        <TableCell className="font-mono text-[11px] whitespace-nowrap">
+                          {formatDisplayDate(tx.entryDate)}
+                        </TableCell>
+                        <TableCell className="max-w-[240px] whitespace-normal">
+                          <div className="text-xs font-medium">{tx.title}</div>
+                          <div className="text-[10px] text-muted-foreground">
+                            {tx.propertyName}
+                            {tx.unitLabel ? ` · ${tx.unitLabel}` : ""} ·{" "}
+                            {CATEGORY_LABELS[tx.category] ?? tx.category}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <Badge
+                            variant="secondary"
+                            className="font-mono text-[10px]"
+                          >
+                            {tx.createdBy}
+                          </Badge>
+                        </TableCell>
+                        <TableCell
+                          className={`text-right font-mono text-xs font-semibold tabular-nums ${
+                            isInc
+                              ? "text-emerald-600 dark:text-emerald-400"
+                              : isTax
+                                ? "text-amber-600 dark:text-amber-400"
+                                : "text-rose-600 dark:text-rose-400"
+                          }`}
+                        >
+                          {tx.kind === "note"
+                            ? "—"
+                            : isInc
+                              ? `+${formatMoneyFromGbp(tx.amountMinorGbp)}`
+                              : `-${formatMoneyFromGbp(tx.amountMinorGbp)}`}
+                        </TableCell>
+                      </TableRow>
+                    )
+                  })
+                )}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+
+        <Card className="lg:col-span-5">
           <CardHeader className="border-b">
             <CardTitle className="flex items-center gap-2 text-sm">
               <AlertTriangle className="size-4 text-rose-600" />
-              Active Tenancy Arrears Watchlist
+              Active Tenancy Arrears
             </CardTitle>
             <CardDescription className="text-xs">
-              Calculated per tenancy (excluding vacant void weeks)
+              Tenant balances excluding vacant void weeks
             </CardDescription>
           </CardHeader>
           <CardContent className="p-0">
@@ -257,23 +399,22 @@ export default async function ArpmsOverviewPage({
               <TableHeader>
                 <TableRow>
                   <TableHead>Unit &amp; Tenant</TableHead>
-                  <TableHead className="text-right">Weekly</TableHead>
                   <TableHead className="text-right">Arrears</TableHead>
-                  <TableHead className="text-right">Action</TableHead>
+                  {canEdit ? <TableHead className="text-right">Pay</TableHead> : null}
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {model.arrearsWatchlist.length === 0 ? (
                   <TableRow>
                     <TableCell
-                      colSpan={4}
-                      className="py-6 text-center text-xs text-muted-foreground"
+                      colSpan={canEdit ? 3 : 2}
+                      className="py-8 text-center text-xs text-muted-foreground"
                     >
-                      No active tenancies in arrears in this scope.
+                      No active tenancy arrears in this scope.
                     </TableCell>
                   </TableRow>
                 ) : (
-                  model.arrearsWatchlist.slice(0, 8).map((snap) => (
+                  model.arrearsWatchlist.slice(0, 7).map((snap) => (
                     <TableRow key={snap.unit.id}>
                       <TableCell>
                         <Link
@@ -281,24 +422,21 @@ export default async function ArpmsOverviewPage({
                             `/units/${snap.unit.id}`,
                             currentQuery
                           )}
-                          className="font-medium hover:underline"
+                          className="text-xs font-medium hover:underline"
                         >
                           {snap.unit.displayName}
                         </Link>
-                        <div className="text-[11px] text-muted-foreground">
+                        <div className="text-[10px] text-muted-foreground">
                           {snap.currentTenantDisplay}
                         </div>
-                      </TableCell>
-                      <TableCell className="text-right font-mono text-xs tabular-nums">
-                        {formatMoneyFromGbp(snap.unit.weeklyRentMinorGbp)}
                       </TableCell>
                       <TableCell className="text-right font-mono text-xs font-semibold text-rose-600 tabular-nums dark:text-rose-400">
                         -{formatMoneyFromGbp(snap.activeArrearsMinorGbp)}
                       </TableCell>
-                      <TableCell className="text-right">
-                        {canEdit ? (
+                      {canEdit ? (
+                        <TableCell className="text-right">
                           <RecordPaymentDialog
-                            taxYearId={model.taxYear.id}
+                            taxYearId={ctx.taxYear.id}
                             units={dataset.units}
                             tenancies={dataset.tenancies}
                             defaultUnitId={snap.unit.id}
@@ -308,81 +446,11 @@ export default async function ArpmsOverviewPage({
                               </Button>
                             }
                           />
-                        ) : (
-                          <Link
-                            href={buildConsoleHref(
-                              `/units/${snap.unit.id}`,
-                              currentQuery
-                            )}
-                            className="text-xs font-medium text-primary hover:underline"
-                          >
-                            View
-                          </Link>
-                        )}
-                      </TableCell>
+                        </TableCell>
+                      ) : null}
                     </TableRow>
                   ))
                 )}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-
-        <Card className="lg:col-span-6">
-          <CardHeader className="flex flex-row items-center justify-between border-b">
-            <div>
-              <CardTitle className="text-sm">Latest Rent Payments</CardTitle>
-              <CardDescription className="text-xs">
-                Most recent receipts logged in {model.taxYear.label}
-              </CardDescription>
-            </div>
-            <Button
-              size="xs"
-              variant="outline"
-              nativeButton={false}
-              render={<Link href={buildConsoleHref("/ledger", currentQuery)} />}
-            >
-              Open Matrix
-            </Button>
-          </CardHeader>
-          <CardContent className="p-0">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Unit / Tenant</TableHead>
-                  <TableHead className="text-right">Amount</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {model.recentPayments.slice(0, 8).map((item) => (
-                  <TableRow key={item.payment.id}>
-                    <TableCell className="font-mono text-xs text-muted-foreground">
-                      {formatDisplayDate(item.payment.paymentDate)}
-                    </TableCell>
-                    <TableCell>
-                      <Link
-                        href={buildConsoleHref(
-                          `/units/${item.unit.id}`,
-                          currentQuery
-                        )}
-                        className="font-medium hover:underline"
-                      >
-                        {item.unit.displayName}
-                      </Link>
-                      <div className="text-[11px] text-muted-foreground">
-                        {item.tenantDisplay} ·{" "}
-                        {item.payment.paymentMethod.replace("_", " ")}
-                        {item.payment.createdBy
-                          ? ` · by ${item.payment.createdBy}`
-                          : ""}
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-right font-mono text-xs font-semibold text-emerald-600 tabular-nums dark:text-emerald-400">
-                      +{formatMoneyFromGbp(item.payment.amountMinorGbp)}
-                    </TableCell>
-                  </TableRow>
-                ))}
               </TableBody>
             </Table>
           </CardContent>

@@ -9,6 +9,7 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { AutomationPanel } from "@/features/arpms/components/automation-panel"
+import { BusinessTaxSettingsCard } from "@/features/arpms/components/business-tax-settings-card"
 import { CsvImporterPanel } from "@/features/arpms/components/csv-importer-panel"
 import {
   buildPortfolioOverview,
@@ -115,6 +116,8 @@ export default async function SettingsPage({
 
       {isAdmin ? (
         <>
+          <BusinessTaxSettingsCard automationRule={overview.automationRule} />
+
           <AutomationPanel
             taxYear={overview.taxYear}
             taxYears={overview.taxYears}

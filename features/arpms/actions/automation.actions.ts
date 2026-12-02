@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache"
 import {
   importCsvDirectorySchema,
   rolloverNewTaxYearSchema,
+  updateBusinessTaxSettingsSchema,
 } from "@/features/arpms/schemas"
 import {
   catchUpTaxYearWeeks,
@@ -12,6 +13,7 @@ import {
   generateNextWeekCycle,
   importParsedDirectoryRows,
   parseLegacyDirectoryCsv,
+  updateBusinessTaxSettingsService,
 } from "@/features/arpms/services"
 import type { ActionResult } from "@/features/arpms/types"
 import { requireAdminActionSession } from "@/features/auth/services"
@@ -108,4 +110,27 @@ export async function importCsvDirectoryAction(
     ok: true,
     message: `Imported ${parsedCsv.rows.length} rows (${res.createdProperties} new properties, ${res.createdUnits} new units, ${res.updatedUnits} updated).`,
   }
+}
+
+export async function updateBusinessTaxSettingsAction(
+  _prev: ActionResult | null,
+  formData: FormData
+): Promise<ActionResult> {
+  const auth = await requireAdminActionSession()
+  if (!auth.ok) return { ok: false, message: auth.message }
+
+  const parsed = updateBusinessTaxSettingsSchema.safeParse({
+    taxRatePct: formData.get("taxRatePct") ?? 0,
+    arrearsAlertThresholdWeeks: formData.get("arrearsAlertThresholdWeeks") ?? 2,
+  })
+  if (!parsed.success) {
+    return {
+      ok: false,
+      message: parsed.error.issues[0]?.message ?? "Invalid tax settings.",
+    }
+  }
+
+  const res = await updateBusinessTaxSettingsService(parsed.data, auth.user)
+  if (res.ok) revalidatePath("/", "layout")
+  return res
 }

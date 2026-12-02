@@ -25,7 +25,10 @@ import type {
   RentalUnit,
   Tenancy,
 } from "@/features/arpms/types"
-import { snapToThursdayWcomm } from "@/lib/format/date"
+import {
+  getReferenceTodayIso,
+  snapToThursdayWcomm,
+} from "@/lib/format/date"
 import { formatMajorInput } from "@/lib/format/money"
 
 interface RecordPaymentDialogProps {
@@ -108,7 +111,7 @@ function RecordPaymentForm({
 
   const [selectedUnitId, setSelectedUnitId] = React.useState(initialUnitId)
   const [paymentDate, setPaymentDate] = React.useState(
-    defaultWeekCommencing || "2021-02-18"
+    defaultWeekCommencing || getReferenceTodayIso()
   )
   const [amountVal, setAmountVal] = React.useState(() =>
     formatMajorInput(getSuggestedMinorForUnit(initialUnit, tenancies))

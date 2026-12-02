@@ -1,9 +1,15 @@
 import Link from "next/link"
-import { CalendarCheck, FileSpreadsheet } from "lucide-react"
+import { CalendarCheck, FileSpreadsheet, Receipt } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
 import {
   Table,
   TableBody,
@@ -14,23 +20,27 @@ import {
 } from "@/components/ui/table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { AutomationPanel } from "@/features/arpms/components/automation-panel"
+import { BusinessCashbookTable } from "@/features/arpms/components/business-cashbook-table"
+import { BusinessPnlKpiStrip } from "@/features/arpms/components/business-pnl-overview"
+import { FinancialEntryDialog } from "@/features/arpms/components/financial-entry-dialog"
 import { RecordPaymentDialog } from "@/features/arpms/components/record-payment-dialog"
-import { DeletePaymentButton } from "@/features/arpms/components/unit-statement-actions"
 import { WeeklyMatrixGrid } from "@/features/arpms/components/weekly-matrix-grid"
 import { getPortfolioDataset } from "@/features/arpms/repositories"
 import {
+  buildBusinessPnlSummary,
+  buildMonthlyReport,
   buildPortfolioOverview,
   pickParam,
   resolveArpmsContext,
   type ArpmsSearchParams,
 } from "@/features/arpms/services"
 import { requireSession } from "@/features/auth/services"
-import { canEditPortfolio } from "@/features/auth/types"
+import { canEditPortfolio, canPrintReports } from "@/features/auth/types"
 import { formatDisplayDate } from "@/lib/format/date"
 import { formatMoneyFromGbp } from "@/lib/format/money"
 import { buildConsoleHref } from "@/lib/format/url"
 
-export default async function WeeklyLedgerPage({
+export default async function FinancialLedgerPage({
   searchParams,
 }: {
   searchParams: Promise<ArpmsSearchParams>
@@ -41,53 +51,85 @@ export default async function WeeklyLedgerPage({
     resolveArpmsContext(sp),
   ])
   const canEdit = canEditPortfolio(session.user.role)
+  const canPrint = canPrintReports(session.user.role)
 
-  const [dataset, overview] = await Promise.all([
+  const [dataset, overview, pnl, monthlyRoll] = await Promise.all([
     getPortfolioDataset(ctx.taxYear.id),
     buildPortfolioOverview({
       taxYear: ctx.taxYear,
       scope: ctx.scope,
     }),
+    buildBusinessPnlSummary({
+      taxYear: ctx.taxYear,
+      period: ctx.period,
+      scope: ctx.scope,
+    }),
+    buildMonthlyReport(ctx.taxYear, ctx.month, ctx.scope.unitIds),
   ])
-
-  const scopedUnitIds = new Set(ctx.scope.unitIds)
-  const unitMap = new Map(dataset.units.map((u) => [u.id, u]))
-  const tenancyMap = new Map(dataset.tenancies.map((t) => [t.id, t]))
-  const allPayments = dataset.rentPayments
-    .filter((p) => scopedUnitIds.has(p.unitId))
-    .sort((a, b) => b.paymentDate.localeCompare(a.paymentDate))
 
   const currentQuery: Record<string, string | undefined> = {
     fy: ctx.taxYear.id,
     scope: pickParam(sp.scope),
+    mode: pickParam(sp.mode),
     month: pickParam(sp.month),
+    week: pickParam(sp.week),
+    year: pickParam(sp.year),
+    from: pickParam(sp.from),
+    to: pickParam(sp.to),
   }
 
+  const defaultTab =
+    pickParam(sp.tab) === "monthly"
+      ? "monthly"
+      : pickParam(sp.tab) === "matrix"
+        ? "matrix"
+        : "cashbook"
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-lg font-semibold tracking-tight">
-              Weekly Rent Matrix &amp; Payment Ledger
+              Income, Expenses &amp; Tax Cashbook
             </h1>
             <Badge variant="outline" className="font-mono text-[11px]">
-              {ctx.taxYear.label}
+              {ctx.period.label}
             </Badge>
           </div>
-          <p className="text-xs text-muted-foreground">
-            {ctx.scope.scopeLabel} · Thursday W.COMM billing matrix across all units
-            plus chronological receipt log.
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            {ctx.scope.scopeLabel} · {formatDisplayDate(ctx.period.startDate)} →{" "}
+            {formatDisplayDate(ctx.period.endDate)} · Record past or current
+            income, expenses, and taxes with references, notes, and user
+            accountability.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {canEdit ? (
-            <RecordPaymentDialog
-              taxYearId={ctx.taxYear.id}
-              units={dataset.units}
-              tenancies={dataset.tenancies}
-            />
+            <>
+              <FinancialEntryDialog
+                properties={dataset.properties}
+                units={dataset.units}
+                defaultKind="income"
+                triggerLabel="Add Income"
+                triggerVariant="outline"
+              />
+              <FinancialEntryDialog
+                properties={dataset.properties}
+                units={dataset.units}
+                defaultKind="expense"
+                triggerLabel="Add Expense"
+                triggerVariant="outline"
+              />
+              <FinancialEntryDialog
+                properties={dataset.properties}
+                units={dataset.units}
+                defaultKind="tax"
+                triggerLabel="Add Tax"
+                triggerVariant="default"
+              />
+            </>
           ) : null}
           <Button
             size="sm"
@@ -96,125 +138,157 @@ export default async function WeeklyLedgerPage({
             render={
               <Link
                 href={buildConsoleHref("/reports", currentQuery, {
-                  template: "year_end",
+                  template: "pnl_statement",
                 })}
               />
             }
           >
             <FileSpreadsheet className="size-3.5" />
-            Year-End Summary
+            {canPrint ? "Print A4 P&L" : "View P&L Report"}
           </Button>
         </div>
       </div>
 
-      {canEdit ? (
-        <AutomationPanel
-          taxYear={overview.taxYear}
-          taxYears={overview.taxYears}
-          automationRule={overview.automationRule}
-          maxWeeksGenerated={overview.totals.maxWeeksGenerated}
-          unitsBehindWeek52={overview.totals.unitsBehindWeek52}
-        />
-      ) : null}
+      <BusinessPnlKpiStrip pnl={pnl} />
 
-      <Tabs defaultValue={pickParam(sp.tab) === "payments" ? "payments" : "matrix"}>
-        <TabsList>
-          <TabsTrigger value="matrix">
+      <Tabs defaultValue={defaultTab}>
+        <TabsList className="flex h-auto flex-wrap justify-start gap-1">
+          <TabsTrigger value="cashbook" className="gap-1.5">
+            <Receipt className="size-3.5" />
+            Business Cashbook ({pnl.transactions.length})
+          </TabsTrigger>
+          <TabsTrigger value="monthly" className="gap-1.5">
             <CalendarCheck className="size-3.5" />
-            52-Week Portfolio Matrix ({overview.unitSnapshots.length} units)
+            Monthly Rent Roll ({monthlyRoll.monthLabel})
           </TabsTrigger>
-          <TabsTrigger value="payments">
-            Payment Receipts ({allPayments.length})
-          </TabsTrigger>
+          <TabsTrigger value="matrix">Weekly Schedule Matrix</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="matrix" className="pt-2">
-          <WeeklyMatrixGrid
-            taxYear={ctx.taxYear}
-            snapshots={overview.unitSnapshots}
+        <TabsContent value="cashbook" className="pt-2">
+          <BusinessCashbookTable
+            rows={pnl.transactions}
+            properties={dataset.properties}
+            units={dataset.units}
+            canEdit={canEdit}
           />
         </TabsContent>
 
-        <TabsContent value="payments" className="pt-2">
+        <TabsContent value="monthly" className="space-y-4 pt-2">
           <Card>
-            <CardHeader className="border-b">
-              <CardTitle className="text-sm">
-                Chronological Rent Receipts ({allPayments.length})
-              </CardTitle>
+            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 border-b">
+              <div>
+                <CardTitle className="text-sm">
+                  Monthly Unit Rent Roll — {monthlyRoll.monthLabel}
+                </CardTitle>
+                <CardDescription className="text-xs">
+                  Monthly expected rent vs collected payments across units
+                </CardDescription>
+              </div>
+              {canEdit ? (
+                <RecordPaymentDialog
+                  taxYearId={ctx.taxYear.id}
+                  units={dataset.units}
+                  tenancies={dataset.tenancies}
+                />
+              ) : null}
             </CardHeader>
             <CardContent className="p-0">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Date Paid</TableHead>
-                    <TableHead>W.COMM</TableHead>
-                    <TableHead>Unit</TableHead>
+                    <TableHead>Property / Unit</TableHead>
                     <TableHead>Tenant</TableHead>
-                    <TableHead>Method / Source</TableHead>
-                    <TableHead>Ref / Notes</TableHead>
-                    <TableHead>Logged By</TableHead>
-                    <TableHead className="text-right">Amount</TableHead>
-                    {canEdit ? (
-                      <TableHead className="text-right">Remove</TableHead>
-                    ) : null}
+                    <TableHead className="text-right">Monthly Benchmark</TableHead>
+                    <TableHead className="text-right">Collected</TableHead>
+                    <TableHead className="text-right">Balance</TableHead>
+                    {canEdit ? <TableHead className="text-right">Action</TableHead> : null}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {allPayments.map((p) => {
-                    const unit = unitMap.get(p.unitId)
-                    const tenancy = p.tenancyId
-                      ? tenancyMap.get(p.tenancyId)
-                      : undefined
-                    return (
-                      <TableRow key={p.id}>
-                        <TableCell className="font-mono text-xs">
-                          {formatDisplayDate(p.paymentDate)}
-                        </TableCell>
-                        <TableCell className="font-mono text-xs text-muted-foreground">
-                          {p.weekCommencing}
-                        </TableCell>
-                        <TableCell className="font-medium">
-                          <Link
-                            href={buildConsoleHref(
-                              `/units/${p.unitId}`,
-                              currentQuery
-                            )}
-                            className="hover:underline"
+                  {monthlyRoll.rows.map((r) => (
+                    <TableRow key={r.unit.id}>
+                      <TableCell>
+                        <Link
+                          href={buildConsoleHref(
+                            `/units/${r.unit.id}`,
+                            currentQuery
+                          )}
+                          className="text-xs font-medium hover:underline"
+                        >
+                          {r.unit.displayName}
+                        </Link>
+                        <div className="text-[10px] text-muted-foreground">
+                          {r.property.name}
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-xs">
+                        {r.isVacantInMonth ? (
+                          <Badge
+                            variant="secondary"
+                            className="font-mono text-[10px]"
                           >
-                            {unit?.displayName ?? p.unitId}
-                          </Link>
+                            Vacant
+                          </Badge>
+                        ) : (
+                          r.tenantDisplay
+                        )}
+                      </TableCell>
+                      <TableCell className="text-right font-mono text-xs tabular-nums">
+                        {formatMoneyFromGbp(
+                          r.occupiedExpectedMinorGbp > 0
+                            ? r.occupiedExpectedMinorGbp
+                            : Math.round((r.weeklyRentMinorGbp * 52) / 12)
+                        )}
+                      </TableCell>
+                      <TableCell className="text-right font-mono text-xs font-semibold text-emerald-600 tabular-nums dark:text-emerald-400">
+                        {formatMoneyFromGbp(r.collectedMinorGbp)}
+                      </TableCell>
+                      <TableCell
+                        className={`text-right font-mono text-xs tabular-nums ${
+                          r.rentDiffMinorGbp < 0
+                            ? "text-rose-600 dark:text-rose-400"
+                            : "text-emerald-600 dark:text-emerald-400"
+                        }`}
+                      >
+                        {formatMoneyFromGbp(r.rentDiffMinorGbp, { signed: true })}
+                      </TableCell>
+                      {canEdit ? (
+                        <TableCell className="text-right">
+                          <RecordPaymentDialog
+                            taxYearId={ctx.taxYear.id}
+                            units={dataset.units}
+                            tenancies={dataset.tenancies}
+                            defaultUnitId={r.unit.id}
+                            trigger={
+                              <Button size="xs" variant="outline">
+                                Record Rent
+                              </Button>
+                            }
+                          />
                         </TableCell>
-                        <TableCell className="text-xs">
-                          {tenancy?.displayName ?? "—"}
-                        </TableCell>
-                        <TableCell className="text-xs text-muted-foreground">
-                          {p.paymentMethod.replace("_", " ")} ·{" "}
-                          {p.payerType.replace("_", " ")}
-                        </TableCell>
-                        <TableCell className="max-w-[200px] truncate text-xs text-muted-foreground">
-                          {p.referenceNo} {p.notes ? `· ${p.notes}` : ""}
-                        </TableCell>
-                        <TableCell className="font-mono text-[11px] text-muted-foreground">
-                          {p.createdBy ?? "system"}
-                        </TableCell>
-                        <TableCell className="text-right font-mono text-xs font-semibold text-emerald-600 tabular-nums dark:text-emerald-400">
-                          +{formatMoneyFromGbp(p.amountMinorGbp)}
-                        </TableCell>
-                        {canEdit ? (
-                          <TableCell className="text-right">
-                            <DeletePaymentButton
-                              paymentId={p.id}
-                              label="Delete"
-                            />
-                          </TableCell>
-                        ) : null}
-                      </TableRow>
-                    )
-                  })}
+                      ) : null}
+                    </TableRow>
+                  ))}
                 </TableBody>
               </Table>
             </CardContent>
           </Card>
+        </TabsContent>
+
+        <TabsContent value="matrix" className="space-y-4 pt-2">
+          {canEdit ? (
+            <AutomationPanel
+              taxYear={overview.taxYear}
+              taxYears={overview.taxYears}
+              automationRule={overview.automationRule}
+              maxWeeksGenerated={overview.totals.maxWeeksGenerated}
+              unitsBehindWeek52={overview.totals.unitsBehindWeek52}
+            />
+          ) : null}
+          <WeeklyMatrixGrid
+            taxYear={overview.taxYear}
+            snapshots={overview.unitSnapshots}
+          />
         </TabsContent>
       </Tabs>
     </div>
