@@ -5,6 +5,7 @@ import {
   complianceCertTypeEnum,
   operationalCategoryEnum,
   operationalEntryKindEnum,
+  paymentMethodEnum,
 } from "./enums"
 import { properties, rentalUnits } from "./properties"
 import { tenancies } from "./tenancies"
@@ -53,11 +54,19 @@ export const operationalEntries = pgTable("operational_entries", {
   category: operationalCategoryEnum("category").notNull(),
   title: text("title").notNull(),
   amountMinorGbp: integer("amount_minor_gbp").notNull().default(0),
+  paymentMethod: paymentMethodEnum("payment_method")
+    .notNull()
+    .default("bank_transfer"),
   referenceNo: text("reference_no"),
   holderOrVendor: text("holder_or_vendor"),
   notes: text("notes").notNull().default(""),
   createdBy: text("created_by").notNull().default("system"),
+  updatedBy: text("updated_by"),
   createdAt: text("created_at").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date()),
 })
 
 export const complianceRecordsRelations = relations(

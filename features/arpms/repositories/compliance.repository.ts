@@ -39,11 +39,14 @@ function mapDbOperationalEntry(
     category: row.category,
     title: row.title,
     amountMinorGbp: row.amountMinorGbp,
+    paymentMethod: row.paymentMethod,
     referenceNo: row.referenceNo ?? undefined,
     holderOrVendor: row.holderOrVendor ?? undefined,
     notes: row.notes,
     createdBy: row.createdBy,
+    updatedBy: row.updatedBy ?? undefined,
     createdAt: row.createdAt,
+    updatedAt: row.updatedAt.toISOString(),
   }
 }
 
@@ -160,14 +163,56 @@ export async function insertOperationalEntry(
       category: entry.category,
       title: entry.title,
       amountMinorGbp: entry.amountMinorGbp,
+      paymentMethod: entry.paymentMethod,
       referenceNo: entry.referenceNo ?? null,
       holderOrVendor: entry.holderOrVendor ?? null,
       notes: entry.notes,
       createdBy: entry.createdBy ?? "system",
+      updatedBy: entry.updatedBy ?? entry.createdBy ?? "system",
       createdAt: entry.createdAt,
     })
     .returning()
   return mapDbOperationalEntry(inserted)
+}
+
+export async function updateOperationalEntryFields(
+  entryId: string,
+  patch: {
+    propertyId: string
+    unitId: string | null
+    entryDate: string
+    kind: OperationalEntry["kind"]
+    category: OperationalEntry["category"]
+    title: string
+    amountMinorGbp: number
+    paymentMethod: OperationalEntry["paymentMethod"]
+    referenceNo: string | null
+    holderOrVendor: string | null
+    notes: string
+    updatedBy: string
+  }
+): Promise<OperationalEntry | null> {
+  const db = getDb()
+  const [updated] = await db
+    .update(operationalEntries)
+    .set({
+      propertyId: patch.propertyId,
+      unitId: patch.unitId,
+      entryDate: patch.entryDate,
+      kind: patch.kind,
+      category: patch.category,
+      title: patch.title,
+      amountMinorGbp: patch.amountMinorGbp,
+      paymentMethod: patch.paymentMethod,
+      referenceNo: patch.referenceNo,
+      holderOrVendor: patch.holderOrVendor,
+      notes: patch.notes,
+      updatedBy: patch.updatedBy,
+      updatedAt: new Date(),
+    })
+    .where(eq(operationalEntries.id, entryId))
+    .returning()
+  return updated ? mapDbOperationalEntry(updated) : null
 }
 
 export async function deleteOperationalEntryById(

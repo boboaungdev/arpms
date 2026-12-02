@@ -1,3 +1,30 @@
+const SHARED_QUERY_KEYS = [
+  "fy",
+  "scope",
+  "mode",
+  "month",
+  "week",
+  "year",
+  "from",
+  "to",
+] as const
+
+export function pickConsoleNavQuery(
+  params: Record<string, string | undefined> | URLSearchParams
+): Record<string, string | undefined> {
+  const out: Record<string, string | undefined> = {}
+  if (params instanceof URLSearchParams) {
+    for (const k of SHARED_QUERY_KEYS) {
+      out[k] = params.get(k) ?? undefined
+    }
+    return out
+  }
+  for (const k of SHARED_QUERY_KEYS) {
+    out[k] = params[k]
+  }
+  return out
+}
+
 export function buildConsoleHref(
   pathname: string,
   currentParams: Record<string, string | undefined>,

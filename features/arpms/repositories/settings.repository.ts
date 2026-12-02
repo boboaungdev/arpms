@@ -10,6 +10,7 @@ import {
 } from "./compliance.repository"
 import { findAllProperties, findAllUnits } from "./properties.repository"
 import {
+  findAllRentPayments,
   findAllTaxYears,
   findRentPaymentsByTaxYear,
   findWeeklyChargesByTaxYear,
@@ -18,13 +19,14 @@ import { findAllTenancies } from "./tenancies.repository"
 
 const DEFAULT_AUTOMATION_RULE: AutomationRule = {
   id: "auto-weekly-rent",
-  name: "Thursday W.COMM Rent Charge Engine",
+  name: "Rent & Period Billing Engine",
   description:
-    "Automatically accrues weekly rent for active tenancies every Thursday while isolating Vacant (Void) weeks so empty periods never inflate tenant arrears.",
+    "Automatically accrues rent schedules while separating Vacant (Void) periods so empty units never inflate active tenant arrears.",
   enabled: true,
   scheduleDay: "Thursday",
   arrearsAlertThresholdWeeks: 2,
   autoSeparateVoidLoss: true,
+  taxRateBps: 0,
 }
 
 export async function getAutomationRule(): Promise<AutomationRule> {
@@ -39,6 +41,7 @@ export async function getAutomationRule(): Promise<AutomationRule> {
       scheduleDay: "Thursday",
       arrearsAlertThresholdWeeks: existing.arrearsAlertThresholdWeeks,
       autoSeparateVoidLoss: existing.autoSeparateVoidLoss,
+      taxRateBps: existing.taxRateBps ?? 0,
       lastRunAt: existing.lastRunAt ?? undefined,
     }
   }
@@ -62,8 +65,24 @@ export async function getAutomationRule(): Promise<AutomationRule> {
     scheduleDay: "Thursday",
     arrearsAlertThresholdWeeks: created.arrearsAlertThresholdWeeks,
     autoSeparateVoidLoss: created.autoSeparateVoidLoss,
+    taxRateBps: created.taxRateBps ?? 0,
     lastRunAt: created.lastRunAt ?? undefined,
   }
+}
+
+export async function updateBusinessSettingsRule(params: {
+  taxRateBps: number
+  arrearsAlertThresholdWeeks: number
+}): Promise<void> {
+  await getAutomationRule()
+  const db = getDb()
+  await db
+    .update(automationRules)
+    .set({
+      taxRateBps: params.taxRateBps,
+      arrearsAlertThresholdWeeks: params.arrearsAlertThresholdWeeks,
+    })
+    .where(eq(automationRules.id, DEFAULT_AUTOMATION_RULE.id))
 }
 
 export async function updateAutomationLastRun(iso: string): Promise<void> {
@@ -87,6 +106,7 @@ const loadDatasetForTaxYearId = cache(async (activeTaxYearId: string) => {
     tenancies,
     weeklyCharges,
     rentPayments,
+    allRentPayments,
     complianceRecords,
     operationalEntries,
     automationRule,
@@ -100,6 +120,7 @@ const loadDatasetForTaxYearId = cache(async (activeTaxYearId: string) => {
     activeTaxYear
       ? findRentPaymentsByTaxYear(activeTaxYear.id)
       : Promise.resolve([]),
+    findAllRentPayments(),
     findAllComplianceRecords(),
     findAllOperationalEntries(),
     getAutomationRule(),
@@ -113,6 +134,7 @@ const loadDatasetForTaxYearId = cache(async (activeTaxYearId: string) => {
     tenancies,
     weeklyCharges,
     rentPayments,
+    allRentPayments,
     complianceRecords,
     operationalEntries,
     automationRule,

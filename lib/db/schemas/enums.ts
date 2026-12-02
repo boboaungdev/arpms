@@ -48,18 +48,30 @@ export const complianceCertTypeEnum = pgEnum("compliance_cert_type", [
 ])
 
 export const operationalEntryKindEnum = pgEnum("operational_entry_kind", [
+  "income",
   "expense",
+  "tax",
   "note",
   "claim",
 ])
 
 export const operationalCategoryEnum = pgEnum("operational_category", [
+  "rent",
+  "service_charge",
+  "deposit_retained",
+  "other_income",
   "repairs",
+  "maintenance",
   "compliance",
   "insurance",
   "utilities",
   "management_fee",
   "legal_police",
+  "income_tax",
+  "council_tax",
+  "property_tax",
+  "vat",
+  "other_tax",
   "handover_note",
   "general",
 ])

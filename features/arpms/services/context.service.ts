@@ -5,16 +5,34 @@ import type {
   ResolvedScopeContext,
   TaxYear,
 } from "@/features/arpms/types"
-import { getUkTaxYearMonths } from "@/lib/format/date"
+import {
+  getUkTaxYearMonths,
+  resolvePeriodRange,
+  type ResolvedPeriodRange,
+} from "@/lib/format/date"
 
 export interface ArpmsSearchParams {
   fy?: string | string[]
   scope?: string | string[]
+  mode?: string | string[]
   month?: string | string[]
+  week?: string | string[]
+  year?: string | string[]
+  from?: string | string[]
+  to?: string | string[]
+  kind?: string | string[]
+  cat?: string | string[]
+  by?: string | string[]
   q?: string | string[]
   tab?: string | string[]
   template?: string | string[]
   unit?: string | string[]
+  inc?: string | string[]
+  exp?: string | string[]
+  tax?: string | string[]
+  notes?: string | string[]
+  meta?: string | string[]
+  orient?: string | string[]
   preparedBy?: string | string[]
   approvedBy?: string | string[]
 }
@@ -128,6 +146,7 @@ export async function resolveArpmsContext(
   taxYear: TaxYear
   taxYears: TaxYear[]
   month: string
+  period: ResolvedPeriodRange
   scope: ResolvedScopeContext
 }> {
   const rawFy = pickParam(rawSearchParams.fy)
@@ -135,10 +154,21 @@ export async function resolveArpmsContext(
 
   const taxYear =
     (rawFy ? taxYears.find((y) => y.id === rawFy) : undefined) ?? taxYears[0]
-  const month = resolveMonthForTaxYear(
-    pickParam(rawSearchParams.month),
-    taxYear
-  )
+
+  const rawYear = pickParam(rawSearchParams.year)
+  const matchedYearFy = rawYear ? taxYears.find((y) => y.id === rawYear) : undefined
+
+  const period = resolvePeriodRange({
+    mode: pickParam(rawSearchParams.mode),
+    month: pickParam(rawSearchParams.month),
+    week: pickParam(rawSearchParams.week),
+    year: rawYear,
+    from: pickParam(rawSearchParams.from),
+    to: pickParam(rawSearchParams.to),
+    fallbackTaxYear: matchedYearFy ?? taxYear,
+  })
+
+  const month = period.yearMonth
   const scope = resolveScopeContextFromLists(
     properties,
     units,
@@ -149,6 +179,7 @@ export async function resolveArpmsContext(
     taxYear,
     taxYears,
     month,
+    period,
     scope,
   }
 }

@@ -1,21 +1,189 @@
 import {
   addDays,
+  addMonths,
   differenceInCalendarDays,
+  endOfMonth,
   format,
   isValid,
   parseISO,
+  startOfMonth,
+  startOfWeek,
 } from "date-fns"
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/
+const YEAR_MONTH_RE = /^\d{4}-\d{2}$/
+const YEAR_RE = /^\d{4}$/
+
+export type PeriodMode = "monthly" | "weekly" | "yearly" | "custom"
+
+export interface ResolvedPeriodRange {
+  mode: PeriodMode
+  startDate: string
+  endDate: string
+  label: string
+  shortLabel: string
+  yearMonth: string
+  weekStart: string
+  yearValue: string
+}
 
 export function getReferenceTodayIso(): string {
   return format(new Date(), "yyyy-MM-dd")
+}
+
+export function getCurrentYearMonth(referenceDate = new Date()): string {
+  return format(referenceDate, "yyyy-MM")
+}
+
+export function getCurrentWeekStartIso(referenceDate = new Date()): string {
+  return format(startOfWeek(referenceDate, { weekStartsOn: 1 }), "yyyy-MM-dd")
 }
 
 export function isValidIsoDate(value?: string | null): value is string {
   if (!value || !ISO_DATE_RE.test(value)) return false
   const parsed = parseISO(value)
   return isValid(parsed)
+}
+
+export function isValidYearMonth(value?: string | null): value is string {
+  if (!value || !YEAR_MONTH_RE.test(value)) return false
+  const parsed = parseISO(`${value}-01`)
+  return isValid(parsed)
+}
+
+export function getMonthBounds(yearMonth: string): {
+  startDate: string
+  endDate: string
+  label: string
+} {
+  const safeYm = isValidYearMonth(yearMonth) ? yearMonth : getCurrentYearMonth()
+  const base = parseISO(`${safeYm}-01`)
+  return {
+    startDate: format(startOfMonth(base), "yyyy-MM-dd"),
+    endDate: format(endOfMonth(base), "yyyy-MM-dd"),
+    label: format(base, "MMMM yyyy"),
+  }
+}
+
+export function listYearMonthsInRange(
+  startDate: string,
+  endDate: string,
+  maxMonths = 18
+): Array<{ yearMonth: string; shortLabel: string; label: string }> {
+  if (!isValidIsoDate(startDate) || !isValidIsoDate(endDate)) return []
+  const startMonth = startOfMonth(parseISO(startDate))
+  const endMonth = startOfMonth(parseISO(endDate))
+  const out: Array<{ yearMonth: string; shortLabel: string; label: string }> = []
+  let cursor = startMonth
+  while (cursor <= endMonth && out.length < maxMonths) {
+    out.push({
+      yearMonth: format(cursor, "yyyy-MM"),
+      shortLabel: format(cursor, "MMM yy"),
+      label: format(cursor, "MMMM yyyy"),
+    })
+    cursor = addMonths(cursor, 1)
+  }
+  return out
+}
+
+export function resolvePeriodRange(params: {
+  mode?: string
+  month?: string
+  week?: string
+  year?: string
+  from?: string
+  to?: string
+  fallbackTaxYear?: { id: string; label: string; startDate: string }
+}): ResolvedPeriodRange {
+  const todayIso = getReferenceTodayIso()
+  const defaultYm = getCurrentYearMonth()
+  const defaultWeek = getCurrentWeekStartIso()
+  const defaultYearValue = params.fallbackTaxYear?.id ?? String(new Date().getFullYear())
+
+  const rawMode = params.mode
+  const mode: PeriodMode =
+    rawMode === "weekly" || rawMode === "yearly" || rawMode === "custom"
+      ? rawMode
+      : "monthly"
+
+  const safeYm = isValidYearMonth(params.month) ? params.month : defaultYm
+  const safeWeek = isValidIsoDate(params.week) ? params.week : defaultWeek
+  const safeYearVal = params.year?.trim() || defaultYearValue
+
+  if (mode === "weekly") {
+    const endDate = format(addDays(parseISO(safeWeek), 6), "yyyy-MM-dd")
+    return {
+      mode: "weekly",
+      startDate: safeWeek,
+      endDate,
+      label: `${format(parseISO(safeWeek), "dd MMM")} – ${format(parseISO(endDate), "dd MMM yyyy")}`,
+      shortLabel: `Wk ${format(parseISO(safeWeek), "dd MMM")}`,
+      yearMonth: safeWeek.slice(0, 7),
+      weekStart: safeWeek,
+      yearValue: safeYearVal,
+    }
+  }
+
+  if (mode === "yearly") {
+    if (YEAR_RE.test(safeYearVal)) {
+      return {
+        mode: "yearly",
+        startDate: `${safeYearVal}-01-01`,
+        endDate: `${safeYearVal}-12-31`,
+        label: `Calendar Year ${safeYearVal}`,
+        shortLabel: safeYearVal,
+        yearMonth: safeYm,
+        weekStart: safeWeek,
+        yearValue: safeYearVal,
+      }
+    }
+    const fyStartYear = Number(params.fallbackTaxYear?.startDate.slice(0, 4)) || getCurrentUkTaxYearStartYear()
+    const startDate = `${fyStartYear}-04-01`
+    const endDate = `${fyStartYear + 1}-03-31`
+    return {
+      mode: "yearly",
+      startDate,
+      endDate,
+      label: params.fallbackTaxYear?.label
+        ? `${params.fallbackTaxYear.label} (Apr ${fyStartYear} – Mar ${fyStartYear + 1})`
+        : `Apr ${fyStartYear} – Mar ${fyStartYear + 1}`,
+      shortLabel: params.fallbackTaxYear?.label ?? `${fyStartYear}–${String(fyStartYear + 1).slice(-2)}`,
+      yearMonth: safeYm,
+      weekStart: safeWeek,
+      yearValue: safeYearVal,
+    }
+  }
+
+  if (mode === "custom") {
+    const rawFrom = isValidIsoDate(params.from)
+      ? params.from
+      : `${todayIso.slice(0, 7)}-01`
+    const rawTo = isValidIsoDate(params.to) ? params.to : todayIso
+    const [startDate, endDate] =
+      rawFrom <= rawTo ? [rawFrom, rawTo] : [rawTo, rawFrom]
+    return {
+      mode: "custom",
+      startDate,
+      endDate,
+      label: `${format(parseISO(startDate), "dd MMM yyyy")} → ${format(parseISO(endDate), "dd MMM yyyy")}`,
+      shortLabel: `${format(parseISO(startDate), "dd MMM")} – ${format(parseISO(endDate), "dd MMM")}`,
+      yearMonth: endDate.slice(0, 7),
+      weekStart: safeWeek,
+      yearValue: safeYearVal,
+    }
+  }
+
+  const bounds = getMonthBounds(safeYm)
+  return {
+    mode: "monthly",
+    startDate: bounds.startDate,
+    endDate: bounds.endDate,
+    label: bounds.label,
+    shortLabel: format(parseISO(`${safeYm}-01`), "MMM yyyy"),
+    yearMonth: safeYm,
+    weekStart: safeWeek,
+    yearValue: safeYearVal,
+  }
 }
 
 export function formatDisplayDate(isoDate: string): string {

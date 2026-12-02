@@ -23,15 +23,30 @@ export type ComplianceCertType =
   | "deposit_protection"
   | "hmo_license"
 
-export type OperationalEntryKind = "expense" | "note" | "claim"
+export type OperationalEntryKind =
+  | "income"
+  | "expense"
+  | "tax"
+  | "note"
+  | "claim"
 
 export type OperationalCategory =
+  | "rent"
+  | "service_charge"
+  | "deposit_retained"
+  | "other_income"
   | "repairs"
+  | "maintenance"
   | "compliance"
   | "insurance"
   | "utilities"
   | "management_fee"
   | "legal_police"
+  | "income_tax"
+  | "council_tax"
+  | "property_tax"
+  | "vat"
+  | "other_tax"
   | "handover_note"
   | "general"
 
@@ -155,11 +170,14 @@ export interface OperationalEntry {
   category: OperationalCategory
   title: string
   amountMinorGbp: number
+  paymentMethod: PaymentMethod
   referenceNo?: string
   holderOrVendor?: string
   notes: string
   createdBy?: string
+  updatedBy?: string
   createdAt: string
+  updatedAt?: string
 }
 
 export interface AutomationRule {
@@ -170,5 +188,6 @@ export interface AutomationRule {
   scheduleDay: "Thursday"
   arrearsAlertThresholdWeeks: number
   autoSeparateVoidLoss: boolean
+  taxRateBps: number
   lastRunAt?: string
 }

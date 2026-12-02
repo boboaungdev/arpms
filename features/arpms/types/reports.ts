@@ -1,8 +1,8 @@
 export type ArpmsReportTemplateId =
+  | "pnl_statement"
+  | "income_ledger"
+  | "expense_tax"
   | "monthly"
-  | "year_end"
-  | "unit_statement"
-  | "arrears_void"
   | "compliance"
 
 export const ARPMS_REPORT_TEMPLATES: Array<{
@@ -12,39 +12,39 @@ export const ARPMS_REPORT_TEMPLATES: Array<{
   description: string
 }> = [
   {
+    id: "pnl_statement",
+    shortLabel: "Business P&L",
+    title: "Business Profit & Loss Statement",
+    description:
+      "Income, Expenses, Tax, Net Profit, property rollup, and itemized ledger for any selected period.",
+  },
+  {
+    id: "income_ledger",
+    shortLabel: "Income Register",
+    title: "Income & Rent Collection Ledger",
+    description:
+      "Rent received and other income entries with unit, reference, notes, and recorded by.",
+  },
+  {
+    id: "expense_tax",
+    shortLabel: "Expenses & Tax",
+    title: "Expenses & Tax Breakdown Ledger",
+    description:
+      "Repairs, utilities, insurance, fees, and logged tax payments by property and category.",
+  },
+  {
     id: "monthly",
-    shortLabel: "Monthly Report",
-    title: "Monthly Rent Collection Report",
+    shortLabel: "Monthly Rent Roll",
+    title: "Monthly Unit Rent Roll & Arrears",
     description:
-      "Select month (April–March) across all units with Expected, Collected, and Rent Diff.",
-  },
-  {
-    id: "year_end",
-    shortLabel: "Year-End Occupancy",
-    title: "Year-End Occupancy & Collection Summary",
-    description:
-      "Grouped by property and commercial shops with separated Void Loss & Arrears.",
-  },
-  {
-    id: "unit_statement",
-    shortLabel: "Unit 52-Wk Sheet",
-    title: "Unit 52-Week Rent Payment Statement",
-    description:
-      "Individual unit snapshot and full Thursday W.COMM ledger with Cumm Diff.",
-  },
-  {
-    id: "arrears_void",
-    shortLabel: "Arrears & Voids",
-    title: "Portfolio Arrears & Void Loss Brief",
-    description:
-      "Tenancy arrears watchlist, vacant loss breakdown, and property comparison chart.",
+      "Monthly unit summary across properties with occupied income, arrears, and void exposure.",
   },
   {
     id: "compliance",
     shortLabel: "Compliance & Claims",
-    title: "Compliance, Deposits & Claims Register",
+    title: "Compliance, Deposits & Notes Register",
     description:
-      "EPC, Gas Safety, EICR, Fire Insurance, and held agency claims/notes.",
+      "Certificates (EPC, Gas, EICR, Insurance), protected deposits, and operational notes.",
   },
 ]
 

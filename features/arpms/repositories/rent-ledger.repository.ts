@@ -169,6 +169,15 @@ export async function clearTenancyChargesOnDelete(
     .where(eq(weeklyRentCharges.tenancyId, tenancyId))
 }
 
+export async function findAllRentPayments(): Promise<RentPayment[]> {
+  const db = getDb()
+  const rows = await db
+    .select()
+    .from(rentPayments)
+    .orderBy(desc(rentPayments.paymentDate))
+  return rows.map(mapDbPayment)
+}
+
 export async function findRentPaymentsByTaxYear(
   taxYearId: string
 ): Promise<RentPayment[]> {

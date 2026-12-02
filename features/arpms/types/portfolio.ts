@@ -1,11 +1,15 @@
 import type {
   AutomationRule,
+  OperationalCategory,
+  OperationalEntryKind,
+  PaymentMethod,
   Property,
   RentalUnit,
   RentPayment,
   TaxYear,
   Tenancy,
 } from "./domain"
+import type { ResolvedPeriodRange } from "@/lib/format/date"
 import type { ComplianceView, OperationalEntryView } from "./compliance"
 import type { TenancyLedgerSummary, WeeklyLedgerRow } from "./ledger"
 
@@ -105,4 +109,79 @@ export interface PortfolioOverviewModel {
     tenantDisplay: string
   }>
   recentNotes: OperationalEntryView[]
+}
+
+export interface BusinessLedgerRow {
+  id: string
+  sourceTable: "rent_payment" | "operational_entry"
+  entryDate: string
+  kind: OperationalEntryKind
+  category: OperationalCategory
+  title: string
+  propertyId: string
+  propertyName: string
+  unitId?: string
+  unitLabel?: string
+  paymentMethod: PaymentMethod
+  referenceNo: string
+  party: string
+  notes: string
+  amountMinorGbp: number
+  createdBy: string
+  updatedBy?: string
+  createdAt: string
+  updatedAt?: string
+}
+
+export interface PnlCategorySummary {
+  category: OperationalCategory
+  label: string
+  kind: "income" | "expense" | "tax"
+  totalMinorGbp: number
+  count: number
+}
+
+export interface PnlMonthSeriesPoint {
+  yearMonth: string
+  label: string
+  shortLabel: string
+  incomeMinorGbp: number
+  expenseMinorGbp: number
+  taxMinorGbp: number
+  netProfitMinorGbp: number
+}
+
+export interface PropertyPnlRow {
+  property: Property
+  unitCount: number
+  occupiedCount: number
+  incomeMinorGbp: number
+  expenseMinorGbp: number
+  taxMinorGbp: number
+  netProfitMinorGbp: number
+  marginPct: number
+  activeArrearsMinorGbp: number
+}
+
+export interface BusinessPnlSummary {
+  period: ResolvedPeriodRange
+  taxRateBps: number
+  totals: {
+    rentIncomeMinorGbp: number
+    otherIncomeMinorGbp: number
+    grossIncomeMinorGbp: number
+    expenseMinorGbp: number
+    loggedTaxMinorGbp: number
+    estimatedTaxMinorGbp: number
+    effectiveTaxMinorGbp: number
+    netBeforeTaxMinorGbp: number
+    netProfitMinorGbp: number
+    netMarginPct: number
+    notesCount: number
+    claimsMinorGbp: number
+  }
+  monthlySeries: PnlMonthSeriesPoint[]
+  propertyPnl: PropertyPnlRow[]
+  categoryBreakdown: PnlCategorySummary[]
+  transactions: BusinessLedgerRow[]
 }

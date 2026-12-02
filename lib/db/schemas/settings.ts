@@ -12,5 +12,6 @@ export const automationRules = pgTable("automation_rules", {
   autoSeparateVoidLoss: boolean("auto_separate_void_loss")
     .notNull()
     .default(true),
+  taxRateBps: integer("tax_rate_bps").notNull().default(0),
   lastRunAt: text("last_run_at"),
 })

@@ -1,6 +1,7 @@
 export * from "./context.service"
 export * from "./compliance.service"
 export * from "./ledger-math.service"
+export * from "./pnl.service"
 export * from "./portfolio.service"
 export * from "./reports.service"
 export * from "./automation.service"

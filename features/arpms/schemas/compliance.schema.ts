@@ -2,9 +2,47 @@ import { z } from "zod"
 
 import { isValidIsoDate } from "@/lib/format/date"
 
+export const OPERATIONAL_KIND_VALUES = [
+  "income",
+  "expense",
+  "tax",
+  "note",
+  "claim",
+] as const
+
+export const OPERATIONAL_CATEGORY_VALUES = [
+  "rent",
+  "service_charge",
+  "deposit_retained",
+  "other_income",
+  "repairs",
+  "maintenance",
+  "compliance",
+  "insurance",
+  "utilities",
+  "management_fee",
+  "legal_police",
+  "income_tax",
+  "council_tax",
+  "property_tax",
+  "vat",
+  "other_tax",
+  "handover_note",
+  "general",
+] as const
+
+export const PAYMENT_METHOD_VALUES = [
+  "bank_transfer",
+  "standing_order",
+  "housing_benefit",
+  "cash",
+  "card",
+  "agency",
+] as const
+
 export const createComplianceRecordSchema = z.object({
-  propertyId: z.string().min(1, "Property is required."),
-  unitId: z.string().optional(),
+  propertyId: z.string().trim().min(1, "Property is required.").max(128),
+  unitId: z.string().trim().max(128).optional(),
   certType: z.enum([
     "epc",
     "gas_safety",
@@ -14,43 +52,80 @@ export const createComplianceRecordSchema = z.object({
     "deposit_protection",
     "hmo_license",
   ]),
-  title: z.string().min(2, "Title is required."),
-  providerName: z.string().min(2, "Provider is required."),
-  referenceNumber: z.string().min(2, "Reference is required."),
+  title: z.string().trim().min(2, "Title is required.").max(140),
+  providerName: z.string().trim().min(2, "Provider is required.").max(140),
+  referenceNumber: z.string().trim().min(2, "Reference is required.").max(120),
   issueDate: z.string().refine(isValidIsoDate, "Valid issue date required."),
   expiryDate: z.string().refine(isValidIsoDate, "Valid expiry date required."),
-  costMajor: z.coerce.number().min(0).default(0),
+  costMajor: z.coerce
+    .number()
+    .finite("Invalid cost amount.")
+    .min(0, "Cost cannot be negative.")
+    .max(10_000_000, "Amount exceeds safe limit.")
+    .default(0),
   actionRequired: z.boolean().optional(),
-  notes: z.string().optional(),
+  notes: z.string().trim().max(2000).optional(),
 })
 
 export const markComplianceRenewedSchema = z.object({
-  recordId: z.string().min(1, "Certificate ID is required."),
+  recordId: z.string().trim().min(1, "Certificate ID is required.").max(128),
   newExpiryDate: z
     .string()
     .refine(isValidIsoDate, "Invalid renewal expiry date."),
 })
 
-export const createOperationalEntrySchema = z.object({
-  propertyId: z.string().min(1, "Property is required."),
-  unitId: z.string().optional(),
-  entryDate: z.string().refine(isValidIsoDate, "Valid date required."),
-  kind: z.enum(["expense", "note", "claim"]),
-  category: z.enum([
-    "repairs",
-    "compliance",
-    "insurance",
-    "utilities",
-    "management_fee",
-    "legal_police",
-    "handover_note",
-    "general",
-  ]),
-  title: z.string().min(2, "Title is required."),
-  amountMajor: z.coerce.number().min(0).default(0),
-  referenceNo: z.string().optional(),
-  holderOrVendor: z.string().optional(),
-  notes: z.string().optional(),
+export const deleteComplianceRecordSchema = z.object({
+  recordId: z.string().trim().min(1, "Record ID is required.").max(128),
+})
+
+const operationalEntryBaseSchema = z.object({
+  propertyId: z.string().trim().min(1, "Property is required.").max(128),
+  unitId: z.string().trim().max(128).optional(),
+  entryDate: z.string().refine(isValidIsoDate, "Valid entry date required."),
+  kind: z.enum(OPERATIONAL_KIND_VALUES),
+  category: z.enum(OPERATIONAL_CATEGORY_VALUES),
+  title: z.string().trim().min(2, "Title is required.").max(160),
+  amountMajor: z.coerce
+    .number()
+    .finite("Invalid amount.")
+    .min(0, "Amount cannot be negative.")
+    .max(10_000_000, "Amount exceeds safe limit.")
+    .default(0),
+  paymentMethod: z.enum(PAYMENT_METHOD_VALUES).default("bank_transfer"),
+  referenceNo: z.string().trim().max(120).optional(),
+  holderOrVendor: z.string().trim().max(140).optional(),
+  notes: z.string().trim().max(2000).optional(),
+})
+
+function validateFinancialAmount(
+  data: z.infer<typeof operationalEntryBaseSchema>,
+  ctx: z.RefinementCtx
+) {
+  if (
+    (data.kind === "income" ||
+      data.kind === "expense" ||
+      data.kind === "tax") &&
+    data.amountMajor <= 0
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      message: `Enter an amount greater than 0 for ${data.kind} entries.`,
+      path: ["amountMajor"],
+    })
+  }
+}
+
+export const createOperationalEntrySchema =
+  operationalEntryBaseSchema.superRefine(validateFinancialAmount)
+
+export const updateOperationalEntrySchema = operationalEntryBaseSchema
+  .extend({
+    entryId: z.string().trim().min(1, "Entry ID is required.").max(128),
+  })
+  .superRefine(validateFinancialAmount)
+
+export const deleteOperationalEntrySchema = z.object({
+  entryId: z.string().trim().min(1, "Entry ID is required.").max(128),
 })
 
 export type CreateComplianceRecordInput = z.infer<
@@ -58,4 +133,7 @@ export type CreateComplianceRecordInput = z.infer<
 >
 export type CreateOperationalEntryInput = z.infer<
   typeof createOperationalEntrySchema
+>
+export type UpdateOperationalEntryInput = z.infer<
+  typeof updateOperationalEntrySchema
 >
