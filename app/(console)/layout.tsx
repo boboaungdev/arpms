@@ -1,13 +1,52 @@
 import { Suspense } from "react"
 
+import { ScrollArea } from "@/components/ui/scroll-area"
 import { ConsoleSidebar } from "@/features/arpms/components/console-sidebar"
 import { ConsoleTopbar } from "@/features/arpms/components/console-topbar"
+import {
+  ConsoleMainStage,
+  NavigationTransitionProvider,
+} from "@/features/arpms/components/navigation-transition"
+import {
+  ConsoleSidebarSkeleton,
+  ConsoleTopbarSkeleton,
+} from "@/features/arpms/components/page-skeletons"
 import { getPortfolioDataset } from "@/features/arpms/repositories"
 import { getPropertyTree } from "@/features/arpms/services"
 import { requireSession } from "@/features/auth/services"
-import { canPrintReports } from "@/features/auth/types"
+import { canPrintReports, type AuthUserDto } from "@/features/auth/types"
 
 export const dynamic = "force-dynamic"
+
+async function ConsoleSidebarLoader({
+  currentUser,
+}: {
+  currentUser: AuthUserDto
+}) {
+  const dataset = await getPortfolioDataset()
+  const propertyTree = await getPropertyTree(dataset.activeTaxYear?.id)
+  return (
+    <ConsoleSidebar propertyTree={propertyTree} currentUser={currentUser} />
+  )
+}
+
+async function ConsoleTopbarLoader({
+  currentUser,
+}: {
+  currentUser: AuthUserDto
+}) {
+  const dataset = await getPortfolioDataset()
+  const propertyTree = await getPropertyTree(dataset.activeTaxYear?.id)
+  return (
+    <ConsoleTopbar
+      propertyTree={propertyTree}
+      units={dataset.units}
+      tenancies={dataset.tenancies}
+      taxYears={dataset.taxYears}
+      currentUser={currentUser}
+    />
+  )
+}
 
 export default async function ConsoleLayout({
   children,
@@ -15,40 +54,31 @@ export default async function ConsoleLayout({
   children: React.ReactNode
 }) {
   const session = await requireSession()
-  const dataset = await getPortfolioDataset()
-  const propertyTree = await getPropertyTree(dataset.activeTaxYear?.id)
   const canPrint = canPrintReports(session.user.role)
 
   return (
-    <div
-      className={`print-reset-layout flex min-h-screen bg-background text-foreground ${
-        canPrint ? "" : "arpms-no-print"
-      }`}
-    >
-      <Suspense
-        fallback={
-          <div className="no-print hidden w-68 shrink-0 border-r lg:sticky lg:top-0 lg:block lg:h-dvh lg:self-start" />
-        }
+    <NavigationTransitionProvider>
+      <div
+        className={`print-reset-layout flex h-dvh overflow-hidden bg-background text-foreground ${
+          canPrint ? "" : "arpms-no-print"
+        }`}
       >
-        <ConsoleSidebar
-          propertyTree={propertyTree}
-          currentUser={session.user}
-        />
-      </Suspense>
-
-      <div className="print-reset-layout flex min-w-0 flex-1 flex-col">
-        <Suspense fallback={<div className="no-print h-12 border-b" />}>
-          <ConsoleTopbar
-            propertyTree={propertyTree}
-            units={dataset.units}
-            tenancies={dataset.tenancies}
-            taxYears={dataset.taxYears}
-            currentUser={session.user}
-          />
+        <Suspense fallback={<ConsoleSidebarSkeleton />}>
+          <ConsoleSidebarLoader currentUser={session.user} />
         </Suspense>
 
-        <main className="print-reset-layout flex-1 p-4 md:p-6">{children}</main>
+        <ScrollArea
+          className="print-reset-layout min-w-0 flex-1"
+          viewportClassName="print-reset-layout"
+          contentClassName="print-reset-layout flex min-h-full w-full flex-col"
+        >
+          <Suspense fallback={<ConsoleTopbarSkeleton />}>
+            <ConsoleTopbarLoader currentUser={session.user} />
+          </Suspense>
+
+          <ConsoleMainStage>{children}</ConsoleMainStage>
+        </ScrollArea>
       </div>
-    </div>
+    </NavigationTransitionProvider>
   )
 }

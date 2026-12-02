@@ -1,13 +1,16 @@
 "use client"
 
 import * as React from "react"
-import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { usePathname, useSearchParams } from "next/navigation"
 import { Printer, ZoomIn } from "lucide-react"
 import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { ScrollArea } from "@/components/ui/scroll-area"
 import { AppSelect } from "@/features/arpms/components/app-select"
+import { useConsoleNavigation } from "@/features/arpms/components/navigation-transition"
+import { A4SheetSkeleton } from "@/features/arpms/components/page-skeletons"
 import {
   ARPMS_REPORT_TEMPLATES,
   type ArpmsReportTemplateId,
@@ -32,7 +35,7 @@ export function ArpmsReportToolbar({
   canPrint: boolean
   children: React.ReactNode
 }) {
-  const router = useRouter()
+  const { isNavigating, push } = useConsoleNavigation()
   const pathname = usePathname()
   const searchParams = useSearchParams()
 
@@ -45,7 +48,7 @@ export function ArpmsReportToolbar({
     searchParams.forEach((v, k) => {
       current[k] = v
     })
-    router.push(buildConsoleHref(pathname, current, updates))
+    push(buildConsoleHref(pathname, current, updates))
   }
 
   function applySignatories(e: React.FormEvent) {
@@ -182,14 +185,20 @@ export function ArpmsReportToolbar({
         </div>
       </div>
 
-      <div
-        className="a4-stage flex justify-center overflow-x-auto bg-muted/40 py-4 print:bg-white print:p-0"
-        style={{
-          zoom: zoom === "100" ? 1 : Number(zoom) / 100,
-        }}
+      <ScrollArea
+        orientation="horizontal"
+        className="a4-stage print-reset-layout bg-muted/40 print:bg-white"
+        contentClassName="flex justify-center py-4 print:block print:p-0"
       >
-        {children}
-      </div>
+        <div
+          className="print-reset-layout"
+          style={{
+            zoom: zoom === "100" ? 1 : Number(zoom) / 100,
+          }}
+        >
+          {isNavigating ? <A4SheetSkeleton /> : children}
+        </div>
+      </ScrollArea>
     </div>
   )
 }

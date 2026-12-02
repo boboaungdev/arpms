@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { cn } from "cn"
 
+import { ScrollArea } from "@/components/ui/scroll-area"
 import type { MonthlyReportModel } from "@/features/arpms/types"
 import { getUkTaxYearMonths } from "@/lib/format/date"
 import { formatMoneyFromGbp } from "@/lib/format/money"
@@ -60,7 +61,10 @@ export function MonthlyReportView({
         </div>
       ) : null}
 
-      <div className="overflow-x-auto border border-neutral-300 dark:border-border">
+      <ScrollArea
+        orientation="horizontal"
+        className="border border-neutral-300 dark:border-border"
+      >
         <table className="a4-table w-full border-collapse text-[11px]">
           <thead>
             <tr className="border-b border-neutral-300 bg-neutral-100 text-neutral-700 dark:border-border dark:bg-muted dark:text-foreground">
@@ -144,7 +148,7 @@ export function MonthlyReportView({
             </tr>
           </tfoot>
         </table>
-      </div>
+      </ScrollArea>
     </div>
   )
 }

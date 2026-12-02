@@ -1,4 +1,6 @@
 import * as React from "react"
+
+import { ScrollArea } from "@/components/ui/scroll-area"
 import type { YearEndSummaryModel } from "@/features/arpms/types"
 import { formatMoneyFromGbp } from "@/lib/format/money"
 
@@ -47,7 +49,10 @@ export function YearEndSummaryView({
         </div>
       </div>
 
-      <div className="overflow-x-auto border border-neutral-300 dark:border-border">
+      <ScrollArea
+        orientation="horizontal"
+        className="border border-neutral-300 dark:border-border"
+      >
         <table className="a4-table w-full border-collapse text-[11px]">
           <thead>
             <tr className="border-b border-neutral-300 bg-neutral-100 text-neutral-700 dark:border-border dark:bg-muted dark:text-foreground">
@@ -127,7 +132,7 @@ export function YearEndSummaryView({
             ))}
           </tbody>
         </table>
-      </div>
+      </ScrollArea>
     </div>
   )
 }

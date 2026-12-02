@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import Link from "next/link"
+import Link, { useLinkStatus } from "next/link"
 import { usePathname, useSearchParams } from "next/navigation"
 import {
   Building2,
@@ -20,6 +20,7 @@ import {
 } from "lucide-react"
 
 import { cn } from "cn"
+import { ScrollArea } from "@/components/ui/scroll-area"
 import type { PropertyTreeNode } from "@/features/arpms/types"
 import { logoutAction } from "@/features/auth/actions/auth.actions"
 import {
@@ -39,6 +40,19 @@ const NAV_ITEMS = [
   { href: "/audit", label: "Audit Log", icon: History, adminOnly: true },
   { href: "/settings", label: "Settings & Access", icon: Settings, adminOnly: false },
 ]
+
+function SidebarLinkIndicator() {
+  const { pending } = useLinkStatus()
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "ml-auto size-1.5 shrink-0 bg-primary transition-opacity duration-75",
+        pending ? "animate-pulse opacity-100" : "opacity-0"
+      )}
+    />
+  )
+}
 
 export function ConsoleSidebar({
   propertyTree,
@@ -116,14 +130,18 @@ export function ConsoleSidebar({
               )}
             >
               <Icon className="size-3.5 shrink-0" />
-              <span>{item.label}</span>
+              <span className="truncate">{item.label}</span>
+              <SidebarLinkIndicator />
             </Link>
           )
         })}
       </nav>
 
       {/* Live Property -> Unit Tree */}
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain border-t border-sidebar-border p-2">
+      <ScrollArea
+        className="min-h-0 flex-1 border-t border-sidebar-border"
+        viewportClassName="overscroll-contain p-2"
+      >
         <div className="mb-1.5 flex items-center justify-between px-2">
           <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
             Portfolio Units ({propertyTree.reduce((s, p) => s + p.units.length, 0)})
@@ -232,7 +250,7 @@ export function ConsoleSidebar({
             )
           })}
         </div>
-      </div>
+      </ScrollArea>
 
       {/* Signed-in User & Sign Out */}
       <div className="shrink-0 border-t border-sidebar-border p-2.5">

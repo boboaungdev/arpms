@@ -2,6 +2,7 @@ import { Suspense } from "react"
 
 import { ArpmsReportToolbar } from "@/features/arpms/components/a4-reports"
 import { MonthlyReportView } from "@/features/arpms/components/monthly-report-view"
+import { ReportsSkeleton } from "@/features/arpms/components/page-skeletons"
 import { PortfolioCharts } from "@/features/arpms/components/portfolio-charts"
 import { YearEndSummaryView } from "@/features/arpms/components/year-end-summary-view"
 import { getPortfolioDataset } from "@/features/arpms/repositories"
@@ -87,7 +88,7 @@ export default async function ReportsPage({
   }
 
   return (
-    <Suspense fallback={<div className="p-4 text-xs">Loading Report Studio...</div>}>
+    <Suspense fallback={<ReportsSkeleton />}>
       <ArpmsReportToolbar
         activeTemplate={template}
         units={dataset.units}

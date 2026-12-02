@@ -7,6 +7,7 @@ import { Banknote, Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { ScrollArea } from "@/components/ui/scroll-area"
 import {
   Sheet,
   SheetContent,
@@ -68,8 +69,8 @@ export function RecordPaymentDialog(props: RecordPaymentDialogProps) {
         />
       )}
 
-      <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-md">
-        <SheetHeader className="border-b">
+      <SheetContent side="right" className="w-full overflow-hidden sm:max-w-md">
+        <SheetHeader className="shrink-0 border-b">
           <SheetTitle className="flex items-center gap-2">
             <Banknote className="size-4 text-emerald-600" />
             Record Rent Payment
@@ -81,11 +82,13 @@ export function RecordPaymentDialog(props: RecordPaymentDialogProps) {
           </SheetDescription>
         </SheetHeader>
 
-        <RecordPaymentForm
-          key={formKey}
-          {...props}
-          onClose={() => setOpen(false)}
-        />
+        <ScrollArea className="min-h-0 flex-1">
+          <RecordPaymentForm
+            key={formKey}
+            {...props}
+            onClose={() => setOpen(false)}
+          />
+        </ScrollArea>
       </SheetContent>
     </Sheet>
   )

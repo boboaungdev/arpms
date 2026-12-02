@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { usePathname, useSearchParams } from "next/navigation"
 import { useTheme } from "next-themes"
 import {
   Calendar,
@@ -16,6 +16,7 @@ import {
 
 import { Button } from "@/components/ui/button"
 import { AppSelect } from "@/features/arpms/components/app-select"
+import { useConsoleNavigation } from "@/features/arpms/components/navigation-transition"
 import type {
   PropertyTreeNode,
   RentalUnit,
@@ -46,7 +47,7 @@ export function ConsoleTopbar({
 }) {
   const canEdit = canEditPortfolio(currentUser.role)
   const canPrint = canPrintReports(currentUser.role)
-  const router = useRouter()
+  const { push } = useConsoleNavigation()
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const { resolvedTheme, setTheme } = useTheme()
@@ -67,7 +68,7 @@ export function ConsoleTopbar({
     })
     const targetPath =
       leaveUnitDetail && pathname.startsWith("/units/") ? "/" : pathname
-    router.push(buildConsoleHref(targetPath, current, updates))
+    push(buildConsoleHref(targetPath, current, updates))
   }
 
   function handleScopeChange(nextScope: string) {
@@ -77,7 +78,7 @@ export function ConsoleTopbar({
       searchParams.forEach((v, k) => {
         if (k !== "scope") current[k] = v
       })
-      router.push(buildConsoleHref(`/units/${unitId}`, current))
+      push(buildConsoleHref(`/units/${unitId}`, current))
       return
     }
     navigateWithUpdates({ scope: nextScope }, true)

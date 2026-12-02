@@ -12,6 +12,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import { ScrollArea } from "@/components/ui/scroll-area"
 import { Textarea } from "@/components/ui/textarea"
 import { importCsvDirectoryAction } from "@/features/arpms/actions/automation.actions"
 import { parseLegacyDirectoryCsv } from "@/features/arpms/services/csv-parser.service"
@@ -109,7 +110,10 @@ export function CsvImporterPanel({ taxYearId }: { taxYearId: string }) {
         ) : null}
 
         {parsed.rows.length > 0 ? (
-          <div className="max-h-48 overflow-y-auto border border-border">
+          <ScrollArea
+            className="border border-border"
+            viewportClassName="max-h-48"
+          >
             <table className="w-full text-left text-[11px]">
               <thead className="border-b bg-muted/50">
                 <tr>
@@ -138,7 +142,7 @@ export function CsvImporterPanel({ taxYearId }: { taxYearId: string }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollArea>
         ) : null}
 
         {resultMsg ? (

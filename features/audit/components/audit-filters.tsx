@@ -1,12 +1,13 @@
 "use client"
 
 import * as React from "react"
-import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { usePathname, useSearchParams } from "next/navigation"
 import { Search, X } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { AppSelect } from "@/features/arpms/components/app-select"
+import { useConsoleNavigation } from "@/features/arpms/components/navigation-transition"
 import { buildConsoleHref } from "@/lib/format/url"
 
 export function AuditLogFilters({
@@ -22,7 +23,7 @@ export function AuditLogFilters({
   activeAction: string
   activeQuery: string
 }) {
-  const router = useRouter()
+  const { push } = useConsoleNavigation()
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const [searchInput, setSearchInput] = React.useState(activeQuery)
@@ -32,7 +33,7 @@ export function AuditLogFilters({
     searchParams.forEach((v, k) => {
       current[k] = v
     })
-    router.push(buildConsoleHref(pathname, current, updates))
+    push(buildConsoleHref(pathname, current, updates))
   }
 
   function handleSearchSubmit(e: React.FormEvent) {

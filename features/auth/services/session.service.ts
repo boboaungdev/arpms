@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto"
 import { cache } from "react"
-import { cookies } from "next/headers"
+import { cookies, headers } from "next/headers"
 import { redirect } from "next/navigation"
 
 import {
@@ -117,11 +117,16 @@ export async function setSessionCookieFromPayload(params: {
   sessionId: string
 }): Promise<void> {
   const token = await signSessionToken(params)
-  const cookieStore = await cookies()
+  const [cookieStore, headerStore] = await Promise.all([cookies(), headers()])
+  const forwardedProto = headerStore.get("x-forwarded-proto")
+  const origin = headerStore.get("origin") ?? ""
+  const isSecure =
+    forwardedProto === "https" || origin.startsWith("https://")
+
   cookieStore.set(AUTH_COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: isSecure,
     path: "/",
     maxAge: Math.floor(SESSION_TTL_MS / 1000),
   })

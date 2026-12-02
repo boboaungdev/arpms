@@ -1,13 +1,6 @@
 import { redirect } from "next/navigation"
-import { Building2 } from "lucide-react"
+import { CalendarCheck, FileSpreadsheet, ShieldCheck } from "lucide-react"
 
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
 import { LoginForm } from "@/features/auth/components/login-form"
 import { checkSessionStatus } from "@/features/auth/services"
 
@@ -30,34 +23,58 @@ export default async function LoginPage({
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background p-4">
-      <div className="w-full max-w-sm space-y-4">
-        <div className="flex items-center gap-2.5">
-          <span className="inline-flex size-8 items-center justify-center bg-primary font-mono text-xs font-bold text-primary-foreground">
-            AR
-          </span>
-          <div>
-            <div className="text-sm font-semibold tracking-tight">ARPMS</div>
-            <div className="font-mono text-[11px] text-muted-foreground">
-              Automated Rental Property Management System
+    <div className="flex min-h-screen items-center justify-center bg-muted/20 p-4 sm:p-6">
+      <div className="w-full max-w-2xl overflow-hidden border border-border bg-card shadow-sm md:grid md:grid-cols-12">
+        <div className="flex flex-col justify-between gap-6 border-b border-border bg-muted/40 p-6 md:col-span-5 md:border-r md:border-b-0">
+          <div className="space-y-4">
+            <div className="flex items-center gap-2.5">
+              <span className="inline-flex size-7 items-center justify-center bg-primary font-mono text-[11px] font-bold text-primary-foreground">
+                AR
+              </span>
+              <span className="font-mono text-xs font-semibold tracking-wider uppercase text-foreground">
+                ARPMS
+              </span>
+            </div>
+
+            <div className="space-y-1.5">
+              <h1 className="text-base font-semibold tracking-tight text-foreground">
+                Rental Portfolio Console
+              </h1>
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                Property accounts, weekly rent ledgers, compliance alerts, and
+                A4 statements in one workspace.
+              </p>
             </div>
           </div>
+
+          <ul className="space-y-2.5 border-t border-border/70 pt-4 text-[11px] text-muted-foreground">
+            <li className="flex items-center gap-2">
+              <CalendarCheck className="size-3.5 shrink-0 text-foreground" />
+              <span>Thursday W.COMM schedules &amp; arrears split</span>
+            </li>
+            <li className="flex items-center gap-2">
+              <FileSpreadsheet className="size-3.5 shrink-0 text-foreground" />
+              <span>Monthly &amp; Year-End A4 PDF statements</span>
+            </li>
+            <li className="flex items-center gap-2">
+              <ShieldCheck className="size-3.5 shrink-0 text-foreground" />
+              <span>Role access &amp; action audit logging</span>
+            </li>
+          </ul>
         </div>
 
-        <Card>
-          <CardHeader className="border-b">
-            <CardTitle className="flex items-center gap-2 text-sm">
-              <Building2 className="size-4" />
-              Console Sign In
-            </CardTitle>
-            <CardDescription className="text-xs">
-              Enter your username and password to access rental ledgers and reports.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="pt-4">
-            <LoginForm sessionReplaced={sessionReplaced} />
-          </CardContent>
-        </Card>
+        <div className="flex flex-col justify-center p-6 sm:p-8 md:col-span-7">
+          <div className="mb-5 space-y-1">
+            <h2 className="text-base font-semibold tracking-tight text-foreground">
+              Sign in
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              Enter your account username and password to continue.
+            </p>
+          </div>
+
+          <LoginForm sessionReplaced={sessionReplaced} />
+        </div>
       </div>
     </div>
   )

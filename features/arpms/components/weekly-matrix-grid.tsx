@@ -5,6 +5,7 @@ import Link from "next/link"
 import { cn } from "cn"
 
 import { Badge } from "@/components/ui/badge"
+import { ScrollArea } from "@/components/ui/scroll-area"
 import type { TaxYear, UnitSnapshotView } from "@/features/arpms/types"
 import { generateWeeklyThursdays } from "@/lib/format/date"
 import { formatMoneyFromGbp } from "@/lib/format/money"
@@ -113,7 +114,11 @@ export function WeeklyMatrixGrid({
         </div>
       </div>
 
-      <div className="overflow-x-auto border border-border bg-card">
+      <ScrollArea
+        orientation="horizontal"
+        className="border border-border bg-card"
+        viewportClassName="overscroll-contain"
+      >
         <table className="w-full border-collapse text-[11px]">
           <thead>
             <tr className="border-b border-border bg-muted/50">
@@ -243,7 +248,7 @@ export function WeeklyMatrixGrid({
             })}
           </tbody>
         </table>
-      </div>
+      </ScrollArea>
     </div>
   )
 }
