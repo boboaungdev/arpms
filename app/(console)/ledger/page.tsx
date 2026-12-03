@@ -87,30 +87,40 @@ export default async function FinancialLedgerPage({
             <Badge variant="outline" className="font-mono text-[11px]">
               {ctx.period.label}
             </Badge>
+            <Button
+              size="xs"
+              variant={ctx.period.mode === "all" ? "default" : "outline"}
+              nativeButton={false}
+              render={
+                <Link
+                  href={buildConsoleHref("/ledger", currentQuery, {
+                    mode: ctx.period.mode === "all" ? "monthly" : "all",
+                  })}
+                />
+              }
+            >
+              {ctx.period.mode === "all" ? "Showing All Dates" : "Show All Dates"}
+            </Button>
           </div>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            {ctx.scope.scopeLabel} · {formatDisplayDate(ctx.period.startDate)} →{" "}
-            {formatDisplayDate(ctx.period.endDate)} · Add, edit, or delete past
-            and current income, rent payments, expenses, and tax entries with
-            reference numbers (Ref), notes, and user history.
+            {ctx.scope.scopeLabel} ·{" "}
+            {ctx.period.mode === "all"
+              ? "All Recorded Dates"
+              : `${formatDisplayDate(ctx.period.startDate)} → ${formatDisplayDate(ctx.period.endDate)}`}{" "}
+            · Add, edit, or delete past and current income, expenses, and tax
+            entries with reference numbers (Ref) and notes.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {canEdit ? (
             <>
-              <RecordPaymentDialog
-                taxYearId={ctx.taxYear.id}
-                properties={dataset.properties}
-                units={dataset.units}
-                tenancies={dataset.tenancies}
-              />
               <FinancialEntryDialog
                 properties={dataset.properties}
                 units={dataset.units}
                 defaultKind="income"
                 triggerLabel="Add Income"
-                triggerVariant="outline"
+                triggerVariant="default"
               />
               <FinancialEntryDialog
                 properties={dataset.properties}

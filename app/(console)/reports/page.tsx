@@ -142,9 +142,10 @@ export default async function ReportsPage({
                   </h2>
                   <p className="mt-0.5 text-[11px] text-neutral-600">
                     Scope: <strong>{ctx.scope.scopeLabel}</strong> · Period:{" "}
-                    <strong>{ctx.period.label}</strong> (
-                    {formatDisplayDate(ctx.period.startDate)} →{" "}
-                    {formatDisplayDate(ctx.period.endDate)})
+                    <strong>{ctx.period.label}</strong>
+                    {ctx.period.mode === "all"
+                      ? " (All Recorded Dates)"
+                      : ` (${formatDisplayDate(ctx.period.startDate)} → ${formatDisplayDate(ctx.period.endDate)})`}
                   </p>
                 </div>
 

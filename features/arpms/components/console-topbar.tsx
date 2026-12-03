@@ -69,7 +69,10 @@ export function ConsoleTopbar({
 
   const rawMode = searchParams.get("mode")
   const periodMode: PeriodMode =
-    rawMode === "weekly" || rawMode === "yearly" || rawMode === "custom"
+    rawMode === "weekly" ||
+    rawMode === "yearly" ||
+    rawMode === "custom" ||
+    rawMode === "all"
       ? rawMode
       : "monthly"
 
@@ -186,6 +189,7 @@ export function ConsoleTopbar({
             { value: "weekly", label: "Weekly" },
             { value: "yearly", label: "Yearly" },
             { value: "custom", label: "Custom" },
+            { value: "all", label: "All Dates" },
           ]}
         />
 

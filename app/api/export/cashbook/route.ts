@@ -56,10 +56,13 @@ export async function GET(request: NextRequest) {
     rows: filteredRows,
   })
 
-  const safePeriod = `${ctx.period.startDate}_to_${ctx.period.endDate}`.replace(
-    /[^a-zA-Z0-9_-]/g,
-    ""
-  )
+  const safePeriod =
+    ctx.period.mode === "all"
+      ? "all-dates"
+      : `${ctx.period.startDate}_to_${ctx.period.endDate}`.replace(
+          /[^a-zA-Z0-9_-]/g,
+          ""
+        )
 
   return new NextResponse(csv, {
     status: 200,

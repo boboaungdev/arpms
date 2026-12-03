@@ -108,9 +108,10 @@ export default async function ArpmsOverviewPage({
             </Badge>
           </div>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            {model.scope.scopeSubtitle} · Period{" "}
-            {formatDisplayDate(ctx.period.startDate)} →{" "}
-            {formatDisplayDate(ctx.period.endDate)}
+            {model.scope.scopeSubtitle} ·{" "}
+            {ctx.period.mode === "all"
+              ? "All Recorded Dates"
+              : `Period ${formatDisplayDate(ctx.period.startDate)} → ${formatDisplayDate(ctx.period.endDate)}`}
           </p>
         </div>
 

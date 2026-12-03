@@ -23,6 +23,7 @@ import {
   createOperationalEntryAction,
   updateOperationalEntryAction,
 } from "@/features/arpms/actions/compliance.actions"
+import { useActionToast } from "@/features/arpms/components/action-toast"
 import { AppSelect } from "@/features/arpms/components/app-select"
 import { ConfirmDeleteDialog } from "@/features/arpms/components/confirm-delete-dialog"
 import type { ActionResult } from "@/features/arpms/types/actions"
@@ -35,7 +36,11 @@ import type {
   RentalUnit,
 } from "@/features/arpms/types/domain"
 import type { BusinessLedgerRow } from "@/features/arpms/types/portfolio"
-import { getReferenceTodayIso } from "@/lib/format/date"
+import {
+  formatDisplayDate,
+  formatMonthYear,
+  getReferenceTodayIso,
+} from "@/lib/format/date"
 import { formatMajorInput } from "@/lib/format/money"
 
 const KIND_TABS: Array<{
@@ -208,6 +213,7 @@ function FinancialEntryForm({
   onDone: () => void
 }) {
   const router = useRouter()
+  const { showToast } = useActionToast()
   const [kind, setKind] = React.useState<OperationalEntryKind>(initialKind)
   const categoryOptions = CATEGORY_OPTIONS_BY_KIND[kind]
   const [category, setCategory] = React.useState<OperationalCategory>(() => {
@@ -244,11 +250,29 @@ function FinancialEntryForm({
 
   const [state, formAction, pending] = React.useActionState(
     async (prev: ActionResult | null, fd: FormData) => {
+      const submittedDate = String(fd.get("entryDate") ?? "").trim()
+      const submittedAmt = Number(fd.get("amountMajor") ?? 0)
       const res =
         mode === "edit"
           ? await updateOperationalEntryAction(prev, fd)
           : await createOperationalEntryAction(prev, fd)
       if (res.ok) {
+        const ym = /^\d{4}-\d{2}-\d{2}$/.test(submittedDate)
+          ? submittedDate.slice(0, 7)
+          : ""
+        const detailParts = []
+        if (submittedDate) detailParts.push(formatDisplayDate(submittedDate))
+        if (Number.isFinite(submittedAmt) && submittedAmt > 0) {
+          detailParts.push(`£${submittedAmt.toFixed(2)}`)
+        }
+        showToast({
+          message: res.message,
+          detail: detailParts.join(" · ") || undefined,
+          actionHref: ym ? `/ledger?mode=monthly&month=${ym}` : "/ledger?mode=all",
+          actionLabel: ym
+            ? `View ${formatMonthYear(ym)}`
+            : "View in Cashbook",
+        })
         onDone()
         router.refresh()
       }

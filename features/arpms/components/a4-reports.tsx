@@ -234,6 +234,7 @@ export function ArpmsReportToolbar({
               { value: "weekly", label: "Weekly (7 Days)" },
               { value: "yearly", label: "Yearly" },
               { value: "custom", label: "Custom Dates" },
+              { value: "all", label: "All Dates" },
             ]}
           />
 

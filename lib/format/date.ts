@@ -14,7 +14,7 @@ const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 const YEAR_MONTH_RE = /^\d{4}-\d{2}$/
 const YEAR_RE = /^\d{4}$/
 
-export type PeriodMode = "monthly" | "weekly" | "yearly" | "custom"
+export type PeriodMode = "monthly" | "weekly" | "yearly" | "custom" | "all"
 
 export interface ResolvedPeriodRange {
   mode: PeriodMode
@@ -102,13 +102,29 @@ export function resolvePeriodRange(params: {
 
   const rawMode = params.mode
   const mode: PeriodMode =
-    rawMode === "weekly" || rawMode === "yearly" || rawMode === "custom"
+    rawMode === "weekly" ||
+    rawMode === "yearly" ||
+    rawMode === "custom" ||
+    rawMode === "all"
       ? rawMode
       : "monthly"
 
   const safeYm = isValidYearMonth(params.month) ? params.month : defaultYm
   const safeWeek = isValidIsoDate(params.week) ? params.week : defaultWeek
   const safeYearVal = params.year?.trim() || defaultYearValue
+
+  if (mode === "all") {
+    return {
+      mode: "all",
+      startDate: "1900-01-01",
+      endDate: "2099-12-31",
+      label: "All Dates",
+      shortLabel: "All Dates",
+      yearMonth: safeYm,
+      weekStart: safeWeek,
+      yearValue: safeYearVal,
+    }
+  }
 
   if (mode === "weekly") {
     const endDate = format(addDays(parseISO(safeWeek), 6), "yyyy-MM-dd")

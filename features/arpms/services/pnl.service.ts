@@ -163,10 +163,13 @@ export async function buildBusinessPnlSummary(params: {
     allowedUnitIds: scope.unitIds,
   })
 
-  const transactions = scopedRowsAllDates.filter(
-    (row) =>
-      row.entryDate >= period.startDate && row.entryDate <= period.endDate
-  )
+  const transactions =
+    period.mode === "all"
+      ? scopedRowsAllDates
+      : scopedRowsAllDates.filter(
+          (row) =>
+            row.entryDate >= period.startDate && row.entryDate <= period.endDate
+        )
 
   let rentIncomeMinorGbp = 0
   let otherIncomeMinorGbp = 0

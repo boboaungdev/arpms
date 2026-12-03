@@ -22,6 +22,7 @@ import {
   recordRentPaymentAction,
   updateRentPaymentAction,
 } from "@/features/arpms/actions/payment.actions"
+import { useActionToast } from "@/features/arpms/components/action-toast"
 import {
   AppSelect,
   type AppSelectGroup,
@@ -29,7 +30,11 @@ import {
 import type { ActionResult } from "@/features/arpms/types/actions"
 import type { Property, RentalUnit, Tenancy } from "@/features/arpms/types/domain"
 import type { BusinessLedgerRow } from "@/features/arpms/types/portfolio"
-import { getReferenceTodayIso } from "@/lib/format/date"
+import {
+  formatDisplayDate,
+  formatMonthYear,
+  getReferenceTodayIso,
+} from "@/lib/format/date"
 import { formatMajorInput } from "@/lib/format/money"
 
 interface RecordPaymentDialogProps {
@@ -236,6 +241,7 @@ function RentPaymentForm({
   onClose: () => void
 }) {
   const router = useRouter()
+  const { showToast } = useActionToast()
   const initialUnitId =
     existingRow?.unitId ?? defaultUnitId ?? units[0]?.id ?? ""
   const initialUnit = units.find((u) => u.id === initialUnitId) ?? units[0]
@@ -270,11 +276,29 @@ function RentPaymentForm({
 
   const [state, formAction, pending] = React.useActionState(
     async (prev: ActionResult | null, formData: FormData) => {
+      const submittedDate = String(formData.get("paymentDate") ?? "").trim()
+      const submittedAmt = Number(formData.get("amountMajor") ?? 0)
       const res =
         mode === "edit"
           ? await updateRentPaymentAction(prev, formData)
           : await recordRentPaymentAction(prev, formData)
       if (res.ok) {
+        const ym = /^\d{4}-\d{2}-\d{2}$/.test(submittedDate)
+          ? submittedDate.slice(0, 7)
+          : ""
+        const detailParts = []
+        if (submittedDate) detailParts.push(formatDisplayDate(submittedDate))
+        if (Number.isFinite(submittedAmt) && submittedAmt > 0) {
+          detailParts.push(`£${submittedAmt.toFixed(2)}`)
+        }
+        showToast({
+          message: res.message,
+          detail: detailParts.join(" · ") || undefined,
+          actionHref: ym ? `/ledger?mode=monthly&month=${ym}` : "/ledger?mode=all",
+          actionLabel: ym
+            ? `View ${formatMonthYear(ym)}`
+            : "View in Cashbook",
+        })
         onClose()
         router.refresh()
       }
