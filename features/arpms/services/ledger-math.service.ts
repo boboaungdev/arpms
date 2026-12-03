@@ -14,6 +14,7 @@ import type {
   WeeklyLedgerRow,
 } from "@/features/arpms/types/ledger"
 import type { UnitSnapshotView } from "@/features/arpms/types/portfolio"
+import { getReferenceTodayIso } from "@/lib/format/date"
 import { buildComplianceViewsFromData } from "./compliance.service"
 
 export function getActiveTenancyForUnit(
@@ -58,8 +59,17 @@ export function buildUnitSnapshotFromData(params: {
   const unitTenancies = tenancies.filter((t) => t.unitId === unit.id)
   const tenancyMap = new Map(unitTenancies.map((t) => [t.id, t]))
 
+  const todayIso = getReferenceTodayIso()
+  const dueCutoffIso =
+    taxYear.endDate < todayIso ? taxYear.endDate : todayIso
+
   const charges = weeklyCharges
-    .filter((c) => c.taxYearId === taxYear.id && c.unitId === unit.id)
+    .filter(
+      (c) =>
+        c.taxYearId === taxYear.id &&
+        c.unitId === unit.id &&
+        c.weekCommencing <= dueCutoffIso
+    )
     .sort((a, b) => a.weekNumber - b.weekNumber)
 
   const unitPayments = rentPayments

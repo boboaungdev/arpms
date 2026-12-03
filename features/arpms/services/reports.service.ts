@@ -36,7 +36,7 @@ export async function buildMonthlyReport(
       (p) =>
         p.taxYearId === taxYear.id &&
         p.unitId === unit.id &&
-        p.weekCommencing.startsWith(yearMonth)
+        p.paymentDate.startsWith(yearMonth)
     )
 
     const occupiedExpectedMinorGbp = monthCharges
