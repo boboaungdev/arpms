@@ -28,15 +28,15 @@ import { FinancialEntryDialog } from "@/features/arpms/components/financial-entr
 import { useConsoleNavigation } from "@/features/arpms/components/navigation-transition"
 import type {
   Property,
-  PropertyTreeNode,
   RentalUnit,
   TaxYear,
-} from "@/features/arpms/types"
+} from "@/features/arpms/types/domain"
+import type { PropertyTreeNode } from "@/features/arpms/types/portfolio"
 import {
   canEditPortfolio,
   canPrintReports,
   type AuthUserDto,
-} from "@/features/auth/types"
+} from "@/features/auth/types/auth.types"
 import {
   getCurrentWeekStartIso,
   getCurrentYearMonth,

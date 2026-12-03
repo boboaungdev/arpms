@@ -3,7 +3,7 @@ import { parseMajorToMinor } from "@/lib/format/money"
 import type {
   CsvParseResult,
   ParsedDirectoryRow,
-} from "@/features/arpms/types"
+} from "@/features/arpms/types/actions"
 
 function splitCsvLine(line: string): string[] {
   const result: string[] = []

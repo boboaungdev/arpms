@@ -2,7 +2,7 @@ import Link from "next/link"
 import { cn } from "cn"
 
 import { ScrollArea } from "@/components/ui/scroll-area"
-import type { MonthlyReportModel } from "@/features/arpms/types"
+import type { MonthlyReportModel } from "@/features/arpms/types/ledger"
 import { getUkTaxYearMonths } from "@/lib/format/date"
 import { formatMoneyFromGbp } from "@/lib/format/money"
 import { buildConsoleHref } from "@/lib/format/url"

@@ -1,4 +1,4 @@
-import { recordAuditLog } from "@/features/audit/services"
+import { recordAuditLog } from "@/features/audit/services/audit.service"
 import {
   deleteAuthUserById,
   findAllAuthUsers,
@@ -7,12 +7,15 @@ import {
   insertAuthUser,
   setActiveSessionForUser,
   updateAuthUserRole,
-} from "@/features/auth/repositories"
+} from "@/features/auth/repositories/auth.repository"
 import type {
   CreateUserInput,
   UpdateUserRoleInput,
-} from "@/features/auth/schemas"
-import type { AuthActionResult, AuthUserDto } from "@/features/auth/types"
+} from "@/features/auth/schemas/auth.schema"
+import type {
+  AuthActionResult,
+  AuthUserDto,
+} from "@/features/auth/types/auth.types"
 import { createId } from "@/lib/utils"
 import { hashPassword } from "./password.service"
 

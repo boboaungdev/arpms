@@ -19,12 +19,9 @@ import {
   DeleteBusinessRowDialog,
   EditFinancialEntryDialog,
 } from "@/features/arpms/components/financial-entry-dialog"
-import {
-  CATEGORY_LABELS,
-  type BusinessLedgerRow,
-  type Property,
-  type RentalUnit,
-} from "@/features/arpms/types"
+import { CATEGORY_LABELS } from "@/features/arpms/types/categories"
+import type { Property, RentalUnit } from "@/features/arpms/types/domain"
+import type { BusinessLedgerRow } from "@/features/arpms/types/portfolio"
 import { formatDisplayDate } from "@/lib/format/date"
 import { formatMoneyFromGbp } from "@/lib/format/money"
 

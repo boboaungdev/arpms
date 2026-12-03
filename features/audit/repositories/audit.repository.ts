@@ -5,10 +5,10 @@ import type {
   AuditEntityType,
   AuditLogDto,
   AuditLogFilter,
-} from "@/features/audit/types"
-import type { UserRole } from "@/features/auth/types"
-import { getDb } from "@/lib/db"
-import { auditLogs } from "@/lib/db/schemas"
+} from "@/features/audit/types/audit.types"
+import type { UserRole } from "@/features/auth/types/auth.types"
+import { getDb } from "@/lib/db/client"
+import { auditLogs } from "@/lib/db/schemas/audit"
 
 function toIso(val: Date | string): string {
   return val instanceof Date ? val.toISOString() : String(val)

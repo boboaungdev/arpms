@@ -1,18 +1,22 @@
 import {
   findAllComplianceRecords,
   findAllOperationalEntries,
+} from "@/features/arpms/repositories/compliance.repository"
+import {
   findAllProperties,
   findAllUnits,
-} from "@/features/arpms/repositories"
+} from "@/features/arpms/repositories/properties.repository"
+import type {
+  ComplianceView,
+  OperationalEntryView,
+} from "@/features/arpms/types/compliance"
 import type {
   ComplianceRecord,
-  ComplianceView,
   OperationalEntry,
-  OperationalEntryView,
   Property,
   RentalUnit,
   TaxYear,
-} from "@/features/arpms/types"
+} from "@/features/arpms/types/domain"
 import { daysUntilDate, getReferenceTodayIso } from "@/lib/format/date"
 
 function getComplianceReferenceIso(): string {

@@ -1,4 +1,4 @@
-import type { SessionPayload, UserRole } from "@/features/auth/types"
+import type { SessionPayload, UserRole } from "@/features/auth/types/auth.types"
 
 export const AUTH_COOKIE_NAME = "arpms_session"
 export const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000 // 7 days

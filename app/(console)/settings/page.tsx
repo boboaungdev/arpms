@@ -12,17 +12,15 @@ import { AutomationPanel } from "@/features/arpms/components/automation-panel"
 import { BusinessTaxSettingsCard } from "@/features/arpms/components/business-tax-settings-card"
 import { CsvImporterPanel } from "@/features/arpms/components/csv-importer-panel"
 import {
-  buildPortfolioOverview,
   resolveArpmsContext,
   type ArpmsSearchParams,
-} from "@/features/arpms/services"
+} from "@/features/arpms/services/context.service"
+import { buildPortfolioOverview } from "@/features/arpms/services/portfolio.service"
 import { ChangePasswordCard } from "@/features/auth/components/change-password-card"
 import { TeamManagementCard } from "@/features/auth/components/team-management-card"
-import {
-  listAuthUsersService,
-  requireSession,
-} from "@/features/auth/services"
-import { isAdminRole } from "@/features/auth/types"
+import { requireSession } from "@/features/auth/services/session.service"
+import { listAuthUsersService } from "@/features/auth/services/user-management.service"
+import { isAdminRole } from "@/features/auth/types/auth.types"
 
 export default async function SettingsPage({
   searchParams,

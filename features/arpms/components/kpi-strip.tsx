@@ -6,7 +6,7 @@ import {
 } from "lucide-react"
 
 import { Card, CardContent } from "@/components/ui/card"
-import type { PortfolioOverviewModel } from "@/features/arpms/types"
+import type { PortfolioOverviewModel } from "@/features/arpms/types/portfolio"
 import { formatMoneyFromGbp } from "@/lib/format/money"
 
 export function KpiStrip({ model }: { model: PortfolioOverviewModel }) {

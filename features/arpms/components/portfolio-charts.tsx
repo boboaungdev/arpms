@@ -1,4 +1,4 @@
-import type { PortfolioOverviewModel } from "@/features/arpms/types"
+import type { PortfolioOverviewModel } from "@/features/arpms/types/portfolio"
 import { formatMoneyFromGbp } from "@/lib/format/money"
 
 export function PortfolioCharts({

@@ -1,11 +1,14 @@
-import { findAuditLogs, insertAuditLog } from "@/features/audit/repositories"
+import {
+  findAuditLogs,
+  insertAuditLog,
+} from "@/features/audit/repositories/audit.repository"
 import type {
   AuditAction,
   AuditEntityType,
   AuditLogDto,
   AuditLogFilter,
-} from "@/features/audit/types"
-import type { AuthUserDto } from "@/features/auth/types"
+} from "@/features/audit/types/audit.types"
+import type { AuthUserDto } from "@/features/auth/types/auth.types"
 import { createId } from "@/lib/utils"
 
 export interface RecordAuditParams {

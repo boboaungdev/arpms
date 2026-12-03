@@ -1,8 +1,8 @@
 import { asc, eq } from "drizzle-orm"
 
-import type { Property, RentalUnit } from "@/features/arpms/types"
-import { getDb } from "@/lib/db"
-import { properties, rentalUnits } from "@/lib/db/schemas"
+import type { Property, RentalUnit } from "@/features/arpms/types/domain"
+import { getDb } from "@/lib/db/client"
+import { properties, rentalUnits } from "@/lib/db/schemas/properties"
 
 function toIso(val: Date | string): string {
   return val instanceof Date ? val.toISOString() : String(val)

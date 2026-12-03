@@ -1,19 +1,16 @@
-import { recordAuditLog } from "@/features/audit/services"
+import { recordAuditLog } from "@/features/audit/services/audit.service"
 import {
   findAllProperties,
-  findAllTaxYears,
   findAllUnits,
   insertProperty,
-  insertTenancy,
   insertUnit,
   updateUnitFields,
-} from "@/features/arpms/repositories"
-import type {
-  ParsedDirectoryRow,
-  Property,
-  RentalUnit,
-} from "@/features/arpms/types"
-import type { AuthUserDto } from "@/features/auth/types"
+} from "@/features/arpms/repositories/properties.repository"
+import { findAllTaxYears } from "@/features/arpms/repositories/rent-ledger.repository"
+import { insertTenancy } from "@/features/arpms/repositories/tenancies.repository"
+import type { ParsedDirectoryRow } from "@/features/arpms/types/actions"
+import type { Property, RentalUnit } from "@/features/arpms/types/domain"
+import type { AuthUserDto } from "@/features/auth/types/auth.types"
 import { getReferenceTodayIso } from "@/lib/format/date"
 import { createId } from "@/lib/utils"
 

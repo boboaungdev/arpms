@@ -1,54 +1,65 @@
-import { recordAuditLog } from "@/features/audit/services"
+import { recordAuditLog } from "@/features/audit/services/audit.service"
 import {
-  clearTenancyChargesOnDelete,
-  closeActiveTenanciesForUnit,
-  convertFutureVoidChargesToTenancy,
   deleteComplianceRecordById,
   deleteOperationalEntryById,
-  deletePropertyById,
-  deleteRentPaymentById,
-  deleteTenancyById,
-  deleteUnitById,
-  findAllProperties,
-  findAllTaxYears,
-  findAllTenancies,
-  findAllUnits,
   findComplianceRecordById,
   findOperationalEntryById,
-  findPropertyById,
-  findRentPaymentById,
-  findTenancyById,
-  findUnitById,
-  findWeeklyChargesByTaxYear,
   insertComplianceRecord,
   insertOperationalEntry,
-  insertProperty,
-  insertRentPayment,
-  insertTenancy,
-  insertUnit,
   markComplianceRecordRenewed,
-  markFutureChargesVoidForTenancy,
-  updateBusinessSettingsRule,
   updateOperationalEntryFields,
+} from "@/features/arpms/repositories/compliance.repository"
+import {
+  deletePropertyById,
+  deleteUnitById,
+  findAllProperties,
+  findAllUnits,
+  findPropertyById,
+  findUnitById,
+  insertProperty,
+  insertUnit,
   updatePropertyFields,
-  updateTenancyFields,
   updateUnitFields,
-} from "@/features/arpms/repositories"
+} from "@/features/arpms/repositories/properties.repository"
+import {
+  clearTenancyChargesOnDelete,
+  convertFutureVoidChargesToTenancy,
+  deleteRentPaymentById,
+  findAllTaxYears,
+  findRentPaymentById,
+  findWeeklyChargesByTaxYear,
+  insertRentPayment,
+  markFutureChargesVoidForTenancy,
+} from "@/features/arpms/repositories/rent-ledger.repository"
+import { updateBusinessSettingsRule } from "@/features/arpms/repositories/settings.repository"
+import {
+  closeActiveTenanciesForUnit,
+  deleteTenancyById,
+  findAllTenancies,
+  findTenancyById,
+  insertTenancy,
+  updateTenancyFields,
+} from "@/features/arpms/repositories/tenancies.repository"
+import type { UpdateBusinessTaxSettingsInput } from "@/features/arpms/schemas/automation.schema"
 import type {
   CreateComplianceRecordInput,
   CreateOperationalEntryInput,
+  UpdateOperationalEntryInput,
+} from "@/features/arpms/schemas/compliance.schema"
+import type { RecordRentPaymentInput } from "@/features/arpms/schemas/payment.schema"
+import type {
   CreatePropertyInput,
   CreateUnitInput,
-  MoveInTenancyInput,
-  RecordRentPaymentInput,
-  UpdateBusinessTaxSettingsInput,
-  UpdateOperationalEntryInput,
   UpdatePropertyInput,
-  UpdateTenancyInput,
   UpdateUnitInput,
-} from "@/features/arpms/schemas"
-import type { ActionResult, BillingCadence } from "@/features/arpms/types"
-import type { AuthUserDto } from "@/features/auth/types"
+} from "@/features/arpms/schemas/property.schema"
+import type {
+  MoveInTenancyInput,
+  UpdateTenancyInput,
+} from "@/features/arpms/schemas/tenancy.schema"
+import type { ActionResult } from "@/features/arpms/types/actions"
+import type { BillingCadence } from "@/features/arpms/types/domain"
+import type { AuthUserDto } from "@/features/auth/types/auth.types"
 import { isValidIsoDate, snapToThursdayWcomm } from "@/lib/format/date"
 import { formatMoneyFromGbp, parseMajorToMinor } from "@/lib/format/money"
 import { createId } from "@/lib/utils"

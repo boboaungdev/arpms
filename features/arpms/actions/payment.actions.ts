@@ -5,13 +5,13 @@ import { revalidatePath } from "next/cache"
 import {
   deleteRentPaymentSchema,
   recordRentPaymentSchema,
-} from "@/features/arpms/schemas"
+} from "@/features/arpms/schemas/payment.schema"
 import {
   deleteRentPaymentService,
   recordRentPaymentService,
-} from "@/features/arpms/services"
-import type { ActionResult } from "@/features/arpms/types"
-import { requireAdminActionSession } from "@/features/auth/services"
+} from "@/features/arpms/services/mutations.service"
+import type { ActionResult } from "@/features/arpms/types/actions"
+import { requireAdminActionSession } from "@/features/auth/services/session.service"
 
 function cleanStr(val: FormDataEntryValue | null): string {
   return typeof val === "string" ? val.trim() : ""

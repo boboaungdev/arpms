@@ -16,15 +16,15 @@ import {
   EditTenancyDialog,
   MoveInTenantDialog,
 } from "@/features/arpms/components/property-unit-dialogs"
-import { getPortfolioDataset } from "@/features/arpms/repositories"
+import { getPortfolioDataset } from "@/features/arpms/repositories/settings.repository"
 import {
-  buildPortfolioOverview,
   pickParam,
   resolveArpmsContext,
   type ArpmsSearchParams,
-} from "@/features/arpms/services"
-import { requireSession } from "@/features/auth/services"
-import { canEditPortfolio } from "@/features/auth/types"
+} from "@/features/arpms/services/context.service"
+import { buildPortfolioOverview } from "@/features/arpms/services/portfolio.service"
+import { requireSession } from "@/features/auth/services/session.service"
+import { canEditPortfolio } from "@/features/auth/types/auth.types"
 import { formatDisplayDate } from "@/lib/format/date"
 import { formatMoneyFromGbp } from "@/lib/format/money"
 import { buildConsoleHref } from "@/lib/format/url"

@@ -14,16 +14,14 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
-import {
-  deleteOperationalEntryAction,
-} from "@/features/arpms/actions/compliance.actions"
+import { deleteOperationalEntryAction } from "@/features/arpms/actions/compliance.actions"
 import { deleteRentPaymentAction } from "@/features/arpms/actions/payment.actions"
 import {
   deletePropertyAction,
   deleteUnitAction,
 } from "@/features/arpms/actions/property.actions"
 import { deleteTenancyAction } from "@/features/arpms/actions/tenancy.actions"
-import type { ActionResult } from "@/features/arpms/types"
+import type { ActionResult } from "@/features/arpms/types/actions"
 
 export function ConfirmDeleteDialog({
   entityType,

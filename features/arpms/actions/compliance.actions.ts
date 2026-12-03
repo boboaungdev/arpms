@@ -9,7 +9,7 @@ import {
   deleteOperationalEntrySchema,
   markComplianceRenewedSchema,
   updateOperationalEntrySchema,
-} from "@/features/arpms/schemas"
+} from "@/features/arpms/schemas/compliance.schema"
 import {
   createComplianceRecordService,
   createOperationalEntryService,
@@ -17,9 +17,9 @@ import {
   deleteOperationalEntryService,
   markComplianceRenewedService,
   updateOperationalEntryService,
-} from "@/features/arpms/services"
-import type { ActionResult } from "@/features/arpms/types"
-import { requireAdminActionSession } from "@/features/auth/services"
+} from "@/features/arpms/services/mutations.service"
+import type { ActionResult } from "@/features/arpms/types/actions"
+import { requireAdminActionSession } from "@/features/auth/services/session.service"
 
 function cleanStr(val: FormDataEntryValue | null): string {
   return typeof val === "string" ? val.trim() : ""

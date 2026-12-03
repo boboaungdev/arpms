@@ -1,5 +1,0 @@
-export * from "./payment.schema"
-export * from "./property.schema"
-export * from "./tenancy.schema"
-export * from "./compliance.schema"
-export * from "./automation.schema"

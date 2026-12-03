@@ -11,10 +11,13 @@ import {
   ConsoleSidebarSkeleton,
   ConsoleTopbarSkeleton,
 } from "@/features/arpms/components/page-skeletons"
-import { getPortfolioDataset } from "@/features/arpms/repositories"
-import { getPropertyTree } from "@/features/arpms/services"
-import { requireSession } from "@/features/auth/services"
-import { canPrintReports, type AuthUserDto } from "@/features/auth/types"
+import { getPortfolioDataset } from "@/features/arpms/repositories/settings.repository"
+import { getPropertyTree } from "@/features/arpms/services/portfolio.service"
+import { requireSession } from "@/features/auth/services/session.service"
+import {
+  canPrintReports,
+  type AuthUserDto,
+} from "@/features/auth/types/auth.types"
 
 export const dynamic = "force-dynamic"
 

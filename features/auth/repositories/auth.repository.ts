@@ -4,9 +4,9 @@ import type {
   AuthUserDto,
   AuthUserWithSecrets,
   UserRole,
-} from "@/features/auth/types"
-import { getDb } from "@/lib/db"
-import { authUsers } from "@/lib/db/schemas"
+} from "@/features/auth/types/auth.types"
+import { getDb } from "@/lib/db/client"
+import { authUsers } from "@/lib/db/schemas/auth"
 
 function toIso(val: Date | string): string {
   return val instanceof Date ? val.toISOString() : String(val)

@@ -6,7 +6,7 @@ import {
 } from "lucide-react"
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import type { BusinessPnlSummary } from "@/features/arpms/types"
+import type { BusinessPnlSummary } from "@/features/arpms/types/portfolio"
 import { formatMoneyFromGbp } from "@/lib/format/money"
 
 export function BusinessPnlKpiStrip({ pnl }: { pnl: BusinessPnlSummary }) {

@@ -21,9 +21,12 @@ import {
 
 import { cn } from "cn"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import type { PropertyTreeNode } from "@/features/arpms/types"
+import type { PropertyTreeNode } from "@/features/arpms/types/portfolio"
 import { logoutAction } from "@/features/auth/actions/auth.actions"
-import { canViewAuditLog, type AuthUserDto } from "@/features/auth/types"
+import {
+  canViewAuditLog,
+  type AuthUserDto,
+} from "@/features/auth/types/auth.types"
 import { formatMoneyFromGbp } from "@/lib/format/money"
 import { buildConsoleHref, pickConsoleNavQuery } from "@/lib/format/url"
 

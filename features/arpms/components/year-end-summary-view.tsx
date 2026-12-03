@@ -1,7 +1,7 @@
 import * as React from "react"
 
 import { ScrollArea } from "@/components/ui/scroll-area"
-import type { YearEndSummaryModel } from "@/features/arpms/types"
+import type { YearEndSummaryModel } from "@/features/arpms/types/ledger"
 import { formatMoneyFromGbp } from "@/lib/format/money"
 
 export function YearEndSummaryView({

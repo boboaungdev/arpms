@@ -1,9 +1,9 @@
 import { cache } from "react"
 import { eq } from "drizzle-orm"
 
-import type { AutomationRule } from "@/features/arpms/types"
-import { getDb } from "@/lib/db"
-import { automationRules } from "@/lib/db/schemas"
+import type { AutomationRule } from "@/features/arpms/types/domain"
+import { getDb } from "@/lib/db/client"
+import { automationRules } from "@/lib/db/schemas/settings"
 import {
   findAllComplianceRecords,
   findAllOperationalEntries,

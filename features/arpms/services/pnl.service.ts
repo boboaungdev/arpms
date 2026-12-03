@@ -1,20 +1,20 @@
-import {
-  getPortfolioDataset,
-} from "@/features/arpms/repositories"
-import {
-  CATEGORY_LABELS,
-  type BusinessLedgerRow,
-  type BusinessPnlSummary,
-  type OperationalCategory,
-  type OperationalEntryKind,
-  type PnlCategorySummary,
-  type PnlMonthSeriesPoint,
-  type Property,
-  type PropertyPnlRow,
-  type RentalUnit,
-  type ResolvedScopeContext,
-  type TaxYear,
-} from "@/features/arpms/types"
+import { getPortfolioDataset } from "@/features/arpms/repositories/settings.repository"
+import { CATEGORY_LABELS } from "@/features/arpms/types/categories"
+import type {
+  OperationalCategory,
+  OperationalEntryKind,
+  Property,
+  RentalUnit,
+  TaxYear,
+} from "@/features/arpms/types/domain"
+import type {
+  BusinessLedgerRow,
+  BusinessPnlSummary,
+  PnlCategorySummary,
+  PnlMonthSeriesPoint,
+  PropertyPnlRow,
+  ResolvedScopeContext,
+} from "@/features/arpms/types/portfolio"
 import {
   formatMonthYear,
   getUkTaxYearMonths,

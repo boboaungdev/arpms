@@ -6,15 +6,18 @@ import {
   createUserSchema,
   updateUserRoleSchema,
   USER_ROLE_VALUES,
-} from "@/features/auth/schemas"
+} from "@/features/auth/schemas/auth.schema"
+import { requireAdminActionSession } from "@/features/auth/services/session.service"
 import {
   createUserService,
   deleteUserService,
-  requireAdminActionSession,
   revokeUserSessionService,
   updateUserRoleService,
-} from "@/features/auth/services"
-import type { AuthActionResult, UserRole } from "@/features/auth/types"
+} from "@/features/auth/services/user-management.service"
+import type {
+  AuthActionResult,
+  UserRole,
+} from "@/features/auth/types/auth.types"
 
 function cleanStr(val: FormDataEntryValue | null): string {
   return typeof val === "string" ? val.trim() : ""

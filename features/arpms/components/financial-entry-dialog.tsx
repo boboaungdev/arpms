@@ -25,16 +25,16 @@ import {
 } from "@/features/arpms/actions/compliance.actions"
 import { AppSelect } from "@/features/arpms/components/app-select"
 import { ConfirmDeleteDialog } from "@/features/arpms/components/confirm-delete-dialog"
-import {
-  CATEGORY_OPTIONS_BY_KIND,
-  type ActionResult,
-  type BusinessLedgerRow,
-  type OperationalCategory,
-  type OperationalEntryKind,
-  type PaymentMethod,
-  type Property,
-  type RentalUnit,
-} from "@/features/arpms/types"
+import type { ActionResult } from "@/features/arpms/types/actions"
+import { CATEGORY_OPTIONS_BY_KIND } from "@/features/arpms/types/categories"
+import type {
+  OperationalCategory,
+  OperationalEntryKind,
+  PaymentMethod,
+  Property,
+  RentalUnit,
+} from "@/features/arpms/types/domain"
+import type { BusinessLedgerRow } from "@/features/arpms/types/portfolio"
 import { getReferenceTodayIso } from "@/lib/format/date"
 import { formatMajorInput } from "@/lib/format/money"
 

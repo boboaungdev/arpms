@@ -7,8 +7,8 @@ import {
   findAuthUserById,
   setActiveSessionForUser,
   toPublicAuthUserDto,
-} from "@/features/auth/repositories"
-import type { AuthUserDto } from "@/features/auth/types"
+} from "@/features/auth/repositories/auth.repository"
+import type { AuthUserDto } from "@/features/auth/types/auth.types"
 import {
   AUTH_COOKIE_NAME,
   SESSION_TTL_MS,

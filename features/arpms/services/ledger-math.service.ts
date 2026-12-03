@@ -1,4 +1,4 @@
-import { getPortfolioDataset } from "@/features/arpms/repositories"
+import { getPortfolioDataset } from "@/features/arpms/repositories/settings.repository"
 import type {
   ComplianceRecord,
   OperationalEntry,
@@ -7,11 +7,13 @@ import type {
   RentPayment,
   TaxYear,
   Tenancy,
-  TenancyLedgerSummary,
-  UnitSnapshotView,
-  WeeklyLedgerRow,
   WeeklyRentCharge,
-} from "@/features/arpms/types"
+} from "@/features/arpms/types/domain"
+import type {
+  TenancyLedgerSummary,
+  WeeklyLedgerRow,
+} from "@/features/arpms/types/ledger"
+import type { UnitSnapshotView } from "@/features/arpms/types/portfolio"
 import { buildComplianceViewsFromData } from "./compliance.service"
 
 export function getActiveTenancyForUnit(

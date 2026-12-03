@@ -1,7 +1,7 @@
 import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js"
 import postgres from "postgres"
 
-import * as schema from "./schemas"
+import * as schema from "./schema"
 
 declare global {
   var __arpmsPgSql: postgres.Sql | undefined

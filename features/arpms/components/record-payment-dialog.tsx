@@ -20,11 +20,8 @@ import {
 import { Textarea } from "@/components/ui/textarea"
 import { recordRentPaymentAction } from "@/features/arpms/actions/payment.actions"
 import { AppSelect } from "@/features/arpms/components/app-select"
-import type {
-  ActionResult,
-  RentalUnit,
-  Tenancy,
-} from "@/features/arpms/types"
+import type { ActionResult } from "@/features/arpms/types/actions"
+import type { RentalUnit, Tenancy } from "@/features/arpms/types/domain"
 import {
   getReferenceTodayIso,
   snapToThursdayWcomm,

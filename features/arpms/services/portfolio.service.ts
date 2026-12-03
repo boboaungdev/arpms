@@ -1,11 +1,11 @@
-import { getPortfolioDataset } from "@/features/arpms/repositories"
+import { getPortfolioDataset } from "@/features/arpms/repositories/settings.repository"
+import type { TaxYear } from "@/features/arpms/types/domain"
 import type {
   PortfolioOverviewModel,
   PropertyRollupView,
   PropertyTreeNode,
   ResolvedScopeContext,
-  TaxYear,
-} from "@/features/arpms/types"
+} from "@/features/arpms/types/portfolio"
 import {
   buildComplianceViewsFromData,
   buildOperationalEntryViewsFromData,

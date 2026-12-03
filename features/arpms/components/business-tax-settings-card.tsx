@@ -15,7 +15,8 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { updateBusinessTaxSettingsAction } from "@/features/arpms/actions/automation.actions"
-import type { ActionResult, AutomationRule } from "@/features/arpms/types"
+import type { ActionResult } from "@/features/arpms/types/actions"
+import type { AutomationRule } from "@/features/arpms/types/domain"
 
 export function BusinessTaxSettingsCard({
   automationRule,

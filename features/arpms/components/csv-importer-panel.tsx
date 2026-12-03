@@ -16,7 +16,7 @@ import { ScrollArea } from "@/components/ui/scroll-area"
 import { Textarea } from "@/components/ui/textarea"
 import { importCsvDirectoryAction } from "@/features/arpms/actions/automation.actions"
 import { parseLegacyDirectoryCsv } from "@/features/arpms/services/csv-parser.service"
-import type { ParsedDirectoryRow } from "@/features/arpms/types"
+import type { ParsedDirectoryRow } from "@/features/arpms/types/actions"
 
 const CSV_FORMAT_PLACEHOLDER = `Address,Tenant Name,Rent (Weekly),Notes
 "42 Victoria Ave, Flat 1",Jane Smith,120,Weekly rent

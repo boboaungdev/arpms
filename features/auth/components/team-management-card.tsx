@@ -49,7 +49,7 @@ import type {
   AuthActionResult,
   AuthUserDto,
   UserRole,
-} from "@/features/auth/types"
+} from "@/features/auth/types/auth.types"
 
 const ROLE_OPTIONS = [
   { value: "admin", label: "Admin (Full Access)" },

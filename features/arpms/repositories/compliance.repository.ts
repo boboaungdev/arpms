@@ -1,8 +1,14 @@
 import { asc, desc, eq } from "drizzle-orm"
 
-import type { ComplianceRecord, OperationalEntry } from "@/features/arpms/types"
-import { getDb } from "@/lib/db"
-import { complianceRecords, operationalEntries } from "@/lib/db/schemas"
+import type {
+  ComplianceRecord,
+  OperationalEntry,
+} from "@/features/arpms/types/domain"
+import { getDb } from "@/lib/db/client"
+import {
+  complianceRecords,
+  operationalEntries,
+} from "@/lib/db/schemas/compliance"
 
 function toIsoOptional(val: Date | string | null | undefined): string | undefined {
   if (!val) return undefined

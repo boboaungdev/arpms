@@ -25,7 +25,8 @@ import {
   deleteOperationalEntryAction,
   markComplianceRenewedAction,
 } from "@/features/arpms/actions/compliance.actions"
-import type { ActionResult, Property, RentalUnit } from "@/features/arpms/types"
+import type { ActionResult } from "@/features/arpms/types/actions"
+import type { Property, RentalUnit } from "@/features/arpms/types/domain"
 import { getReferenceTodayIso } from "@/lib/format/date"
 
 export function AddComplianceDialog({

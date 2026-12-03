@@ -36,12 +36,12 @@ import {
   vacateUnitAction,
 } from "@/features/arpms/actions/tenancy.actions"
 import { AppSelect } from "@/features/arpms/components/app-select"
+import type { ActionResult } from "@/features/arpms/types/actions"
 import type {
-  ActionResult,
   Property,
   RentalUnit,
   Tenancy,
-} from "@/features/arpms/types"
+} from "@/features/arpms/types/domain"
 import { getReferenceTodayIso } from "@/lib/format/date"
 import { formatMajorInput } from "@/lib/format/money"
 

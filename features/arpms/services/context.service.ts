@@ -1,10 +1,10 @@
-import { getPortfolioDataset } from "@/features/arpms/repositories"
+import { getPortfolioDataset } from "@/features/arpms/repositories/settings.repository"
 import type {
   Property,
   RentalUnit,
-  ResolvedScopeContext,
   TaxYear,
-} from "@/features/arpms/types"
+} from "@/features/arpms/types/domain"
+import type { ResolvedScopeContext } from "@/features/arpms/types/portfolio"
 import {
   getUkTaxYearMonths,
   resolvePeriodRange,

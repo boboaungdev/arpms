@@ -16,7 +16,10 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { changePasswordAction } from "@/features/auth/actions/auth.actions"
-import type { AuthActionResult, AuthUserDto } from "@/features/auth/types"
+import type {
+  AuthActionResult,
+  AuthUserDto,
+} from "@/features/auth/types/auth.types"
 
 function formatUtcTimestamp(iso: string): string {
   if (!iso) return "—"

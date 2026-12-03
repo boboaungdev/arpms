@@ -30,17 +30,20 @@ import {
 } from "@/features/arpms/components/business-pnl-overview"
 import { FinancialEntryDialog } from "@/features/arpms/components/financial-entry-dialog"
 import { RecordPaymentDialog } from "@/features/arpms/components/record-payment-dialog"
-import { getPortfolioDataset } from "@/features/arpms/repositories"
+import { getPortfolioDataset } from "@/features/arpms/repositories/settings.repository"
 import {
-  buildBusinessPnlSummary,
-  buildPortfolioOverview,
   pickParam,
   resolveArpmsContext,
   type ArpmsSearchParams,
-} from "@/features/arpms/services"
-import { CATEGORY_LABELS } from "@/features/arpms/types"
-import { requireSession } from "@/features/auth/services"
-import { canEditPortfolio, canPrintReports } from "@/features/auth/types"
+} from "@/features/arpms/services/context.service"
+import { buildBusinessPnlSummary } from "@/features/arpms/services/pnl.service"
+import { buildPortfolioOverview } from "@/features/arpms/services/portfolio.service"
+import { CATEGORY_LABELS } from "@/features/arpms/types/categories"
+import { requireSession } from "@/features/auth/services/session.service"
+import {
+  canEditPortfolio,
+  canPrintReports,
+} from "@/features/auth/types/auth.types"
 import { formatDisplayDate } from "@/lib/format/date"
 import { formatMoneyFromGbp } from "@/lib/format/money"
 import { buildConsoleHref } from "@/lib/format/url"

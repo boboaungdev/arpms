@@ -10,14 +10,15 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { pickParam } from "@/features/arpms/services"
+import { pickParam } from "@/features/arpms/services/context.service"
 import { AuditLogFilters } from "@/features/audit/components/audit-filters"
-import { listAuditLogsService } from "@/features/audit/services"
-import type { AuditAction, AuditEntityType } from "@/features/audit/types"
-import {
-  listAuthUsersService,
-  requireAdminSession,
-} from "@/features/auth/services"
+import { listAuditLogsService } from "@/features/audit/services/audit.service"
+import type {
+  AuditAction,
+  AuditEntityType,
+} from "@/features/audit/types/audit.types"
+import { requireAdminSession } from "@/features/auth/services/session.service"
+import { listAuthUsersService } from "@/features/auth/services/user-management.service"
 
 function formatUtcDateTime(iso: string): string {
   return iso.slice(0, 19).replace("T", " ")

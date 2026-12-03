@@ -11,7 +11,7 @@ import {
   rolloverNewTaxYearAction,
   runNextWeekAutomationAction,
 } from "@/features/arpms/actions/automation.actions"
-import type { AutomationRule, TaxYear } from "@/features/arpms/types"
+import type { AutomationRule, TaxYear } from "@/features/arpms/types/domain"
 import { getCurrentUkTaxYearStartYear } from "@/lib/format/date"
 import { buildConsoleHref } from "@/lib/format/url"
 

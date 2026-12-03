@@ -6,17 +6,17 @@ import {
   importCsvDirectorySchema,
   rolloverNewTaxYearSchema,
   updateBusinessTaxSettingsSchema,
-} from "@/features/arpms/schemas"
+} from "@/features/arpms/schemas/automation.schema"
 import {
   catchUpTaxYearWeeks,
   createAndRolloverTaxYear,
   generateNextWeekCycle,
-  importParsedDirectoryRows,
-  parseLegacyDirectoryCsv,
-  updateBusinessTaxSettingsService,
-} from "@/features/arpms/services"
-import type { ActionResult } from "@/features/arpms/types"
-import { requireAdminActionSession } from "@/features/auth/services"
+} from "@/features/arpms/services/automation.service"
+import { importParsedDirectoryRows } from "@/features/arpms/services/csv-import.service"
+import { parseLegacyDirectoryCsv } from "@/features/arpms/services/csv-parser.service"
+import { updateBusinessTaxSettingsService } from "@/features/arpms/services/mutations.service"
+import type { ActionResult } from "@/features/arpms/types/actions"
+import { requireAdminActionSession } from "@/features/auth/services/session.service"
 
 export async function runNextWeekAutomationAction(
   taxYearId: string

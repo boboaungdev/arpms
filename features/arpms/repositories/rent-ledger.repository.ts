@@ -4,9 +4,13 @@ import type {
   RentPayment,
   TaxYear,
   WeeklyRentCharge,
-} from "@/features/arpms/types"
-import { getDb } from "@/lib/db"
-import { rentPayments, taxYears, weeklyRentCharges } from "@/lib/db/schemas"
+} from "@/features/arpms/types/domain"
+import { getDb } from "@/lib/db/client"
+import {
+  rentPayments,
+  taxYears,
+  weeklyRentCharges,
+} from "@/lib/db/schemas/rent-ledger"
 import {
   buildUkTaxYearRecord,
   getCurrentUkTaxYearStartYear,

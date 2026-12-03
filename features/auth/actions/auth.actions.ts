@@ -3,14 +3,17 @@
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 
-import { changePasswordSchema, loginSchema } from "@/features/auth/schemas"
+import {
+  changePasswordSchema,
+  loginSchema,
+} from "@/features/auth/schemas/auth.schema"
 import {
   changePasswordService,
   loginWithCredentialsService,
   logoutService,
-  requireActionSession,
-} from "@/features/auth/services"
-import type { AuthActionResult } from "@/features/auth/types"
+} from "@/features/auth/services/auth.service"
+import { requireActionSession } from "@/features/auth/services/session.service"
+import type { AuthActionResult } from "@/features/auth/types/auth.types"
 
 function cleanStr(val: FormDataEntryValue | null): string {
   return typeof val === "string" ? val : ""

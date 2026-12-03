@@ -1,17 +1,17 @@
 import { randomUUID } from "node:crypto"
 
-import { recordAuditLog } from "@/features/audit/services"
+import { recordAuditLog } from "@/features/audit/services/audit.service"
 import {
   findAuthUserById,
   findAuthUserByUsername,
   toPublicAuthUserDto,
   updateUserPasswordAndSession,
-} from "@/features/auth/repositories"
+} from "@/features/auth/repositories/auth.repository"
 import type {
   ChangePasswordInput,
   LoginInput,
-} from "@/features/auth/schemas"
-import type { AuthActionResult } from "@/features/auth/types"
+} from "@/features/auth/schemas/auth.schema"
+import type { AuthActionResult } from "@/features/auth/types/auth.types"
 import { hashPassword, verifyPassword } from "./password.service"
 import {
   clearCurrentSession,

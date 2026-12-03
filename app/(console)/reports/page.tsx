@@ -7,21 +7,23 @@ import {
 import { MonthlyReportView } from "@/features/arpms/components/monthly-report-view"
 import { ReportsSkeleton } from "@/features/arpms/components/page-skeletons"
 import {
-  buildBusinessPnlSummary,
-  buildMonthlyReport,
   listComplianceViews,
   listOperationalEntryViews,
+} from "@/features/arpms/services/compliance.service"
+import {
   pickParam,
   resolveArpmsContext,
   type ArpmsSearchParams,
-} from "@/features/arpms/services"
+} from "@/features/arpms/services/context.service"
+import { buildBusinessPnlSummary } from "@/features/arpms/services/pnl.service"
+import { buildMonthlyReport } from "@/features/arpms/services/reports.service"
+import { CATEGORY_LABELS } from "@/features/arpms/types/categories"
 import {
   ARPMS_REPORT_TEMPLATES,
-  CATEGORY_LABELS,
   isArpmsReportTemplateId,
-} from "@/features/arpms/types"
-import { requireSession } from "@/features/auth/services"
-import { canPrintReports } from "@/features/auth/types"
+} from "@/features/arpms/types/reports"
+import { requireSession } from "@/features/auth/services/session.service"
+import { canPrintReports } from "@/features/auth/types/auth.types"
 import { formatDisplayDate } from "@/lib/format/date"
 import { formatMoneyFromGbp } from "@/lib/format/money"
 

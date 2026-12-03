@@ -1,4 +1,4 @@
-import type { UserRole } from "@/features/auth/types"
+import type { UserRole } from "@/features/auth/types/auth.types"
 
 export type AuditAction =
   | "create"

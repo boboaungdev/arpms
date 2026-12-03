@@ -2,7 +2,7 @@ import { redirect } from "next/navigation"
 import { CalendarCheck, FileSpreadsheet, ShieldCheck } from "lucide-react"
 
 import { LoginForm } from "@/features/auth/components/login-form"
-import { checkSessionStatus } from "@/features/auth/services"
+import { checkSessionStatus } from "@/features/auth/services/session.service"
 
 export const dynamic = "force-dynamic"
 

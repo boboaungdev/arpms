@@ -1,11 +1,11 @@
-import { getPortfolioDataset } from "@/features/arpms/repositories"
+import { getPortfolioDataset } from "@/features/arpms/repositories/settings.repository"
+import type { TaxYear } from "@/features/arpms/types/domain"
 import type {
   MonthlyReportModel,
   MonthlyReportRow,
-  TaxYear,
   YearEndSummaryGroup,
   YearEndSummaryModel,
-} from "@/features/arpms/types"
+} from "@/features/arpms/types/ledger"
 import { formatMonthYear } from "@/lib/format/date"
 import {
   buildUnitSnapshotFromData,

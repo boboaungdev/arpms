@@ -24,16 +24,21 @@ import {
   ComplianceRowActions,
   DeleteOperationalButton,
 } from "@/features/arpms/components/compliance-and-notes-panels"
-import { getPortfolioDataset } from "@/features/arpms/repositories"
+import { getPortfolioDataset } from "@/features/arpms/repositories/settings.repository"
 import {
   listComplianceViews,
   listOperationalEntryViews,
+} from "@/features/arpms/services/compliance.service"
+import {
   pickParam,
   resolveArpmsContext,
   type ArpmsSearchParams,
-} from "@/features/arpms/services"
-import { requireSession } from "@/features/auth/services"
-import { canEditPortfolio, canPrintReports } from "@/features/auth/types"
+} from "@/features/arpms/services/context.service"
+import { requireSession } from "@/features/auth/services/session.service"
+import {
+  canEditPortfolio,
+  canPrintReports,
+} from "@/features/auth/types/auth.types"
 import { formatDisplayDate } from "@/lib/format/date"
 import { formatMoneyFromGbp } from "@/lib/format/money"
 import { buildConsoleHref } from "@/lib/format/url"

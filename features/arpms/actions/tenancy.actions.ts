@@ -7,15 +7,16 @@ import {
   moveInTenancySchema,
   updateTenancySchema,
   vacateUnitSchema,
-} from "@/features/arpms/schemas"
+} from "@/features/arpms/schemas/tenancy.schema"
 import {
   deleteTenancyService,
   moveInTenancyService,
   updateTenancyService,
   vacateUnitService,
-} from "@/features/arpms/services"
-import type { ActionResult, BillingCadence } from "@/features/arpms/types"
-import { requireAdminActionSession } from "@/features/auth/services"
+} from "@/features/arpms/services/mutations.service"
+import type { ActionResult } from "@/features/arpms/types/actions"
+import type { BillingCadence } from "@/features/arpms/types/domain"
+import { requireAdminActionSession } from "@/features/auth/services/session.service"
 
 function cleanStr(val: FormDataEntryValue | null): string {
   return typeof val === "string" ? val.trim() : ""

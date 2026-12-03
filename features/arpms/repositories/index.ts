@@ -1,5 +1,0 @@
-export * from "./properties.repository"
-export * from "./tenancies.repository"
-export * from "./rent-ledger.repository"
-export * from "./compliance.repository"
-export * from "./settings.repository"

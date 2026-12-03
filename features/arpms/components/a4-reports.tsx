@@ -11,11 +11,11 @@ import { ScrollArea } from "@/components/ui/scroll-area"
 import { AppSelect } from "@/features/arpms/components/app-select"
 import { useConsoleNavigation } from "@/features/arpms/components/navigation-transition"
 import { A4SheetSkeleton } from "@/features/arpms/components/page-skeletons"
+import type { TaxYear } from "@/features/arpms/types/domain"
 import {
   ARPMS_REPORT_TEMPLATES,
   type ArpmsReportTemplateId,
-  type TaxYear,
-} from "@/features/arpms/types"
+} from "@/features/arpms/types/reports"
 import type { PeriodMode, ResolvedPeriodRange } from "@/lib/format/date"
 import { buildConsoleHref } from "@/lib/format/url"
 
