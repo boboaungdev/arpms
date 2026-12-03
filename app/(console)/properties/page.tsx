@@ -86,7 +86,10 @@ export default async function PropertiesPage({
           <div className="flex flex-wrap items-center gap-2">
             <AddPropertyDialog />
             <AddUnitDialog properties={dataset.properties} />
-            <MoveInTenantDialog units={dataset.units} />
+            <MoveInTenantDialog
+              properties={dataset.properties}
+              units={dataset.units}
+            />
           </div>
         ) : null}
       </div>
@@ -327,6 +330,7 @@ export default async function PropertiesPage({
                           <>
                             <RecordPaymentDialog
                               taxYearId={ctx.taxYear.id}
+                              properties={dataset.properties}
                               units={dataset.units}
                               tenancies={dataset.tenancies}
                               defaultUnitId={snap.unit.id}
@@ -340,6 +344,7 @@ export default async function PropertiesPage({
                               <EditTenancyDialog tenancy={snap.activeTenancy} />
                             ) : (
                               <MoveInTenantDialog
+                                properties={dataset.properties}
                                 units={dataset.units}
                                 defaultUnitId={snap.unit.id}
                                 trigger={

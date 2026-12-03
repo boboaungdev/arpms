@@ -7,6 +7,7 @@ import type {
 import type { ResolvedScopeContext } from "@/features/arpms/types/portfolio"
 import {
   getUkTaxYearMonths,
+  pickActiveTaxYear,
   resolvePeriodRange,
   type ResolvedPeriodRange,
 } from "@/lib/format/date"
@@ -150,20 +151,30 @@ export async function resolveArpmsContext(
   scope: ResolvedScopeContext
 }> {
   const rawFy = pickParam(rawSearchParams.fy)
+  const rawMonth = pickParam(rawSearchParams.month)
+  const rawWeek = pickParam(rawSearchParams.week)
+  const rawFrom = pickParam(rawSearchParams.from)
   const { taxYears, properties, units } = await getPortfolioDataset(rawFy)
 
+  const refDateForFy =
+    rawMonth && /^\d{4}-\d{2}$/.test(rawMonth)
+      ? `${rawMonth}-15`
+      : rawWeek || rawFrom || undefined
+
   const taxYear =
-    (rawFy ? taxYears.find((y) => y.id === rawFy) : undefined) ?? taxYears[0]
+    (rawFy ? taxYears.find((y) => y.id === rawFy) : undefined) ??
+    pickActiveTaxYear(taxYears, refDateForFy) ??
+    taxYears[0]
 
   const rawYear = pickParam(rawSearchParams.year)
   const matchedYearFy = rawYear ? taxYears.find((y) => y.id === rawYear) : undefined
 
   const period = resolvePeriodRange({
     mode: pickParam(rawSearchParams.mode),
-    month: pickParam(rawSearchParams.month),
-    week: pickParam(rawSearchParams.week),
+    month: rawMonth,
+    week: rawWeek,
     year: rawYear,
-    from: pickParam(rawSearchParams.from),
+    from: rawFrom,
     to: pickParam(rawSearchParams.to),
     fallbackTaxYear: matchedYearFy ?? taxYear,
   })

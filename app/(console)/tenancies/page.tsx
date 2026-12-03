@@ -76,7 +76,12 @@ export default async function TenanciesPage({
           </p>
         </div>
 
-        {canEdit ? <MoveInTenantDialog units={dataset.units} /> : null}
+        {canEdit ? (
+          <MoveInTenantDialog
+            properties={dataset.properties}
+            units={dataset.units}
+          />
+        ) : null}
       </div>
 
       <div className="grid gap-3 sm:grid-cols-3">

@@ -3,12 +3,14 @@
 import { revalidatePath } from "next/cache"
 
 import {
+  adminUpdateUsernameSchema,
   createUserSchema,
   updateUserRoleSchema,
   USER_ROLE_VALUES,
 } from "@/features/auth/schemas/auth.schema"
 import { requireAdminActionSession } from "@/features/auth/services/session.service"
 import {
+  adminUpdateUsernameService,
   createUserService,
   deleteUserService,
   revokeUserSessionService,
@@ -65,6 +67,30 @@ export async function updateUserRoleAction(
   }
 
   const res = await updateUserRoleService(auth.user, parsed.data)
+  if (res.ok) revalidatePath("/", "layout")
+  return res
+}
+
+export async function adminUpdateUsernameAction(
+  _prev: AuthActionResult | null,
+  formData: FormData
+): Promise<AuthActionResult> {
+  const auth = await requireAdminActionSession()
+  if (!auth.ok) return { ok: false, message: auth.message }
+
+  const parsed = adminUpdateUsernameSchema.safeParse({
+    userId: cleanStr(formData.get("userId")),
+    newUsername: cleanStr(formData.get("newUsername")),
+  })
+
+  if (!parsed.success) {
+    return {
+      ok: false,
+      message: parsed.error.issues[0]?.message ?? "Invalid username update.",
+    }
+  }
+
+  const res = await adminUpdateUsernameService(auth.user, parsed.data)
   if (res.ok) revalidatePath("/", "layout")
   return res
 }

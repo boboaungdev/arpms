@@ -442,6 +442,7 @@ export default async function ArpmsOverviewPage({
                         <TableCell className="text-right">
                           <RecordPaymentDialog
                             taxYearId={ctx.taxYear.id}
+                            properties={dataset.properties}
                             units={dataset.units}
                             tenancies={dataset.tenancies}
                             defaultUnitId={snap.unit.id}

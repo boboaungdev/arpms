@@ -101,6 +101,7 @@ export default async function FinancialLedgerPage({
             <>
               <RecordPaymentDialog
                 taxYearId={ctx.taxYear.id}
+                properties={dataset.properties}
                 units={dataset.units}
                 tenancies={dataset.tenancies}
               />
@@ -185,6 +186,7 @@ export default async function FinancialLedgerPage({
               {canEdit ? (
                 <RecordPaymentDialog
                   taxYearId={ctx.taxYear.id}
+                  properties={dataset.properties}
                   units={dataset.units}
                   tenancies={dataset.tenancies}
                 />
@@ -260,6 +262,7 @@ export default async function FinancialLedgerPage({
                         <TableCell className="text-right">
                           <RecordPaymentDialog
                             taxYearId={ctx.taxYear.id}
+                            properties={dataset.properties}
                             units={dataset.units}
                             tenancies={dataset.tenancies}
                             defaultUnitId={r.unit.id}

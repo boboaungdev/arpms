@@ -35,7 +35,10 @@ import {
   updateTenancyAction,
   vacateUnitAction,
 } from "@/features/arpms/actions/tenancy.actions"
-import { AppSelect } from "@/features/arpms/components/app-select"
+import {
+  AppSelect,
+  type AppSelectGroup,
+} from "@/features/arpms/components/app-select"
 import type { ActionResult } from "@/features/arpms/types/actions"
 import type {
   Property,
@@ -445,11 +448,54 @@ export function EditUnitDialog({
   )
 }
 
+function buildUnitGroupsForMoveIn(
+  units: RentalUnit[],
+  properties?: Property[]
+): AppSelectGroup[] {
+  const propMap = new Map((properties ?? []).map((p) => [p.id, p.name]))
+  const grouped = new Map<string, { label: string; units: RentalUnit[] }>()
+
+  if (properties && properties.length > 0) {
+    for (const p of properties) {
+      grouped.set(p.id, { label: p.name, units: [] })
+    }
+  }
+
+  for (const u of units) {
+    const existing = grouped.get(u.propertyId)
+    if (existing) {
+      existing.units.push(u)
+    } else {
+      const fallbackLabel =
+        propMap.get(u.propertyId) ??
+        u.displayName.split(",")[0]?.trim() ??
+        u.propertyId
+      grouped.set(u.propertyId, { label: fallbackLabel, units: [u] })
+    }
+  }
+
+  return Array.from(grouped.values())
+    .filter((g) => g.units.length > 0)
+    .map((g) => ({
+      label: `${g.label} (${g.units.length})`,
+      options: g.units.map((u) => {
+        const pcmText = `£${((u.weeklyRentMinorGbp * 52) / 1200).toFixed(2)}/mo (PCM)`
+        return {
+          value: u.id,
+          label: `${u.unitLabel} · ${pcmText}`,
+          selectedLabel: `${u.displayName} (${pcmText})`,
+        }
+      }),
+    }))
+}
+
 export function MoveInTenantDialog({
+  properties,
   units,
   defaultUnitId,
   trigger,
 }: {
+  properties?: Property[]
   units: RentalUnit[]
   defaultUnitId?: string
   trigger?: React.ReactElement
@@ -481,6 +527,7 @@ export function MoveInTenantDialog({
         </DialogHeader>
         <MoveInForm
           key={formKey}
+          properties={properties}
           units={units}
           defaultUnitId={defaultUnitId}
           onDone={() => setOpen(false)}
@@ -491,10 +538,12 @@ export function MoveInTenantDialog({
 }
 
 function MoveInForm({
+  properties,
   units,
   defaultUnitId,
   onDone,
 }: {
+  properties?: Property[]
   units: RentalUnit[]
   defaultUnitId?: string
   onDone: () => void
@@ -544,10 +593,7 @@ function MoveInForm({
           value={selectedUnitId}
           placeholder="No rental units available"
           onValueChange={handleUnitChange}
-          options={units.map((u) => ({
-            value: u.id,
-            label: `${u.displayName} (£${((u.weeklyRentMinorGbp * 52) / 1200).toFixed(2)}/month PCM)`,
-          }))}
+          groups={buildUnitGroupsForMoveIn(units, properties)}
         />
       </div>
       <div className="space-y-1.5">

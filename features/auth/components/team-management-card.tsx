@@ -6,6 +6,7 @@ import {
   LogOut,
   Shield,
   Trash2,
+  UserPen,
   UserPlus,
   Users,
 } from "lucide-react"
@@ -40,6 +41,7 @@ import {
 } from "@/components/ui/table"
 import { AppSelect } from "@/features/arpms/components/app-select"
 import {
+  adminUpdateUsernameAction,
   createUserAction,
   deleteUserAction,
   revokeUserSessionAction,
@@ -187,6 +189,14 @@ export function TeamManagementCard({
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="inline-flex items-center justify-end gap-1">
+                      <RenameUserDialog
+                        user={u}
+                        isSelf={isSelf}
+                        onRenamed={(res) => {
+                          setFeedback(res)
+                          router.refresh()
+                        }}
+                      />
                       {u.hasActiveSession && !isSelf ? (
                         <Button
                           size="xs"
@@ -313,6 +323,105 @@ function AddUserFormInner({
       <DialogFooter>
         <Button type="submit" disabled={pending}>
           {pending ? "Creating..." : "Create Account"}
+        </Button>
+      </DialogFooter>
+    </form>
+  )
+}
+
+function RenameUserDialog({
+  user,
+  isSelf,
+  onRenamed,
+}: {
+  user: AuthUserDto
+  isSelf: boolean
+  onRenamed: (res: AuthActionResult) => void
+}) {
+  const [open, setOpen] = React.useState(false)
+  const formKey = `${open ? "open" : "closed"}-${user.id}-${user.username}`
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger
+        render={
+          <Button
+            size="xs"
+            variant="outline"
+            title={`Rename ${user.username}`}
+            aria-label={`Rename ${user.username}`}
+          >
+            <UserPen className="size-3" />
+            Rename
+          </Button>
+        }
+      />
+      <DialogContent className="sm:max-w-sm">
+        <DialogHeader>
+          <DialogTitle>Rename User ({user.username})</DialogTitle>
+          <DialogDescription>
+            {isSelf
+              ? "Updates your login username, syncs database records, and refreshes your active session."
+              : "Updates their login username, syncs database records, and signs out their active device so they sign back in with the new username."}
+          </DialogDescription>
+        </DialogHeader>
+        <RenameUserFormInner
+          key={formKey}
+          user={user}
+          onSuccess={(res) => {
+            setOpen(false)
+            onRenamed(res)
+          }}
+        />
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function RenameUserFormInner({
+  user,
+  onSuccess,
+}: {
+  user: AuthUserDto
+  onSuccess: (res: AuthActionResult) => void
+}) {
+  const [state, formAction, pending] = React.useActionState(
+    async (prev: AuthActionResult | null, fd: FormData) => {
+      const res = await adminUpdateUsernameAction(prev, fd)
+      if (res.ok) onSuccess(res)
+      return res
+    },
+    null
+  )
+
+  return (
+    <form action={formAction} className="space-y-3">
+      <input type="hidden" name="userId" value={user.id} />
+      <div className="space-y-1.5">
+        <Label htmlFor={`rename-${user.id}`}>New Username</Label>
+        <Input
+          id={`rename-${user.id}`}
+          name="newUsername"
+          defaultValue={user.username}
+          minLength={2}
+          maxLength={40}
+          pattern="[a-zA-Z0-9._-]+"
+          className="font-mono"
+          required
+        />
+        <p className="text-[11px] text-muted-foreground">
+          Lowercase letters, numbers, <code>.</code>, <code>_</code> or{" "}
+          <code>-</code> (2–40 chars).
+        </p>
+      </div>
+
+      {state?.message && !state.ok ? (
+        <p className="text-xs text-destructive">{state.message}</p>
+      ) : null}
+
+      <DialogFooter>
+        <Button type="submit" disabled={pending}>
+          {pending ? "Saving..." : "Save Username"}
         </Button>
       </DialogFooter>
     </form>

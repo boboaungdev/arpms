@@ -112,7 +112,7 @@ export function FinancialEntryDialog({
           </Button>
         }
       />
-      <DialogContent className="flex max-h-[90dvh] flex-col overflow-hidden p-0 sm:max-w-lg">
+      <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg">
         <DialogHeader className="shrink-0 border-b p-4">
           <DialogTitle className="flex items-center gap-2 text-sm">
             <Receipt className="size-4" />
@@ -123,18 +123,16 @@ export function FinancialEntryDialog({
             with reference and description.
           </DialogDescription>
         </DialogHeader>
-        <ScrollArea className="min-h-0 flex-1">
-          <FinancialEntryForm
-            key={formKey}
-            mode="create"
-            properties={properties}
-            units={units}
-            initialKind={defaultKind}
-            initialPropertyId={defaultPropertyId ?? properties[0]?.id ?? ""}
-            initialUnitId={defaultUnitId ?? ""}
-            onDone={() => setOpen(false)}
-          />
-        </ScrollArea>
+        <FinancialEntryForm
+          key={formKey}
+          mode="create"
+          properties={properties}
+          units={units}
+          initialKind={defaultKind}
+          initialPropertyId={defaultPropertyId ?? properties[0]?.id ?? ""}
+          initialUnitId={defaultUnitId ?? ""}
+          onDone={() => setOpen(false)}
+        />
       </DialogContent>
     </Dialog>
   )
@@ -166,7 +164,7 @@ export function EditFinancialEntryDialog({
           </Button>
         }
       />
-      <DialogContent className="flex max-h-[90dvh] flex-col overflow-hidden p-0 sm:max-w-lg">
+      <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg">
         <DialogHeader className="shrink-0 border-b p-4">
           <DialogTitle className="text-sm">Edit Financial Entry</DialogTitle>
           <DialogDescription className="text-xs">
@@ -174,19 +172,17 @@ export function EditFinancialEntryDialog({
             Your edit will be stamped under your signed-in account and logged.
           </DialogDescription>
         </DialogHeader>
-        <ScrollArea className="min-h-0 flex-1">
-          <FinancialEntryForm
-            key={formKey}
-            mode="edit"
-            properties={properties}
-            units={units}
-            existingRow={row}
-            initialKind={row.kind}
-            initialPropertyId={row.propertyId}
-            initialUnitId={row.unitId ?? ""}
-            onDone={() => setOpen(false)}
-          />
-        </ScrollArea>
+        <FinancialEntryForm
+          key={formKey}
+          mode="edit"
+          properties={properties}
+          units={units}
+          existingRow={row}
+          initialKind={row.kind}
+          initialPropertyId={row.propertyId}
+          initialUnitId={row.unitId ?? ""}
+          onDone={() => setOpen(false)}
+        />
       </DialogContent>
     </Dialog>
   )
@@ -264,11 +260,20 @@ function FinancialEntryForm({
   const defaultDate = existingRow?.entryDate ?? getReferenceTodayIso()
 
   return (
-    <form action={formAction} className="space-y-3.5 p-4">
+    <form
+      action={formAction}
+      className="flex min-h-0 flex-1 flex-col overflow-hidden"
+    >
       {mode === "edit" && existingRow ? (
         <input type="hidden" name="entryId" value={existingRow.id} />
       ) : null}
       <input type="hidden" name="kind" value={kind} />
+
+      <ScrollArea
+        className="min-h-0 flex-1"
+        viewportClassName="max-h-[calc(90dvh-11rem)]"
+      >
+        <div className="space-y-3.5 p-4">
 
       <div className="space-y-1.5">
         <Label>Entry Type</Label>
@@ -434,33 +439,37 @@ function FinancialEntryForm({
         </div>
       </div>
 
-      <div className="space-y-1.5">
-        <Label htmlFor="fin-notes">Notes</Label>
-        <Textarea
-          id="fin-notes"
-          name="notes"
-          rows={2}
-          defaultValue={existingRow?.notes ?? ""}
-          placeholder="Optional details for statements & audit trail..."
-          maxLength={2000}
-        />
+          <div className="space-y-1.5">
+            <Label htmlFor="fin-notes">Notes</Label>
+            <Textarea
+              id="fin-notes"
+              name="notes"
+              rows={2}
+              defaultValue={existingRow?.notes ?? ""}
+              placeholder="Optional details for statements & audit trail..."
+              maxLength={2000}
+            />
+          </div>
+        </div>
+      </ScrollArea>
+
+      <div className="shrink-0 space-y-2 border-t bg-background p-4">
+        {state?.message && !state.ok ? (
+          <p className="border border-destructive/40 bg-destructive/10 px-2.5 py-1.5 text-xs text-destructive">
+            {state.message}
+          </p>
+        ) : null}
+
+        <DialogFooter>
+          <Button type="submit" disabled={pending} className="w-full sm:w-auto">
+            {pending
+              ? "Saving..."
+              : mode === "edit"
+                ? "Save Changes"
+                : `Save ${kind.charAt(0).toUpperCase() + kind.slice(1)}`}
+          </Button>
+        </DialogFooter>
       </div>
-
-      {state?.message && !state.ok ? (
-        <p className="border border-destructive/40 bg-destructive/10 px-2.5 py-1.5 text-xs text-destructive">
-          {state.message}
-        </p>
-      ) : null}
-
-      <DialogFooter className="pt-1">
-        <Button type="submit" disabled={pending} className="w-full sm:w-auto">
-          {pending
-            ? "Saving..."
-            : mode === "edit"
-              ? "Save Changes"
-              : `Save ${kind.charAt(0).toUpperCase() + kind.slice(1)}`}
-        </Button>
-      </DialogFooter>
     </form>
   )
 }

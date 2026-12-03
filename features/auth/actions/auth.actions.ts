@@ -5,9 +5,11 @@ import { redirect } from "next/navigation"
 
 import {
   changePasswordSchema,
+  changeUsernameSchema,
   loginSchema,
 } from "@/features/auth/schemas/auth.schema"
 import {
+  changeOwnUsernameService,
   changePasswordService,
   loginWithCredentialsService,
   logoutService,
@@ -73,5 +75,31 @@ export async function changePasswordAction(
 
   const res = await changePasswordService(auth.user.id, parsed.data)
   if (res.ok) revalidatePath("/settings")
+  return res
+}
+
+export async function changeUsernameAction(
+  _prev: AuthActionResult | null,
+  formData: FormData
+): Promise<AuthActionResult> {
+  const auth = await requireActionSession()
+  if (!auth.ok) {
+    return { ok: false, message: auth.message }
+  }
+
+  const parsed = changeUsernameSchema.safeParse({
+    newUsername: cleanStr(formData.get("newUsername")).trim(),
+    currentPassword: cleanStr(formData.get("currentPassword")),
+  })
+
+  if (!parsed.success) {
+    return {
+      ok: false,
+      message: parsed.error.issues[0]?.message ?? "Invalid username input.",
+    }
+  }
+
+  const res = await changeOwnUsernameService(auth.user.id, parsed.data)
+  if (res.ok) revalidatePath("/", "layout")
   return res
 }

@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm"
 import type { AutomationRule } from "@/features/arpms/types/domain"
 import { getDb } from "@/lib/db/client"
 import { automationRules } from "@/lib/db/schemas/settings"
+import { pickActiveTaxYear } from "@/lib/format/date"
 import {
   findAllComplianceRecords,
   findAllOperationalEntries,
@@ -99,7 +100,7 @@ const loadDatasetForTaxYearId = cache(async (activeTaxYearId: string) => {
   const activeTaxYear =
     (activeTaxYearId
       ? taxYears.find((y) => y.id === activeTaxYearId)
-      : undefined) ?? taxYears[0]
+      : undefined) ?? pickActiveTaxYear(taxYears)
 
   const [
     properties,
@@ -146,6 +147,6 @@ export const getPortfolioDataset = cache(async (taxYearId?: string) => {
   const taxYears = await getCachedTaxYears()
   const activeTaxYear =
     (taxYearId ? taxYears.find((y) => y.id === taxYearId) : undefined) ??
-    taxYears[0]
+    pickActiveTaxYear(taxYears)
   return loadDatasetForTaxYearId(activeTaxYear?.id ?? "")
 })

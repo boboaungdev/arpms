@@ -7,6 +7,13 @@ import type {
 } from "@/features/auth/types/auth.types"
 import { getDb } from "@/lib/db/client"
 import { authUsers } from "@/lib/db/schemas/auth"
+import {
+  complianceRecords,
+  operationalEntries,
+} from "@/lib/db/schemas/compliance"
+import { properties, rentalUnits } from "@/lib/db/schemas/properties"
+import { rentPayments } from "@/lib/db/schemas/rent-ledger"
+import { tenancies } from "@/lib/db/schemas/tenancies"
 
 function toIso(val: Date | string): string {
   return val instanceof Date ? val.toISOString() : String(val)
@@ -132,6 +139,85 @@ export async function updateUserPasswordAndSession(
     .where(eq(authUsers.id, userId))
     .returning()
   return updated ? mapDbUser(updated) : null
+}
+
+export async function updateUsernameAcrossDatabase(params: {
+  userId: string
+  oldUsername: string
+  newUsername: string
+  nextSessionId: string | null
+}): Promise<AuthUserWithSecrets | null> {
+  const normalizedNew = params.newUsername.trim().toLowerCase()
+  const normalizedOld = params.oldUsername.trim().toLowerCase()
+  const db = getDb()
+
+  return db.transaction(async (tx) => {
+    const [updated] = await tx
+      .update(authUsers)
+      .set({
+        username: normalizedNew,
+        activeSessionId: params.nextSessionId,
+        updatedAt: new Date(),
+      })
+      .where(eq(authUsers.id, params.userId))
+      .returning()
+
+    if (!updated) return null
+
+    if (normalizedOld !== normalizedNew) {
+      await tx
+        .update(properties)
+        .set({ createdBy: normalizedNew })
+        .where(eq(properties.createdBy, normalizedOld))
+      await tx
+        .update(properties)
+        .set({ updatedBy: normalizedNew })
+        .where(eq(properties.updatedBy, normalizedOld))
+
+      await tx
+        .update(rentalUnits)
+        .set({ createdBy: normalizedNew })
+        .where(eq(rentalUnits.createdBy, normalizedOld))
+      await tx
+        .update(rentalUnits)
+        .set({ updatedBy: normalizedNew })
+        .where(eq(rentalUnits.updatedBy, normalizedOld))
+
+      await tx
+        .update(tenancies)
+        .set({ createdBy: normalizedNew })
+        .where(eq(tenancies.createdBy, normalizedOld))
+      await tx
+        .update(tenancies)
+        .set({ updatedBy: normalizedNew })
+        .where(eq(tenancies.updatedBy, normalizedOld))
+
+      await tx
+        .update(rentPayments)
+        .set({ createdBy: normalizedNew })
+        .where(eq(rentPayments.createdBy, normalizedOld))
+
+      await tx
+        .update(complianceRecords)
+        .set({ createdBy: normalizedNew })
+        .where(eq(complianceRecords.createdBy, normalizedOld))
+      await tx
+        .update(complianceRecords)
+        .set({ updatedBy: normalizedNew })
+        .where(eq(complianceRecords.updatedBy, normalizedOld))
+
+      await tx
+        .update(operationalEntries)
+        .set({ createdBy: normalizedNew })
+        .where(eq(operationalEntries.createdBy, normalizedOld))
+      await tx
+        .update(operationalEntries)
+        .set({ updatedBy: normalizedNew })
+        .where(eq(operationalEntries.updatedBy, normalizedOld))
+    }
+
+    return mapDbUser(updated)
+  })
 }
 
 export async function deleteAuthUserById(userId: string): Promise<boolean> {

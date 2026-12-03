@@ -148,6 +148,7 @@ export default async function UnitDetailPage({
             <>
               <RecordPaymentDialog
                 taxYearId={ctx.taxYear.id}
+                properties={dataset.properties}
                 units={dataset.units}
                 tenancies={dataset.tenancies}
                 defaultUnitId={unit.id}
@@ -174,6 +175,7 @@ export default async function UnitDetailPage({
                 }
               />
               <MoveInTenantDialog
+                properties={dataset.properties}
                 units={dataset.units}
                 defaultUnitId={unit.id}
                 trigger={

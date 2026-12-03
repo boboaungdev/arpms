@@ -460,31 +460,31 @@ export function SettingsSkeleton() {
           </div>
           <Skeleton className="h-5 w-24" />
         </CardHeader>
-        <CardContent className="grid gap-6 pt-4 lg:grid-cols-12">
-          <div className="space-y-2.5 border border-border bg-muted/30 p-3 lg:col-span-5">
+        <CardContent className="space-y-6 pt-4">
+          <div className="grid gap-3 border border-border bg-muted/30 p-3 sm:grid-cols-2 lg:grid-cols-5">
             {Array.from({ length: 5 }).map((_, i) => (
-              <div key={i} className="flex justify-between py-1">
-                <Skeleton className="h-3 w-20" />
-                <Skeleton className="h-3 w-28" />
+              <div key={i} className="space-y-1.5">
+                <Skeleton className="h-2.5 w-16" />
+                <Skeleton className="h-3.5 w-24" />
               </div>
             ))}
           </div>
-          <div className="space-y-3 lg:col-span-7">
-            <div className="space-y-1.5">
-              <Skeleton className="h-3.5 w-28" />
+          <div className="grid gap-6 lg:grid-cols-12">
+            <div className="space-y-3 border border-border p-4 lg:col-span-5">
+              <Skeleton className="h-4 w-36" />
               <Skeleton className="h-9 w-full" />
+              <Skeleton className="h-9 w-full" />
+              <Skeleton className="h-8 w-36" />
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Skeleton className="h-3.5 w-36" />
+            <div className="space-y-3 border border-border p-4 lg:col-span-7">
+              <Skeleton className="h-4 w-36" />
+              <Skeleton className="h-9 w-full" />
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Skeleton className="h-9 w-full" />
                 <Skeleton className="h-9 w-full" />
               </div>
-              <div className="space-y-1.5">
-                <Skeleton className="h-3.5 w-36" />
-                <Skeleton className="h-9 w-full" />
-              </div>
+              <Skeleton className="h-8 w-36" />
             </div>
-            <Skeleton className="h-8 w-36" />
           </div>
         </CardContent>
       </Card>

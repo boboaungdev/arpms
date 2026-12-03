@@ -2,7 +2,14 @@
 
 import * as React from "react"
 import { useRouter } from "next/navigation"
-import { CheckCircle2, Eye, EyeOff, KeyRound, ShieldCheck } from "lucide-react"
+import {
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  KeyRound,
+  ShieldCheck,
+  UserPen,
+} from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -15,7 +22,10 @@ import {
 } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { changePasswordAction } from "@/features/auth/actions/auth.actions"
+import {
+  changePasswordAction,
+  changeUsernameAction,
+} from "@/features/auth/actions/auth.actions"
 import type {
   AuthActionResult,
   AuthUserDto,
@@ -70,14 +80,30 @@ function PasswordField({
 
 export function ChangePasswordCard({ user }: { user: AuthUserDto }) {
   const router = useRouter()
-  const formRef = React.useRef<HTMLFormElement>(null)
-  const [resetTick, setResetTick] = React.useState(0)
-  const [state, formAction, pending] = React.useActionState(
+  const passwordFormRef = React.useRef<HTMLFormElement>(null)
+  const usernameFormRef = React.useRef<HTMLFormElement>(null)
+  const [pwResetTick, setPwResetTick] = React.useState(0)
+  const [userResetTick, setUserResetTick] = React.useState(0)
+
+  const [pwState, pwFormAction, pwPending] = React.useActionState(
     async (prev: AuthActionResult | null, fd: FormData) => {
       const res = await changePasswordAction(prev, fd)
       if (res.ok) {
-        formRef.current?.reset()
-        setResetTick((n) => n + 1)
+        passwordFormRef.current?.reset()
+        setPwResetTick((n) => n + 1)
+        router.refresh()
+      }
+      return res
+    },
+    null
+  )
+
+  const [userState, userFormAction, userPending] = React.useActionState(
+    async (prev: AuthActionResult | null, fd: FormData) => {
+      const res = await changeUsernameAction(prev, fd)
+      if (res.ok) {
+        usernameFormRef.current?.reset()
+        setUserResetTick((n) => n + 1)
         router.refresh()
       }
       return res
@@ -91,11 +117,11 @@ export function ChangePasswordCard({ user }: { user: AuthUserDto }) {
         <div>
           <CardTitle className="flex items-center gap-2 text-sm">
             <KeyRound className="size-4" />
-            Account &amp; Password Security
+            Account, Username &amp; Password Security
           </CardTitle>
           <CardDescription className="text-xs">
-            Only you can change your own password (minimum 4 characters; rotates
-            active single-device session).
+            Update your own login username (synced across database records) or
+            change your password. Both rotate your active single-device session.
           </CardDescription>
         </div>
         <Badge variant="outline" className="gap-1 font-mono text-[11px] uppercase">
@@ -104,92 +130,176 @@ export function ChangePasswordCard({ user }: { user: AuthUserDto }) {
         </Badge>
       </CardHeader>
 
-      <CardContent className="grid gap-6 pt-4 lg:grid-cols-12">
+      <CardContent className="space-y-6 pt-4">
         {/* Account Metadata */}
-        <div className="space-y-2 border border-border bg-muted/30 p-3 text-xs lg:col-span-5">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-            Account Metadata
+        <div className="grid gap-3 border border-border bg-muted/30 p-3 text-xs sm:grid-cols-2 lg:grid-cols-5">
+          <div>
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+              Username
+            </div>
+            <div className="mt-0.5 font-mono font-semibold">{user.username}</div>
           </div>
-          <div className="flex items-center justify-between border-b border-border/60 py-1">
-            <span className="text-muted-foreground">Username</span>
-            <span className="font-mono font-semibold">{user.username}</span>
+          <div>
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+              Role
+            </div>
+            <div className="mt-0.5">
+              <Badge variant="secondary" className="font-mono text-[10px] uppercase">
+                {user.role}
+              </Badge>
+            </div>
           </div>
-          <div className="flex items-center justify-between border-b border-border/60 py-1">
-            <span className="text-muted-foreground">Role</span>
-            <Badge variant="secondary" className="font-mono text-[10px] uppercase">
-              {user.role}
-            </Badge>
+          <div>
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+              Session Policy
+            </div>
+            <div className="mt-0.5 font-mono text-[11px]">1 Device / User</div>
           </div>
-          <div className="flex items-center justify-between border-b border-border/60 py-1">
-            <span className="text-muted-foreground">Session Policy</span>
-            <span className="font-mono text-[11px]">1 Device / User</span>
-          </div>
-          <div className="flex items-center justify-between border-b border-border/60 py-1">
-            <span className="text-muted-foreground">Created At</span>
-            <span className="font-mono text-[11px]">
+          <div>
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+              Created At
+            </div>
+            <div className="mt-0.5 font-mono text-[11px]">
               {formatUtcTimestamp(user.createdAt)}
-            </span>
+            </div>
           </div>
-          <div className="flex items-center justify-between py-1">
-            <span className="text-muted-foreground">Updated At</span>
-            <span className="font-mono text-[11px]">
+          <div>
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+              Updated At
+            </div>
+            <div className="mt-0.5 font-mono text-[11px]">
               {formatUtcTimestamp(user.updatedAt)}
-            </span>
+            </div>
           </div>
         </div>
 
-        {/* Change Password Form */}
-        <form
-          ref={formRef}
-          action={formAction}
-          className="space-y-3 lg:col-span-7"
-        >
-          <PasswordField
-            key={`current-${resetTick}`}
-            id="cp-current"
-            name="currentPassword"
-            label="Current Password"
-            autoComplete="current-password"
-          />
+        <div className="grid gap-6 lg:grid-cols-12">
+          {/* Change Username Form */}
+          <form
+            ref={usernameFormRef}
+            action={userFormAction}
+            className="space-y-3 border border-border p-4 lg:col-span-5"
+          >
+            <div className="space-y-0.5">
+              <div className="flex items-center gap-1.5 text-xs font-semibold">
+                <UserPen className="size-3.5" />
+                Change Username
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                Lowercase letters, numbers, <code>.</code>, <code>_</code> or{" "}
+                <code>-</code> (2–40 chars). Updates your login and existing
+                database authorship labels.
+              </p>
+            </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="cu-new">New Username</Label>
+              <Input
+                key={`new-user-${user.username}-${userResetTick}`}
+                id="cu-new"
+                name="newUsername"
+                type="text"
+                defaultValue={user.username}
+                minLength={2}
+                maxLength={40}
+                pattern="[a-zA-Z0-9._-]+"
+                autoComplete="username"
+                className="font-mono"
+                required
+              />
+            </div>
+
             <PasswordField
-              key={`new-${resetTick}`}
-              id="cp-new"
-              name="newPassword"
-              label="New Password (min 4 chars)"
-              autoComplete="new-password"
-              minLength={4}
+              key={`cu-pw-${userResetTick}`}
+              id="cu-password"
+              name="currentPassword"
+              label="Confirm with Current Password"
+              autoComplete="current-password"
             />
 
+            {userState?.message ? (
+              <p
+                className={`flex items-center gap-1.5 text-xs ${
+                  userState.ok
+                    ? "text-emerald-600 dark:text-emerald-400"
+                    : "text-destructive"
+                }`}
+              >
+                {userState.ok ? <CheckCircle2 className="size-3.5 shrink-0" /> : null}
+                {userState.message}
+              </p>
+            ) : null}
+
+            <Button type="submit" variant="outline" disabled={userPending}>
+              <UserPen className="size-3.5" />
+              {userPending ? "Updating Username..." : "Change Username"}
+            </Button>
+          </form>
+
+          {/* Change Password Form */}
+          <form
+            ref={passwordFormRef}
+            action={pwFormAction}
+            className="space-y-3 border border-border p-4 lg:col-span-7"
+          >
+            <div className="space-y-0.5">
+              <div className="flex items-center gap-1.5 text-xs font-semibold">
+                <KeyRound className="size-3.5" />
+                Change Password
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                Minimum 4 characters. Changing your password immediately rotates
+                your session token.
+              </p>
+            </div>
+
             <PasswordField
-              key={`confirm-${resetTick}`}
-              id="cp-confirm"
-              name="confirmPassword"
-              label="Confirm New Password"
-              autoComplete="new-password"
-              minLength={4}
+              key={`current-${pwResetTick}`}
+              id="cp-current"
+              name="currentPassword"
+              label="Current Password"
+              autoComplete="current-password"
             />
-          </div>
 
-          {state?.message ? (
-            <p
-              className={`flex items-center gap-1.5 text-xs ${
-                state.ok
-                  ? "text-emerald-600 dark:text-emerald-400"
-                  : "text-destructive"
-              }`}
-            >
-              {state.ok ? <CheckCircle2 className="size-3.5" /> : null}
-              {state.message}
-            </p>
-          ) : null}
+            <div className="grid gap-3 sm:grid-cols-2">
+              <PasswordField
+                key={`new-${pwResetTick}`}
+                id="cp-new"
+                name="newPassword"
+                label="New Password (min 4 chars)"
+                autoComplete="new-password"
+                minLength={4}
+              />
 
-          <Button type="submit" disabled={pending}>
-            <KeyRound className="size-3.5" />
-            {pending ? "Updating Password..." : "Change Password"}
-          </Button>
-        </form>
+              <PasswordField
+                key={`confirm-${pwResetTick}`}
+                id="cp-confirm"
+                name="confirmPassword"
+                label="Confirm New Password"
+                autoComplete="new-password"
+                minLength={4}
+              />
+            </div>
+
+            {pwState?.message ? (
+              <p
+                className={`flex items-center gap-1.5 text-xs ${
+                  pwState.ok
+                    ? "text-emerald-600 dark:text-emerald-400"
+                    : "text-destructive"
+                }`}
+              >
+                {pwState.ok ? <CheckCircle2 className="size-3.5 shrink-0" /> : null}
+                {pwState.message}
+              </p>
+            ) : null}
+
+            <Button type="submit" disabled={pwPending}>
+              <KeyRound className="size-3.5" />
+              {pwPending ? "Updating Password..." : "Change Password"}
+            </Button>
+          </form>
+        </div>
       </CardContent>
     </Card>
   )

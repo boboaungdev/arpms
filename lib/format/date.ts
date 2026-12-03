@@ -298,3 +298,29 @@ export function daysUntilDate(targetIso: string, fromIso?: string): number {
   const base = fromIso && isValidIsoDate(fromIso) ? parseISO(fromIso) : parseISO(getReferenceTodayIso())
   return differenceInCalendarDays(parseISO(targetIso), base)
 }
+
+/**
+ * Selects the financial year covering the reference date (defaults to today),
+ * falling back to the latest financial year started on or before that date.
+ */
+export function pickActiveTaxYear<
+  T extends { id: string; startDate: string; endDate: string },
+>(taxYears: T[], referenceDateIso?: string): T | undefined {
+  if (taxYears.length === 0) return undefined
+  const ref =
+    referenceDateIso && isValidIsoDate(referenceDateIso)
+      ? referenceDateIso
+      : getReferenceTodayIso()
+
+  const covering = taxYears.find(
+    (ty) => ty.startDate <= ref && ref <= ty.endDate
+  )
+  if (covering) return covering
+
+  const startedBefore = taxYears
+    .filter((ty) => ty.startDate <= ref)
+    .sort((a, b) => b.startDate.localeCompare(a.startDate))[0]
+  if (startedBefore) return startedBefore
+
+  return taxYears[taxYears.length - 1] ?? taxYears[0]
+}

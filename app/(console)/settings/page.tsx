@@ -56,8 +56,8 @@ export default async function SettingsPage({
         </h1>
         <p className="text-xs text-muted-foreground">
           {isAdmin
-            ? "Manage your password, team accounts, Supabase PostgreSQL connection, Business Tax settings, Monthly Billing & Financial Year (FY) rollover, and CSV property imports."
-            : "Update your own account password and review signed-in permissions and database status."}
+            ? "Manage your username and password, team accounts, Supabase PostgreSQL connection, Business Tax settings, Monthly Billing & Financial Year (FY) rollover, and CSV property imports."
+            : "Update your own username and password, and review your signed-in permissions and database status."}
         </p>
       </div>
 
@@ -79,7 +79,7 @@ export default async function SettingsPage({
           </CardHeader>
           <CardContent className="pt-3 text-xs text-muted-foreground">
             Portfolio data edits and report printing are restricted to Admin
-            accounts. Only you can update your own password below.
+            accounts. You can update your own username and password below.
           </CardContent>
         </Card>
       ) : null}

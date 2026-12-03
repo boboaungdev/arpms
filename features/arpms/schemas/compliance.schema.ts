@@ -88,7 +88,7 @@ const operationalEntryBaseSchema = z.object({
   entryDate: z.string().refine(isValidIsoDate, "Valid entry date required."),
   kind: z.enum(OPERATIONAL_KIND_VALUES),
   category: z.enum(OPERATIONAL_CATEGORY_VALUES),
-  title: z.string().trim().min(2, "Title is required.").max(160),
+  title: z.string().trim().min(1, "Title is required.").max(160),
   amountMajor: z.coerce
     .number()
     .finite("Invalid amount.")

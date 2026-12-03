@@ -36,17 +36,28 @@ export const changePasswordSchema = z
     path: ["newPassword"],
   })
 
-export const createUserSchema = z.object({
-  username: z
+export const usernameFieldSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .min(2, "Username must be at least 2 characters.")
+  .max(40, "Username must be at most 40 characters.")
+  .regex(
+    /^[a-z0-9._-]+$/,
+    "Username may only contain letters, numbers, '.', '_' or '-'."
+  )
+  .refine((v) => v !== "system", 'Username "system" is reserved.')
+
+export const changeUsernameSchema = z.object({
+  newUsername: usernameFieldSchema,
+  currentPassword: z
     .string()
-    .trim()
-    .toLowerCase()
-    .min(2, "Username must be at least 2 characters.")
-    .max(40, "Username must be at most 40 characters.")
-    .regex(
-      /^[a-z0-9._-]+$/,
-      "Username may only contain letters, numbers, '.', '_' or '-'."
-    ),
+    .min(1, "Current password is required to change your username.")
+    .max(128, "Password is too long."),
+})
+
+export const createUserSchema = z.object({
+  username: usernameFieldSchema,
   password: z
     .string()
     .min(4, "Initial password must be at least 4 characters.")
@@ -55,11 +66,18 @@ export const createUserSchema = z.object({
 })
 
 export const updateUserRoleSchema = z.object({
-  userId: z.string().min(1, "User ID is required."),
+  userId: z.string().trim().min(1, "User ID is required.").max(128),
   role: z.enum(USER_ROLE_VALUES),
+})
+
+export const adminUpdateUsernameSchema = z.object({
+  userId: z.string().trim().min(1, "User ID is required.").max(128),
+  newUsername: usernameFieldSchema,
 })
 
 export type LoginInput = z.infer<typeof loginSchema>
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>
+export type ChangeUsernameInput = z.infer<typeof changeUsernameSchema>
 export type CreateUserInput = z.infer<typeof createUserSchema>
 export type UpdateUserRoleInput = z.infer<typeof updateUserRoleSchema>
+export type AdminUpdateUsernameInput = z.infer<typeof adminUpdateUsernameSchema>

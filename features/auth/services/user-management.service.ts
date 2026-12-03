@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto"
+
 import { recordAuditLog } from "@/features/audit/services/audit.service"
 import {
   deleteAuthUserById,
@@ -7,8 +9,10 @@ import {
   insertAuthUser,
   setActiveSessionForUser,
   updateAuthUserRole,
+  updateUsernameAcrossDatabase,
 } from "@/features/auth/repositories/auth.repository"
 import type {
+  AdminUpdateUsernameInput,
   CreateUserInput,
   UpdateUserRoleInput,
 } from "@/features/auth/schemas/auth.schema"
@@ -18,6 +22,7 @@ import type {
 } from "@/features/auth/types/auth.types"
 import { createId } from "@/lib/utils"
 import { hashPassword } from "./password.service"
+import { setSessionCookieFromPayload } from "./session.service"
 
 export async function listAuthUsersService(): Promise<AuthUserDto[]> {
   return findAllAuthUsers()
@@ -86,6 +91,94 @@ export async function updateUserRoleService(
   return {
     ok: true,
     message: `Updated "${updated.username}" role to ${updated.role}.`,
+  }
+}
+
+function isUniqueViolationError(err: unknown): boolean {
+  if (!err || typeof err !== "object") return false
+  const e = err as { code?: string; cause?: { code?: string } }
+  return e.code === "23505" || e.cause?.code === "23505"
+}
+
+export async function adminUpdateUsernameService(
+  actor: AuthUserDto,
+  input: AdminUpdateUsernameInput
+): Promise<AuthActionResult> {
+  const target = await findAuthUserById(input.userId)
+  if (!target) return { ok: false, message: "User not found." }
+
+  const nextUsername = input.newUsername.trim().toLowerCase()
+  if (nextUsername === target.username) {
+    return {
+      ok: false,
+      message: "New username must be different from the current username.",
+    }
+  }
+
+  const existing = await findAuthUserByUsername(nextUsername)
+  if (existing && existing.id !== target.id) {
+    return {
+      ok: false,
+      message: `Username "${nextUsername}" is already taken.`,
+    }
+  }
+
+  const isSelf = target.id === actor.id
+  const nextSessionId = isSelf ? randomUUID() : null
+
+  let updated
+  try {
+    updated = await updateUsernameAcrossDatabase({
+      userId: target.id,
+      oldUsername: target.username,
+      newUsername: nextUsername,
+      nextSessionId,
+    })
+  } catch (err) {
+    if (isUniqueViolationError(err)) {
+      return {
+        ok: false,
+        message: `Username "${nextUsername}" is already taken.`,
+      }
+    }
+    throw err
+  }
+
+  if (!updated) {
+    return { ok: false, message: "Could not rename user." }
+  }
+
+  if (isSelf && nextSessionId) {
+    await setSessionCookieFromPayload({
+      userId: updated.id,
+      username: updated.username,
+      role: updated.role,
+      sessionId: nextSessionId,
+    })
+  }
+
+  await recordAuditLog({
+    actor: isSelf
+      ? { ...actor, username: updated.username }
+      : actor,
+    action: "user_manage",
+    entityType: "user",
+    entityId: updated.id,
+    entityLabel: updated.username,
+    summary: isSelf
+      ? `Renamed own username from "${target.username}" to "${updated.username}" and synced database records`
+      : `Renamed user "${target.username}" to "${updated.username}", synced database records, and signed out prior session`,
+    metadata: {
+      previousUsername: target.username,
+      nextUsername: updated.username,
+    },
+  })
+
+  return {
+    ok: true,
+    message: isSelf
+      ? `Renamed your username to "${updated.username}" and synced records.`
+      : `Renamed "${target.username}" to "${updated.username}" and synced records (user will sign in with the new username).`,
   }
 }
 

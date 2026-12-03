@@ -41,6 +41,7 @@ import {
   getCurrentWeekStartIso,
   getCurrentYearMonth,
   getReferenceTodayIso,
+  pickActiveTaxYear,
   type PeriodMode,
 } from "@/lib/format/date"
 import { buildConsoleHref, pickConsoleNavQuery } from "@/lib/format/url"
@@ -74,8 +75,11 @@ export function ConsoleTopbar({
 
   const activeMonth = searchParams.get("month") || getCurrentYearMonth()
   const activeWeek = searchParams.get("week") || getCurrentWeekStartIso()
+  const defaultTaxYear = pickActiveTaxYear(taxYears)
   const activeYear =
-    searchParams.get("year") || taxYears[0]?.id || String(new Date().getFullYear())
+    searchParams.get("year") ||
+    defaultTaxYear?.id ||
+    String(new Date().getFullYear())
   const todayIso = getReferenceTodayIso()
   const activeFrom = searchParams.get("from") || `${todayIso.slice(0, 7)}-01`
   const activeTo = searchParams.get("to") || todayIso
@@ -274,28 +278,27 @@ export function ConsoleTopbar({
           value={scopeKey}
           onValueChange={handleScopeChange}
           triggerClassName="w-fit max-w-[220px] min-w-[155px] bg-card font-medium"
-          contentClassName="min-w-[230px]"
+          contentClassName="min-w-[250px]"
           options={[
             { value: "all", label: `All Properties (${units.length} units)` },
             { value: "type:flat", label: "Residential Flats Only" },
             { value: "type:shop", label: "Commercial Shops Only" },
           ]}
-          groups={[
-            {
-              label: "By Property",
-              options: propertyTree.map(({ property, units: propUnits }) => ({
+          groups={propertyTree.map(({ property, units: propUnits }) => ({
+            label: `${property.name} (${propUnits.length})`,
+            options: [
+              {
                 value: `property:${property.id}`,
-                label: `${property.name} (${propUnits.length})`,
+                label: `All of ${property.name}`,
+                selectedLabel: property.name,
+              },
+              ...propUnits.map((u) => ({
+                value: `unit:${u.unit.id}`,
+                label: u.unit.unitLabel,
+                selectedLabel: u.unit.displayName,
               })),
-            },
-            {
-              label: "By Individual Unit",
-              options: units.map((u) => ({
-                value: `unit:${u.id}`,
-                label: u.displayName,
-              })),
-            },
-          ]}
+            ],
+          }))}
         />
       </div>
 

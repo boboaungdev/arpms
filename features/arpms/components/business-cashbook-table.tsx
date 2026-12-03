@@ -285,6 +285,7 @@ export function BusinessCashbookTable({
                           ) : (
                             <EditRentPaymentDialog
                               row={row}
+                              properties={properties}
                               units={units}
                               tenancies={tenancies}
                             />

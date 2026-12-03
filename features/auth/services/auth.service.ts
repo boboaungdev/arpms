@@ -5,10 +5,12 @@ import {
   findAuthUserById,
   findAuthUserByUsername,
   toPublicAuthUserDto,
+  updateUsernameAcrossDatabase,
   updateUserPasswordAndSession,
 } from "@/features/auth/repositories/auth.repository"
 import type {
   ChangePasswordInput,
+  ChangeUsernameInput,
   LoginInput,
 } from "@/features/auth/schemas/auth.schema"
 import type { AuthActionResult } from "@/features/auth/types/auth.types"
@@ -95,6 +97,91 @@ export async function changePasswordService(
   return {
     ok: true,
     message: "Password updated and active session rotated.",
+  }
+}
+
+function isUniqueViolationError(err: unknown): boolean {
+  if (!err || typeof err !== "object") return false
+  const e = err as { code?: string; cause?: { code?: string } }
+  return e.code === "23505" || e.cause?.code === "23505"
+}
+
+export async function changeOwnUsernameService(
+  userId: string,
+  input: ChangeUsernameInput
+): Promise<AuthActionResult> {
+  const user = await findAuthUserById(userId)
+  if (!user) {
+    return { ok: false, message: "Account not found." }
+  }
+
+  const matches = await verifyPassword(input.currentPassword, user.passwordHash)
+  if (!matches) {
+    return { ok: false, message: "Current password is incorrect." }
+  }
+
+  const nextUsername = input.newUsername.trim().toLowerCase()
+  if (nextUsername === user.username) {
+    return {
+      ok: false,
+      message: "New username must be different from your current username.",
+    }
+  }
+
+  const existing = await findAuthUserByUsername(nextUsername)
+  if (existing && existing.id !== user.id) {
+    return {
+      ok: false,
+      message: `Username "${nextUsername}" is already taken.`,
+    }
+  }
+
+  const rotatedSessionId = randomUUID()
+  let updated
+  try {
+    updated = await updateUsernameAcrossDatabase({
+      userId: user.id,
+      oldUsername: user.username,
+      newUsername: nextUsername,
+      nextSessionId: rotatedSessionId,
+    })
+  } catch (err) {
+    if (isUniqueViolationError(err)) {
+      return {
+        ok: false,
+        message: `Username "${nextUsername}" is already taken.`,
+      }
+    }
+    throw err
+  }
+
+  if (!updated) {
+    return { ok: false, message: "Could not update username." }
+  }
+
+  await setSessionCookieFromPayload({
+    userId: updated.id,
+    username: updated.username,
+    role: updated.role,
+    sessionId: rotatedSessionId,
+  })
+
+  await recordAuditLog({
+    actor: toPublicAuthUserDto(updated),
+    action: "user_manage",
+    entityType: "user",
+    entityId: updated.id,
+    entityLabel: updated.username,
+    summary: `Changed own username from "${user.username}" to "${updated.username}" and synced database records`,
+    metadata: {
+      previousUsername: user.username,
+      nextUsername: updated.username,
+    },
+  })
+
+  return {
+    ok: true,
+    message: `Username changed to "${updated.username}" and synced across your records.`,
   }
 }
 

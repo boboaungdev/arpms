@@ -19,6 +19,7 @@ const EMPTY_SENTINEL = "__empty__"
 export interface AppSelectOption {
   value: string
   label: string
+  selectedLabel?: string
 }
 
 export interface AppSelectGroup {
@@ -92,8 +93,8 @@ export function AppSelect({
       ? toInternal(currentExternal)
       : undefined
 
-  const selectedLabel =
-    allOptions.find((o) => o.value === currentExternal)?.label ?? ""
+  const matchedOption = allOptions.find((o) => o.value === currentExternal)
+  const selectedLabel = matchedOption?.selectedLabel ?? matchedOption?.label ?? ""
 
   function handleChange(next: string | null) {
     const ext = toExternal(next)
@@ -155,7 +156,7 @@ export function AppSelect({
               <React.Fragment key={grp.label}>
                 {options.length > 0 || idx > 0 ? <SelectSeparator /> : null}
                 <SelectGroup>
-                  <SelectLabel className="text-[10px] font-semibold uppercase tracking-wider">
+                  <SelectLabel className="bg-muted/60 px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-foreground/80">
                     {grp.label}
                   </SelectLabel>
                   {grp.options.map((opt) => (

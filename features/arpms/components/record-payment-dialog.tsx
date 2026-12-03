@@ -22,20 +22,67 @@ import {
   recordRentPaymentAction,
   updateRentPaymentAction,
 } from "@/features/arpms/actions/payment.actions"
-import { AppSelect } from "@/features/arpms/components/app-select"
+import {
+  AppSelect,
+  type AppSelectGroup,
+} from "@/features/arpms/components/app-select"
 import type { ActionResult } from "@/features/arpms/types/actions"
-import type { RentalUnit, Tenancy } from "@/features/arpms/types/domain"
+import type { Property, RentalUnit, Tenancy } from "@/features/arpms/types/domain"
 import type { BusinessLedgerRow } from "@/features/arpms/types/portfolio"
 import { getReferenceTodayIso } from "@/lib/format/date"
 import { formatMajorInput } from "@/lib/format/money"
 
 interface RecordPaymentDialogProps {
   taxYearId: string
+  properties?: Property[]
   units: RentalUnit[]
   tenancies: Tenancy[]
   defaultUnitId?: string
   defaultDate?: string
   trigger?: React.ReactElement
+}
+
+function buildPaymentUnitGroups(
+  units: RentalUnit[],
+  tenancies: Tenancy[],
+  properties?: Property[]
+): AppSelectGroup[] {
+  const propMap = new Map((properties ?? []).map((p) => [p.id, p.name]))
+  const grouped = new Map<string, { label: string; units: RentalUnit[] }>()
+
+  if (properties && properties.length > 0) {
+    for (const p of properties) {
+      grouped.set(p.id, { label: p.name, units: [] })
+    }
+  }
+
+  for (const u of units) {
+    const existing = grouped.get(u.propertyId)
+    if (existing) {
+      existing.units.push(u)
+    } else {
+      const fallbackLabel =
+        propMap.get(u.propertyId) ??
+        u.displayName.split(",")[0]?.trim() ??
+        u.propertyId
+      grouped.set(u.propertyId, { label: fallbackLabel, units: [u] })
+    }
+  }
+
+  return Array.from(grouped.values())
+    .filter((g) => g.units.length > 0)
+    .map((g) => ({
+      label: `${g.label} (${g.units.length})`,
+      options: g.units.map((u) => {
+        const pcm = getMonthlyMinorForUnit(u, tenancies)
+        const pcmText = `£${(pcm / 100).toFixed(2)}/mo (PCM)`
+        return {
+          value: u.id,
+          label: `${u.unitLabel} · ${pcmText}`,
+          selectedLabel: `${u.displayName} (${pcmText})`,
+        }
+      }),
+    }))
 }
 
 function getMonthlyMinorForUnit(
@@ -91,6 +138,7 @@ export function RecordPaymentDialog(props: RecordPaymentDialogProps) {
             key={formKey}
             mode="create"
             taxYearId={props.taxYearId}
+            properties={props.properties}
             units={props.units}
             tenancies={props.tenancies}
             defaultUnitId={props.defaultUnitId}
@@ -105,11 +153,13 @@ export function RecordPaymentDialog(props: RecordPaymentDialogProps) {
 
 export function EditRentPaymentDialog({
   row,
+  properties,
   units,
   tenancies = [],
   trigger,
 }: {
   row: BusinessLedgerRow
+  properties?: Property[]
   units: RentalUnit[]
   tenancies?: Tenancy[]
   trigger?: React.ReactElement
@@ -153,6 +203,7 @@ export function EditRentPaymentDialog({
             key={formKey}
             mode="edit"
             existingRow={row}
+            properties={properties}
             units={units}
             tenancies={tenancies}
             onClose={() => setOpen(false)}
@@ -167,6 +218,7 @@ function RentPaymentForm({
   mode,
   taxYearId,
   existingRow,
+  properties,
   units,
   tenancies,
   defaultUnitId,
@@ -176,6 +228,7 @@ function RentPaymentForm({
   mode: "create" | "edit"
   taxYearId?: string
   existingRow?: BusinessLedgerRow
+  properties?: Property[]
   units: RentalUnit[]
   tenancies: Tenancy[]
   defaultUnitId?: string
@@ -247,13 +300,7 @@ function RentPaymentForm({
           value={selectedUnitId}
           placeholder="No rental units available"
           onValueChange={handleUnitChange}
-          options={units.map((u) => {
-            const pcm = getMonthlyMinorForUnit(u, tenancies)
-            return {
-              value: u.id,
-              label: `${u.displayName} (£${(pcm / 100).toFixed(2)}/month PCM)`,
-            }
-          })}
+          groups={buildPaymentUnitGroups(units, tenancies, properties)}
         />
         <p className="text-[11px] text-muted-foreground">
           Current tenant:{" "}
@@ -265,7 +312,7 @@ function RentPaymentForm({
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label htmlFor="pay-date">Payment Date (Past or Current)</Label>
+          <Label htmlFor="pay-date">Payment Date</Label>
           <Input
             id="pay-date"
             name="paymentDate"
