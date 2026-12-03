@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { usePathname, useSearchParams } from "next/navigation"
-import { CalendarRange, Check, Printer, ZoomIn } from "lucide-react"
+import { CalendarRange, Check, Download, Printer, ZoomIn } from "lucide-react"
 import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
@@ -109,8 +109,24 @@ export function ArpmsReportToolbar({
     { key: "meta", label: "Recorded By", active: options.showRecordedBy },
   ]
 
+  const exportHref = buildConsoleHref("/api/export/cashbook", {
+    scope: searchParams.get("scope") ?? undefined,
+    mode: period.mode,
+    month: period.yearMonth,
+    week: period.weekStart,
+    year: period.yearValue,
+    from: period.startDate,
+    to: period.endDate,
+    inc: options.includeIncome ? "1" : "0",
+    exp: options.includeExpense ? "1" : "0",
+    tax: options.includeTax ? "1" : "0",
+  })
+
   return (
     <div className="print-reset-layout space-y-4">
+      {options.orientation === "landscape" ? (
+        <style>{`@media print { @page { size: A4 landscape; margin: 10mm 11mm; } }`}</style>
+      ) : null}
       <div className="no-print space-y-3 border border-border bg-card p-3 sm:p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -144,10 +160,21 @@ export function ArpmsReportToolbar({
             </div>
 
             {canPrint ? (
-              <Button size="sm" onClick={() => window.print()}>
-                <Printer className="size-3.5" />
-                Print A4 / Save PDF
-              </Button>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  nativeButton={false}
+                  render={<a href={exportHref} download />}
+                >
+                  <Download className="size-3.5" />
+                  Export CSV
+                </Button>
+                <Button size="sm" onClick={() => window.print()}>
+                  <Printer className="size-3.5" />
+                  Print A4 / Save PDF
+                </Button>
+              </div>
             ) : (
               <span className="inline-flex h-7 items-center border border-border bg-muted px-2 font-mono text-[11px] text-muted-foreground">
                 View Only (Printing disabled for Viewer)

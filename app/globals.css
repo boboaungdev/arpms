@@ -182,6 +182,8 @@
     color: #111827 !important;
     margin: 0 !important;
     padding: 0 !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
   }
 
   .print-reset-layout,

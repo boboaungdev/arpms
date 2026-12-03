@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   ArrowRight,
   Building2,
+  CalendarClock,
   FileSpreadsheet,
   ShieldAlert,
 } from "lucide-react"
@@ -38,6 +39,7 @@ import {
 } from "@/features/arpms/services/context.service"
 import { buildBusinessPnlSummary } from "@/features/arpms/services/pnl.service"
 import { buildPortfolioOverview } from "@/features/arpms/services/portfolio.service"
+import { buildMonthlyReport } from "@/features/arpms/services/reports.service"
 import { CATEGORY_LABELS } from "@/features/arpms/types/categories"
 import { requireSession } from "@/features/auth/services/session.service"
 import {
@@ -61,7 +63,7 @@ export default async function ArpmsOverviewPage({
   const canEdit = canEditPortfolio(session.user.role)
   const canPrint = canPrintReports(session.user.role)
 
-  const [dataset, model, pnl] = await Promise.all([
+  const [dataset, model, pnl, monthlyRoll] = await Promise.all([
     getPortfolioDataset(ctx.taxYear.id),
     buildPortfolioOverview({
       taxYear: ctx.taxYear,
@@ -72,7 +74,12 @@ export default async function ArpmsOverviewPage({
       period: ctx.period,
       scope: ctx.scope,
     }),
+    buildMonthlyReport(ctx.taxYear, ctx.month, ctx.scope.unitIds),
   ])
+
+  const unpaidMonthlyUnits = monthlyRoll.rows.filter(
+    (r) => !r.isVacantInMonth && r.collectedMinorGbp < r.occupiedExpectedMinorGbp
+  )
 
   const currentQuery: Record<string, string | undefined> = {
     fy: ctx.taxYear.id,
@@ -156,6 +163,34 @@ export default async function ArpmsOverviewPage({
             className="font-medium text-amber-700 underline-offset-4 hover:underline dark:text-amber-300"
           >
             Review Compliance →
+          </Link>
+        </div>
+      ) : null}
+
+      {unpaidMonthlyUnits.length > 0 ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 border border-sky-500/35 bg-sky-500/10 px-3 py-2 text-xs">
+          <div className="flex flex-wrap items-center gap-2">
+            <CalendarClock className="size-4 shrink-0 text-sky-600 dark:text-sky-400" />
+            <span>
+              <strong>
+                Rent Reminder ({monthlyRoll.monthLabel}):{" "}
+                {unpaidMonthlyUnits.length} occupied unit(s) still due
+              </strong>{" "}
+              —{" "}
+              {unpaidMonthlyUnits
+                .slice(0, 3)
+                .map((u) => `${u.unit.displayName} (${u.tenantDisplay})`)
+                .join(", ")}
+              {unpaidMonthlyUnits.length > 3
+                ? ` + ${unpaidMonthlyUnits.length - 3} more`
+                : ""}
+            </span>
+          </div>
+          <Link
+            href={buildConsoleHref("/ledger", currentQuery, { tab: "monthly" })}
+            className="font-medium text-sky-700 underline-offset-4 hover:underline dark:text-sky-300"
+          >
+            Open Monthly Rent Roll →
           </Link>
         </div>
       ) : null}

@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { CalendarCheck, FileSpreadsheet, Receipt } from "lucide-react"
+import { CalendarCheck, Download, FileSpreadsheet, Receipt } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -127,6 +127,22 @@ export default async function FinancialLedgerPage({
                 triggerVariant="outline"
               />
             </>
+          ) : null}
+          {canPrint ? (
+            <Button
+              size="sm"
+              variant="outline"
+              nativeButton={false}
+              render={
+                <a
+                  href={buildConsoleHref("/api/export/cashbook", currentQuery)}
+                  download
+                />
+              }
+            >
+              <Download className="size-3.5" />
+              Export CSV / Excel
+            </Button>
           ) : null}
           <Button
             size="sm"
