@@ -28,11 +28,20 @@ export async function moveInTenancyAction(
 ): Promise<ActionResult> {
   const auth = await requireAdminActionSession()
   if (!auth.ok) return { ok: false, message: auth.message }
+  const monthlyVal = formData.get("monthlyRentMajor")
+  const weeklyVal = formData.get("weeklyRentMajor")
   const parsed = moveInTenancySchema.safeParse({
     unitId: cleanStr(formData.get("unitId")),
     tenantNamesRaw: cleanStr(formData.get("tenantNamesRaw")),
     startDate: cleanStr(formData.get("startDate")),
-    weeklyRentMajor: formData.get("weeklyRentMajor"),
+    monthlyRentMajor:
+      monthlyVal !== null && String(monthlyVal).trim() !== ""
+        ? monthlyVal
+        : undefined,
+    weeklyRentMajor:
+      weeklyVal !== null && String(weeklyVal).trim() !== ""
+        ? weeklyVal
+        : undefined,
     billingCadence: cleanStr(formData.get("billingCadence")) || "pcm",
     openingBalanceMajor: formData.get("openingBalanceMajor") || 0,
     depositMajor: formData.get("depositMajor") || 0,
@@ -59,6 +68,7 @@ export async function updateTenancyAction(
 ): Promise<ActionResult> {
   const auth = await requireAdminActionSession()
   if (!auth.ok) return { ok: false, message: auth.message }
+  const monthlyRentVal = formData.get("monthlyRentMajor")
   const weeklyRentVal = formData.get("weeklyRentMajor")
   const depositVal = formData.get("depositMajor")
   const rawCadence = cleanStr(formData.get("billingCadence"))
@@ -71,6 +81,10 @@ export async function updateTenancyAction(
     startDate: cleanStr(formData.get("startDate")) || undefined,
     noticeLeaveDate: cleanStr(formData.get("noticeLeaveDate")) || undefined,
     endDate: cleanStr(formData.get("endDate")) || undefined,
+    monthlyRentMajor:
+      monthlyRentVal !== null && String(monthlyRentVal).trim() !== ""
+        ? monthlyRentVal
+        : undefined,
     weeklyRentMajor:
       weeklyRentVal !== null && String(weeklyRentVal).trim() !== ""
         ? weeklyRentVal

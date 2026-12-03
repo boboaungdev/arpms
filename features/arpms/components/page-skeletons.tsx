@@ -116,11 +116,13 @@ export function PageHeaderSkeleton({
   )
 }
 
-export function KpiStripSkeleton({ cols = 4 }: { cols?: 3 | 4 }) {
+export function KpiStripSkeleton({ cols = 4 }: { cols?: 3 | 4 | 5 }) {
   const gridClass =
     cols === 3
       ? "grid gap-3 sm:grid-cols-3"
-      : "grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
+      : cols === 5
+        ? "grid gap-3 sm:grid-cols-2 lg:grid-cols-5"
+        : "grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
 
   return (
     <div className={gridClass}>
@@ -390,7 +392,6 @@ export function LedgerSkeleton() {
       <div className="flex flex-wrap items-center gap-2">
         <Skeleton className="h-8 w-44" />
         <Skeleton className="h-8 w-44" />
-        <Skeleton className="h-8 w-40" />
       </div>
       <FilterBarSkeleton controlCount={3} />
       <TableCardSkeleton columns={7} rows={8} hasDescription={false} />
@@ -497,14 +498,13 @@ export function UnitDetailSkeleton() {
     <div aria-busy="true" className="space-y-5">
       <div className="space-y-2">
         <Skeleton className="h-3.5 w-36" />
-        <PageHeaderSkeleton hasBadges actionCount={2} />
+        <PageHeaderSkeleton hasBadges actionCount={4} />
       </div>
-      <KpiStripSkeleton cols={4} />
-      <div className="grid gap-4 lg:grid-cols-2">
-        <TableCardSkeleton columns={3} rows={4} hasDescription={false} />
-        <TableCardSkeleton columns={3} rows={4} hasDescription={false} />
-      </div>
-      <TableCardSkeleton columns={7} rows={8} />
+      <KpiStripSkeleton cols={5} />
+      <TableCardSkeleton columns={7} rows={3} />
+      <TableCardSkeleton columns={5} rows={6} />
+      <FilterBarSkeleton controlCount={3} />
+      <TableCardSkeleton columns={7} rows={6} hasDescription={false} />
     </div>
   )
 }

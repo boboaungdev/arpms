@@ -107,6 +107,46 @@ export async function insertComplianceRecord(
   return mapDbCompliance(inserted)
 }
 
+export async function updateComplianceRecordFields(
+  recordId: string,
+  patch: {
+    propertyId: string
+    unitId: string | null
+    certType: ComplianceRecord["certType"]
+    title: string
+    providerName: string
+    referenceNumber: string
+    issueDate: string
+    expiryDate: string
+    actionRequired: boolean
+    costMinorGbp: number
+    notes: string
+    updatedBy: string
+  }
+): Promise<ComplianceRecord | null> {
+  const db = getDb()
+  const [updated] = await db
+    .update(complianceRecords)
+    .set({
+      propertyId: patch.propertyId,
+      unitId: patch.unitId,
+      certType: patch.certType,
+      title: patch.title,
+      providerName: patch.providerName,
+      referenceNumber: patch.referenceNumber,
+      issueDate: patch.issueDate,
+      expiryDate: patch.expiryDate,
+      actionRequired: patch.actionRequired,
+      costMinorGbp: patch.costMinorGbp,
+      notes: patch.notes,
+      updatedBy: patch.updatedBy,
+      updatedAt: new Date(),
+    })
+    .where(eq(complianceRecords.id, recordId))
+    .returning()
+  return updated ? mapDbCompliance(updated) : null
+}
+
 export async function markComplianceRecordRenewed(
   recordId: string,
   issueDate: string,

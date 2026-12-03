@@ -56,7 +56,7 @@ export default async function SettingsPage({
         </h1>
         <p className="text-xs text-muted-foreground">
           {isAdmin
-            ? "Manage your password, team accounts, Supabase PostgreSQL connection, Thursday W.COMM schedule automation, and CSV property imports."
+            ? "Manage your password, team accounts, Supabase PostgreSQL connection, Business Tax settings, Monthly Billing & Financial Year (FY) rollover, and CSV property imports."
             : "Update your own account password and review signed-in permissions and database status."}
         </p>
       </div>

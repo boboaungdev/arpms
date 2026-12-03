@@ -260,7 +260,7 @@ function UnitFormDialog({
           </DialogTitle>
           <DialogDescription>
             {isEdit
-              ? "Modify unit label, type, floor, weekly rent benchmark, or notes."
+              ? "Modify unit label, type, floor, Monthly Rent (PCM), or notes."
               : "Add a new lettable unit under an existing property."}
           </DialogDescription>
         </DialogHeader>
@@ -353,14 +353,19 @@ function UnitFormInner({
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="unit-rent">Weekly Rent (£)</Label>
+          <Label htmlFor="unit-rent">Monthly Rent (PCM £)</Label>
           <Input
             id="unit-rent"
-            name="weeklyRentMajor"
+            name="monthlyRentMajor"
             type="number"
             step="0.01"
+            min="0.01"
             defaultValue={
-              unit ? formatMajorInput(unit.weeklyRentMinorGbp) : "85.00"
+              unit
+                ? formatMajorInput(
+                    Math.round((unit.weeklyRentMinorGbp * 52) / 12)
+                  )
+                : "450.00"
             }
             required
             className="font-mono"
@@ -470,8 +475,8 @@ export function MoveInTenantDialog({
         <DialogHeader>
           <DialogTitle>Move In New Tenant / Lease Turnover</DialogTitle>
           <DialogDescription>
-            Creates a new tenancy record without wiping historical tenant arrears
-            or previous void balances on the unit.
+            Creates a new tenancy record without wiping historical overdue rent
+            (arrears) or previous vacancy loss (void) balances on the unit.
           </DialogDescription>
         </DialogHeader>
         <MoveInForm
@@ -499,14 +504,22 @@ function MoveInForm({
   const [selectedUnitId, setSelectedUnitId] = React.useState(
     initialUnit?.id ?? ""
   )
-  const [weeklyMajor, setWeeklyMajor] = React.useState(
-    initialUnit ? formatMajorInput(initialUnit.weeklyRentMinorGbp) : "85.00"
+  const [monthlyMajor, setMonthlyMajor] = React.useState(
+    initialUnit
+      ? formatMajorInput(
+          Math.round((initialUnit.weeklyRentMinorGbp * 52) / 12)
+        )
+      : "450.00"
   )
 
   function handleUnitChange(unitId: string) {
     setSelectedUnitId(unitId)
     const found = units.find((u) => u.id === unitId)
-    if (found) setWeeklyMajor(formatMajorInput(found.weeklyRentMinorGbp))
+    if (found) {
+      setMonthlyMajor(
+        formatMajorInput(Math.round((found.weeklyRentMinorGbp * 52) / 12))
+      )
+    }
   }
 
   const [state, formAction, pending] = React.useActionState(
@@ -533,7 +546,7 @@ function MoveInForm({
           onValueChange={handleUnitChange}
           options={units.map((u) => ({
             value: u.id,
-            label: `${u.displayName} (£${(u.weeklyRentMinorGbp / 100).toFixed(2)}/wk)`,
+            label: `${u.displayName} (£${((u.weeklyRentMinorGbp * 52) / 1200).toFixed(2)}/month PCM)`,
           }))}
         />
       </div>
@@ -559,14 +572,15 @@ function MoveInForm({
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="mi-rent">Weekly Rent (£)</Label>
+          <Label htmlFor="mi-rent">Monthly Rent (PCM £)</Label>
           <Input
             id="mi-rent"
-            name="weeklyRentMajor"
+            name="monthlyRentMajor"
             type="number"
             step="0.01"
-            value={weeklyMajor}
-            onChange={(e) => setWeeklyMajor(e.target.value)}
+            min="0.01"
+            value={monthlyMajor}
+            onChange={(e) => setMonthlyMajor(e.target.value)}
             required
             className="font-mono"
           />
@@ -574,15 +588,15 @@ function MoveInForm({
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label htmlFor="mi-cadence">Payment Cadence</Label>
+          <Label htmlFor="mi-cadence">Billing Frequency</Label>
           <AppSelect
             id="mi-cadence"
             name="billingCadence"
             defaultValue="pcm"
             options={[
-              { value: "weekly", label: "Weekly" },
-              { value: "four_weekly", label: "4-Weekly" },
               { value: "pcm", label: "Calendar Monthly (PCM)" },
+              { value: "four_weekly", label: "4-Weekly" },
+              { value: "weekly", label: "Weekly" },
             ]}
           />
         </div>
@@ -594,7 +608,10 @@ function MoveInForm({
             defaultValue="tenant"
             options={[
               { value: "tenant", label: "Tenant Direct" },
-              { value: "housing_benefit", label: "Housing Benefit / UC" },
+              {
+                value: "housing_benefit",
+                label: "Housing Benefit / Universal Credit (UC)",
+              },
               { value: "mixed", label: "Mixed (Benefit + Top-up)" },
             ]}
           />
@@ -763,15 +780,15 @@ function EditTenancyFormInner({
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label htmlFor="et-cadence">Payment Cadence</Label>
+          <Label htmlFor="et-cadence">Billing Frequency</Label>
           <AppSelect
             id="et-cadence"
             name="billingCadence"
             defaultValue={tenancy.billingCadence}
             options={[
-              { value: "weekly", label: "Weekly" },
-              { value: "four_weekly", label: "4-Weekly" },
               { value: "pcm", label: "Calendar Monthly (PCM)" },
+              { value: "four_weekly", label: "4-Weekly" },
+              { value: "weekly", label: "Weekly" },
             ]}
           />
         </div>
@@ -783,7 +800,10 @@ function EditTenancyFormInner({
             defaultValue={tenancy.paymentSource}
             options={[
               { value: "tenant", label: "Tenant Direct" },
-              { value: "housing_benefit", label: "Housing Benefit / UC" },
+              {
+                value: "housing_benefit",
+                label: "Housing Benefit / Universal Credit (UC)",
+              },
               { value: "mixed", label: "Mixed (Benefit + Top-up)" },
             ]}
           />
@@ -792,13 +812,17 @@ function EditTenancyFormInner({
 
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="space-y-1.5">
-          <Label htmlFor="et-rent">Weekly Rent (£)</Label>
+          <Label htmlFor="et-rent">Monthly Rent (PCM £)</Label>
           <Input
             id="et-rent"
-            name="weeklyRentMajor"
+            name="monthlyRentMajor"
             type="number"
             step="0.01"
-            defaultValue={formatMajorInput(tenancy.weeklyRentMinorGbp)}
+            min="0.01"
+            defaultValue={formatMajorInput(
+              tenancy.agreedPcmMinorGbp ??
+                Math.round((tenancy.weeklyRentMinorGbp * 52) / 12)
+            )}
             className="font-mono"
           />
         </div>

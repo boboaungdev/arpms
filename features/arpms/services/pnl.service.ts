@@ -34,6 +34,7 @@ export function buildAllBusinessLedgerRows(params: {
     paymentDate: string
     amountMinorGbp: number
     paymentMethod: BusinessLedgerRow["paymentMethod"]
+    payerType?: BusinessLedgerRow["payerType"]
     referenceNo: string
     notes: string
     createdBy?: string
@@ -96,6 +97,7 @@ export function buildAllBusinessLedgerRows(params: {
       unitId: unit.id,
       unitLabel: unit.unitLabel,
       paymentMethod: pay.paymentMethod,
+      payerType: pay.payerType,
       referenceNo: pay.referenceNo,
       party: tenantName ?? "Tenant",
       notes: pay.notes,

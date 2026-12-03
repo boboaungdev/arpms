@@ -19,12 +19,10 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { AutomationPanel } from "@/features/arpms/components/automation-panel"
 import { BusinessCashbookTable } from "@/features/arpms/components/business-cashbook-table"
 import { BusinessPnlKpiStrip } from "@/features/arpms/components/business-pnl-overview"
 import { FinancialEntryDialog } from "@/features/arpms/components/financial-entry-dialog"
 import { RecordPaymentDialog } from "@/features/arpms/components/record-payment-dialog"
-import { WeeklyMatrixGrid } from "@/features/arpms/components/weekly-matrix-grid"
 import { getPortfolioDataset } from "@/features/arpms/repositories/settings.repository"
 import {
   pickParam,
@@ -32,7 +30,6 @@ import {
   type ArpmsSearchParams,
 } from "@/features/arpms/services/context.service"
 import { buildBusinessPnlSummary } from "@/features/arpms/services/pnl.service"
-import { buildPortfolioOverview } from "@/features/arpms/services/portfolio.service"
 import { buildMonthlyReport } from "@/features/arpms/services/reports.service"
 import { requireSession } from "@/features/auth/services/session.service"
 import {
@@ -56,12 +53,8 @@ export default async function FinancialLedgerPage({
   const canEdit = canEditPortfolio(session.user.role)
   const canPrint = canPrintReports(session.user.role)
 
-  const [dataset, overview, pnl, monthlyRoll] = await Promise.all([
+  const [dataset, pnl, monthlyRoll] = await Promise.all([
     getPortfolioDataset(ctx.taxYear.id),
-    buildPortfolioOverview({
-      taxYear: ctx.taxYear,
-      scope: ctx.scope,
-    }),
     buildBusinessPnlSummary({
       taxYear: ctx.taxYear,
       period: ctx.period,
@@ -81,12 +74,7 @@ export default async function FinancialLedgerPage({
     to: pickParam(sp.to),
   }
 
-  const defaultTab =
-    pickParam(sp.tab) === "monthly"
-      ? "monthly"
-      : pickParam(sp.tab) === "matrix"
-        ? "matrix"
-        : "cashbook"
+  const defaultTab = pickParam(sp.tab) === "monthly" ? "monthly" : "cashbook"
 
   return (
     <div className="space-y-5">
@@ -102,15 +90,20 @@ export default async function FinancialLedgerPage({
           </div>
           <p className="mt-0.5 text-xs text-muted-foreground">
             {ctx.scope.scopeLabel} · {formatDisplayDate(ctx.period.startDate)} →{" "}
-            {formatDisplayDate(ctx.period.endDate)} · Record past or current
-            income, expenses, and taxes with references, notes, and user
-            accountability.
+            {formatDisplayDate(ctx.period.endDate)} · Add, edit, or delete past
+            and current income, rent payments, expenses, and tax entries with
+            reference numbers (Ref), notes, and user history.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {canEdit ? (
             <>
+              <RecordPaymentDialog
+                taxYearId={ctx.taxYear.id}
+                units={dataset.units}
+                tenancies={dataset.tenancies}
+              />
               <FinancialEntryDialog
                 properties={dataset.properties}
                 units={dataset.units}
@@ -130,7 +123,7 @@ export default async function FinancialLedgerPage({
                 units={dataset.units}
                 defaultKind="tax"
                 triggerLabel="Add Tax"
-                triggerVariant="default"
+                triggerVariant="outline"
               />
             </>
           ) : null}
@@ -147,7 +140,9 @@ export default async function FinancialLedgerPage({
             }
           >
             <FileSpreadsheet className="size-3.5" />
-            {canPrint ? "Print A4 P&L" : "View P&L Report"}
+            {canPrint
+              ? "Print A4 Profit & Loss (P&L)"
+              : "View Profit & Loss (P&L)"}
           </Button>
         </div>
       </div>
@@ -164,7 +159,6 @@ export default async function FinancialLedgerPage({
             <CalendarCheck className="size-3.5" />
             Monthly Rent Roll ({monthlyRoll.monthLabel})
           </TabsTrigger>
-          <TabsTrigger value="matrix">Weekly Schedule Matrix</TabsTrigger>
         </TabsList>
 
         <TabsContent value="cashbook" className="pt-2">
@@ -172,6 +166,7 @@ export default async function FinancialLedgerPage({
             rows={pnl.transactions}
             properties={dataset.properties}
             units={dataset.units}
+            tenancies={dataset.tenancies}
             canEdit={canEdit}
           />
         </TabsContent>
@@ -184,7 +179,7 @@ export default async function FinancialLedgerPage({
                   Monthly Unit Rent Roll — {monthlyRoll.monthLabel}
                 </CardTitle>
                 <CardDescription className="text-xs">
-                  Monthly expected rent vs collected payments across units
+                  Monthly Rent (PCM) expected vs collected rent across units
                 </CardDescription>
               </div>
               {canEdit ? (
@@ -201,10 +196,14 @@ export default async function FinancialLedgerPage({
                   <TableRow>
                     <TableHead>Property / Unit</TableHead>
                     <TableHead>Tenant</TableHead>
-                    <TableHead className="text-right">Monthly Benchmark</TableHead>
+                    <TableHead className="text-right">
+                      Monthly Rent (PCM)
+                    </TableHead>
                     <TableHead className="text-right">Collected</TableHead>
-                    <TableHead className="text-right">Balance</TableHead>
-                    {canEdit ? <TableHead className="text-right">Action</TableHead> : null}
+                    <TableHead className="text-right">Rent Balance</TableHead>
+                    {canEdit ? (
+                      <TableHead className="text-right">Action</TableHead>
+                    ) : null}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -230,7 +229,7 @@ export default async function FinancialLedgerPage({
                             variant="secondary"
                             className="font-mono text-[10px]"
                           >
-                            Vacant
+                            Vacant (Void)
                           </Badge>
                         ) : (
                           r.tenantDisplay
@@ -253,7 +252,9 @@ export default async function FinancialLedgerPage({
                             : "text-emerald-600 dark:text-emerald-400"
                         }`}
                       >
-                        {formatMoneyFromGbp(r.rentDiffMinorGbp, { signed: true })}
+                        {formatMoneyFromGbp(r.rentDiffMinorGbp, {
+                          signed: true,
+                        })}
                       </TableCell>
                       {canEdit ? (
                         <TableCell className="text-right">
@@ -276,22 +277,6 @@ export default async function FinancialLedgerPage({
               </Table>
             </CardContent>
           </Card>
-        </TabsContent>
-
-        <TabsContent value="matrix" className="space-y-4 pt-2">
-          {canEdit ? (
-            <AutomationPanel
-              taxYear={overview.taxYear}
-              taxYears={overview.taxYears}
-              automationRule={overview.automationRule}
-              maxWeeksGenerated={overview.totals.maxWeeksGenerated}
-              unitsBehindWeek52={overview.totals.unitsBehindWeek52}
-            />
-          ) : null}
-          <WeeklyMatrixGrid
-            taxYear={overview.taxYear}
-            snapshots={overview.unitSnapshots}
-          />
         </TabsContent>
       </Tabs>
     </div>

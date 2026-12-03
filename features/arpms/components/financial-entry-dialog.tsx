@@ -423,7 +423,7 @@ function FinancialEntryForm({
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="fin-ref">Reference / Invoice No.</Label>
+          <Label htmlFor="fin-ref">Reference / Invoice Number (Ref)</Label>
           <Input
             id="fin-ref"
             name="referenceNo"

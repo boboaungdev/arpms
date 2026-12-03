@@ -7,6 +7,7 @@ import {
   insertComplianceRecord,
   insertOperationalEntry,
   markComplianceRecordRenewed,
+  updateComplianceRecordFields,
   updateOperationalEntryFields,
 } from "@/features/arpms/repositories/compliance.repository"
 import {
@@ -30,6 +31,7 @@ import {
   findWeeklyChargesByTaxYear,
   insertRentPayment,
   markFutureChargesVoidForTenancy,
+  updateRentPaymentFields,
 } from "@/features/arpms/repositories/rent-ledger.repository"
 import { updateBusinessSettingsRule } from "@/features/arpms/repositories/settings.repository"
 import {
@@ -44,9 +46,13 @@ import type { UpdateBusinessTaxSettingsInput } from "@/features/arpms/schemas/au
 import type {
   CreateComplianceRecordInput,
   CreateOperationalEntryInput,
+  UpdateComplianceRecordInput,
   UpdateOperationalEntryInput,
 } from "@/features/arpms/schemas/compliance.schema"
-import type { RecordRentPaymentInput } from "@/features/arpms/schemas/payment.schema"
+import type {
+  RecordRentPaymentInput,
+  UpdateRentPaymentInput,
+} from "@/features/arpms/schemas/payment.schema"
 import type {
   CreatePropertyInput,
   CreateUnitInput,
@@ -80,6 +86,20 @@ function computeAgreedCadenceMinor(
   if (cadence === "pcm") return Math.round((weeklyRentMinorGbp * 52) / 12)
   if (cadence === "four_weekly") return weeklyRentMinorGbp * 4
   return undefined
+}
+
+function resolveUnitRentMinor(input: {
+  monthlyRentMajor?: number
+  weeklyRentMajor?: number
+}): { weeklyMinor: number; monthlyMinor: number } {
+  if (input.monthlyRentMajor !== undefined) {
+    const monthlyMinor = parseMajorToMinor(input.monthlyRentMajor)
+    const weeklyMinor = Math.max(1, Math.round((monthlyMinor * 12) / 52))
+    return { weeklyMinor, monthlyMinor }
+  }
+  const weeklyMinor = parseMajorToMinor(input.weeklyRentMajor ?? 0)
+  const monthlyMinor = Math.round((weeklyMinor * 52) / 12)
+  return { weeklyMinor, monthlyMinor }
 }
 
 export async function recordRentPaymentService(
@@ -157,6 +177,80 @@ export async function recordRentPaymentService(
   return {
     ok: true,
     message: `Recorded rent income for ${unit.displayName} on ${input.paymentDate}.`,
+  }
+}
+
+export async function updateRentPaymentService(
+  input: UpdateRentPaymentInput,
+  actor: AuthUserDto
+): Promise<ActionResult> {
+  const [existing, unit, allTaxYears, tenancies] = await Promise.all([
+    findRentPaymentById(input.paymentId),
+    findUnitById(input.unitId),
+    findAllTaxYears(),
+    findAllTenancies(),
+  ])
+  if (!existing) return { ok: false, message: "Payment record not found." }
+  if (!unit) return { ok: false, message: "Selected rental unit not found." }
+  if (allTaxYears.length === 0) {
+    return { ok: false, message: "No financial year configured in database." }
+  }
+
+  const matchedByDate = allTaxYears.find(
+    (ty) => input.paymentDate >= ty.startDate && input.paymentDate <= ty.endDate
+  )
+  const resolvedTaxYear =
+    matchedByDate ??
+    allTaxYears.find((ty) => ty.id === existing.taxYearId) ??
+    allTaxYears[0]
+
+  const amountMinorGbp = parseMajorToMinor(input.amountMajor)
+  const wcomm =
+    input.weekCommencing && isValidIsoDate(input.weekCommencing)
+      ? input.weekCommencing
+      : snapToThursdayWcomm(input.paymentDate)
+
+  const charges = await findWeeklyChargesByTaxYear(resolvedTaxYear.id)
+  const chargeForWeek = charges.find(
+    (c) => c.unitId === unit.id && c.weekCommencing === wcomm
+  )
+  const activeTenancy = getActiveTenancyForUnit(tenancies, unit.id)
+  const tenancyId =
+    chargeForWeek?.tenancyId ??
+    activeTenancy?.id ??
+    (unit.id === existing.unitId ? existing.tenancyId : null)
+
+  const updated = await updateRentPaymentFields(existing.id, {
+    taxYearId: resolvedTaxYear.id,
+    unitId: unit.id,
+    tenancyId,
+    weekCommencing: wcomm,
+    paymentDate: input.paymentDate,
+    amountMinorGbp,
+    paymentMethod: input.paymentMethod,
+    payerType: input.payerType,
+    referenceNo: input.referenceNo ?? existing.referenceNo,
+    notes: input.notes ?? "",
+  })
+  if (!updated) return { ok: false, message: "Could not update payment." }
+
+  await recordAuditLog({
+    actor,
+    action: "update",
+    entityType: "payment",
+    entityId: existing.id,
+    entityLabel: `${unit.displayName} (${formatMoneyFromGbp(amountMinorGbp)})`,
+    summary: `Updated rent payment on ${unit.displayName} (${input.paymentDate}, ${formatMoneyFromGbp(amountMinorGbp)})`,
+    metadata: {
+      previousAmountMinorGbp: existing.amountMinorGbp,
+      nextAmountMinorGbp: amountMinorGbp,
+      paymentDate: input.paymentDate,
+    },
+  })
+
+  return {
+    ok: true,
+    message: `Updated rent payment for ${unit.displayName}.`,
   }
 }
 
@@ -301,7 +395,8 @@ export async function createUnitService(
   const property = await findPropertyById(input.propertyId)
   if (!property) return { ok: false, message: "Property not found." }
 
-  const weeklyRentMinorGbp = parseMajorToMinor(input.weeklyRentMajor)
+  const { weeklyMinor: weeklyRentMinorGbp, monthlyMinor } =
+    resolveUnitRentMinor(input)
   const displayName = buildUnitDisplayName(property.name, input.unitLabel)
   const unitId = createId("unit")
 
@@ -324,7 +419,7 @@ export async function createUnitService(
     entityType: "unit",
     entityId: unitId,
     entityLabel: displayName,
-    summary: `Created ${input.unitType} "${displayName}" at ${formatMoneyFromGbp(weeklyRentMinorGbp)}/wk`,
+    summary: `Created ${input.unitType} "${displayName}" at ${formatMoneyFromGbp(monthlyMinor)}/month (PCM)`,
   })
 
   return {
@@ -345,7 +440,8 @@ export async function updateUnitService(
   if (!unit) return { ok: false, message: "Unit not found." }
   if (!property) return { ok: false, message: "Property not found." }
 
-  const weeklyRentMinorGbp = parseMajorToMinor(input.weeklyRentMajor)
+  const { weeklyMinor: weeklyRentMinorGbp, monthlyMinor } =
+    resolveUnitRentMinor(input)
   const displayName = buildUnitDisplayName(property.name, input.unitLabel)
 
   await updateUnitFields(unit.id, {
@@ -365,7 +461,7 @@ export async function updateUnitService(
     entityType: "unit",
     entityId: unit.id,
     entityLabel: displayName,
-    summary: `Updated unit "${displayName}" (weekly rate ${formatMoneyFromGbp(weeklyRentMinorGbp)})`,
+    summary: `Updated unit "${displayName}" (Monthly Rent ${formatMoneyFromGbp(monthlyMinor)} PCM)`,
     metadata: {
       previousDisplayName: unit.displayName,
       previousRentMinorGbp: unit.weeklyRentMinorGbp,
@@ -408,7 +504,8 @@ export async function moveInTenancyService(
   const unit = await findUnitById(input.unitId)
   if (!unit) return { ok: false, message: "Unit not found." }
 
-  const weeklyRentMinorGbp = parseMajorToMinor(input.weeklyRentMajor)
+  const { weeklyMinor: weeklyRentMinorGbp, monthlyMinor } =
+    resolveUnitRentMinor(input)
   const openingBalanceMinorGbp = parseMajorToMinor(input.openingBalanceMajor)
   const depositMinorGbp = parseMajorToMinor(input.depositMajor)
 
@@ -422,10 +519,10 @@ export async function moveInTenancyService(
 
   const tenancyId = createId("ten")
   const cadence = input.billingCadence as BillingCadence
-  const agreedPcmMinorGbp = computeAgreedCadenceMinor(
-    weeklyRentMinorGbp,
-    cadence
-  )
+  const agreedPcmMinorGbp =
+    input.monthlyRentMajor !== undefined
+      ? monthlyMinor
+      : computeAgreedCadenceMinor(weeklyRentMinorGbp, cadence)
 
   await insertTenancy({
     id: tenancyId,
@@ -480,12 +577,20 @@ export async function updateTenancyService(
   const existing = await findTenancyById(input.tenancyId)
   if (!existing) return { ok: false, message: "Tenancy not found." }
 
-  const weeklyMinor =
-    input.weeklyRentMajor !== undefined
-      ? parseMajorToMinor(input.weeklyRentMajor)
-      : existing.weeklyRentMinorGbp
+  const rentChanged =
+    input.monthlyRentMajor !== undefined || input.weeklyRentMajor !== undefined
+  const resolvedRent = rentChanged ? resolveUnitRentMinor(input) : null
+  const weeklyMinor = resolvedRent
+    ? resolvedRent.weeklyMinor
+    : existing.weeklyRentMinorGbp
   const cadence = (input.billingCadence ??
     existing.billingCadence) as BillingCadence
+  const agreedPcmMinorGbp =
+    input.monthlyRentMajor !== undefined && resolvedRent
+      ? resolvedRent.monthlyMinor
+      : rentChanged
+        ? computeAgreedCadenceMinor(weeklyMinor, cadence)
+        : existing.agreedPcmMinorGbp
   const depositMinor =
     input.depositMajor !== undefined
       ? parseMajorToMinor(input.depositMajor)
@@ -506,7 +611,7 @@ export async function updateTenancyService(
     endDate: input.endDate || existing.endDate,
     weeklyRentMinorGbp: weeklyMinor,
     billingCadence: cadence,
-    agreedPcmMinorGbp: computeAgreedCadenceMinor(weeklyMinor, cadence),
+    agreedPcmMinorGbp,
     paymentSource: input.paymentSource ?? existing.paymentSource,
     depositMinorGbp: depositMinor,
     depositHolder: input.depositHolder || existing.depositHolder,
@@ -514,11 +619,7 @@ export async function updateTenancyService(
     updatedBy: actor.username,
   })
 
-  if (
-    updated &&
-    updated.status !== "ended" &&
-    input.weeklyRentMajor !== undefined
-  ) {
+  if (updated && updated.status !== "ended" && rentChanged) {
     await updateUnitFields(updated.unitId, {
       weeklyRentMinorGbp: weeklyMinor,
       updatedBy: actor.username,
@@ -640,6 +741,48 @@ export async function createComplianceRecordService(
   })
 
   return { ok: true, message: `Saved certificate "${input.title}".` }
+}
+
+export async function updateComplianceRecordService(
+  input: UpdateComplianceRecordInput,
+  actor: AuthUserDto
+): Promise<ActionResult> {
+  const existing = await findComplianceRecordById(input.recordId)
+  if (!existing) return { ok: false, message: "Certificate not found." }
+
+  const scopeCheck = await resolvePropertyAndUnitForEntry(
+    input.propertyId,
+    input.unitId
+  )
+  if (!scopeCheck.ok) return { ok: false, message: scopeCheck.message }
+
+  const costMinorGbp = parseMajorToMinor(input.costMajor)
+  const updated = await updateComplianceRecordFields(existing.id, {
+    propertyId: scopeCheck.propertyId,
+    unitId: scopeCheck.unitId ?? null,
+    certType: input.certType,
+    title: input.title,
+    providerName: input.providerName,
+    referenceNumber: input.referenceNumber,
+    issueDate: input.issueDate,
+    expiryDate: input.expiryDate,
+    actionRequired: Boolean(input.actionRequired),
+    costMinorGbp,
+    notes: input.notes ?? "",
+    updatedBy: actor.username,
+  })
+  if (!updated) return { ok: false, message: "Could not update certificate." }
+
+  await recordAuditLog({
+    actor,
+    action: "update",
+    entityType: "compliance",
+    entityId: existing.id,
+    entityLabel: input.title,
+    summary: `Updated compliance certificate "${input.title}" (expires ${input.expiryDate})`,
+  })
+
+  return { ok: true, message: `Updated certificate "${input.title}".` }
 }
 
 export async function markComplianceRenewedService(

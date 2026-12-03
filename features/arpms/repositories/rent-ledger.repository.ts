@@ -230,6 +230,41 @@ export async function findRentPaymentById(
   return row ? mapDbPayment(row) : null
 }
 
+export async function updateRentPaymentFields(
+  paymentId: string,
+  patch: {
+    taxYearId: string
+    unitId: string
+    tenancyId: string | null
+    weekCommencing: string
+    paymentDate: string
+    amountMinorGbp: number
+    paymentMethod: RentPayment["paymentMethod"]
+    payerType: RentPayment["payerType"]
+    referenceNo: string
+    notes: string
+  }
+): Promise<RentPayment | null> {
+  const db = getDb()
+  const [updated] = await db
+    .update(rentPayments)
+    .set({
+      taxYearId: patch.taxYearId,
+      unitId: patch.unitId,
+      tenancyId: patch.tenancyId,
+      weekCommencing: patch.weekCommencing,
+      paymentDate: patch.paymentDate,
+      amountMinorGbp: patch.amountMinorGbp,
+      paymentMethod: patch.paymentMethod,
+      payerType: patch.payerType,
+      referenceNo: patch.referenceNo,
+      notes: patch.notes,
+    })
+    .where(eq(rentPayments.id, paymentId))
+    .returning()
+  return updated ? mapDbPayment(updated) : null
+}
+
 export async function deleteRentPaymentById(paymentId: string): Promise<boolean> {
   const db = getDb()
   const deleted = await db

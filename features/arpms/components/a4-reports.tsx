@@ -101,7 +101,11 @@ export function ArpmsReportToolbar({
     { key: "inc", label: "Income", active: options.includeIncome },
     { key: "exp", label: "Expenses", active: options.includeExpense },
     { key: "tax", label: "Tax", active: options.includeTax },
-    { key: "notes", label: "Ref & Notes", active: options.showNotes },
+    {
+      key: "notes",
+      label: "Reference (Ref) & Notes",
+      active: options.showNotes,
+    },
     { key: "meta", label: "Recorded By", active: options.showRecordedBy },
   ]
 

@@ -2,8 +2,9 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import {
   ArrowLeft,
-  CalendarCheck,
+  CalendarRange,
   FileSpreadsheet,
+  Receipt,
   ShieldAlert,
 } from "lucide-react"
 
@@ -24,25 +25,25 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { BusinessCashbookTable } from "@/features/arpms/components/business-cashbook-table"
+import { ComplianceRowActions } from "@/features/arpms/components/compliance-and-notes-panels"
 import { ConfirmDeleteDialog } from "@/features/arpms/components/confirm-delete-dialog"
+import { FinancialEntryDialog } from "@/features/arpms/components/financial-entry-dialog"
 import {
   EditTenancyDialog,
   EditUnitDialog,
   MoveInTenantDialog,
 } from "@/features/arpms/components/property-unit-dialogs"
 import { RecordPaymentDialog } from "@/features/arpms/components/record-payment-dialog"
-import { DeletePaymentButton } from "@/features/arpms/components/unit-statement-actions"
 import { getPortfolioDataset } from "@/features/arpms/repositories/settings.repository"
-import {
-  listComplianceViews,
-  listOperationalEntryViews,
-} from "@/features/arpms/services/compliance.service"
+import { listComplianceViews } from "@/features/arpms/services/compliance.service"
 import {
   pickParam,
   resolveArpmsContext,
   type ArpmsSearchParams,
 } from "@/features/arpms/services/context.service"
 import { getUnitSnapshotById } from "@/features/arpms/services/ledger-math.service"
+import { buildBusinessPnlSummary } from "@/features/arpms/services/pnl.service"
 import { requireSession } from "@/features/auth/services/session.service"
 import {
   canEditPortfolio,
@@ -63,24 +64,43 @@ export default async function UnitDetailPage({
   const sp = await searchParams
   const [session, ctx] = await Promise.all([
     requireSession(),
-    resolveArpmsContext(sp),
+    resolveArpmsContext(sp, { forcedScopeKey: `unit:${id}` }),
   ])
   const canEdit = canEditPortfolio(session.user.role)
   const canPrint = canPrintReports(session.user.role)
 
-  const [dataset, snap, compliance, notes] = await Promise.all([
+  const [dataset, snap, compliance, unitPnl] = await Promise.all([
     getPortfolioDataset(ctx.taxYear.id),
     getUnitSnapshotById(id, ctx.taxYear.id),
     listComplianceViews(ctx.taxYear, [id]),
-    listOperationalEntryViews([id]),
+    buildBusinessPnlSummary({
+      taxYear: ctx.taxYear,
+      period: {
+        ...ctx.period,
+        mode: "yearly",
+        startDate: ctx.taxYear.startDate,
+        endDate: ctx.taxYear.endDate,
+        label: `Financial Year (${ctx.taxYear.label})`,
+        shortLabel: ctx.taxYear.shortCode,
+      },
+      scope: ctx.scope,
+    }),
   ])
 
   if (!snap) notFound()
   const unit = snap.unit
+  const monthlyRentMinor =
+    snap.activeTenancy?.agreedPcmMinorGbp ??
+    Math.round((snap.unit.weeklyRentMinorGbp * 52) / 12)
 
   const currentQuery: Record<string, string | undefined> = {
     fy: ctx.taxYear.id,
+    mode: pickParam(sp.mode),
     month: pickParam(sp.month),
+    week: pickParam(sp.week),
+    year: pickParam(sp.year),
+    from: pickParam(sp.from),
+    to: pickParam(sp.to),
   }
 
   return (
@@ -104,14 +124,16 @@ export default async function UnitDetailPage({
               {snap.property.name} · {snap.unit.floor}
             </Badge>
             <Badge
-              variant={snap.occupancyStatus === "vacant" ? "secondary" : "outline"}
+              variant={
+                snap.occupancyStatus === "vacant" ? "secondary" : "outline"
+              }
               className="text-[11px]"
             >
               {snap.occupancyStatus === "occupied"
                 ? `Occupied: ${snap.currentTenantDisplay}`
                 : snap.occupancyStatus === "notice_given"
-                  ? `Notice: ${snap.currentTenantDisplay}`
-                  : "Empty (Vacant)"}
+                  ? `Notice Given: ${snap.currentTenantDisplay}`
+                  : "Vacant Unit (Void)"}
             </Badge>
           </div>
           {snap.unit.notes ? (
@@ -130,6 +152,15 @@ export default async function UnitDetailPage({
                 tenancies={dataset.tenancies}
                 defaultUnitId={unit.id}
               />
+              <FinancialEntryDialog
+                properties={dataset.properties}
+                units={dataset.units}
+                defaultPropertyId={unit.propertyId}
+                defaultUnitId={unit.id}
+                defaultKind="expense"
+                triggerLabel="Add Income / Expense / Tax"
+                triggerVariant="outline"
+              />
               {snap.activeTenancy ? (
                 <EditTenancyDialog tenancy={snap.activeTenancy} />
               ) : null}
@@ -147,7 +178,9 @@ export default async function UnitDetailPage({
                 defaultUnitId={unit.id}
                 trigger={
                   <Button size="sm" variant="outline">
-                    {snap.activeTenancy ? "New Turnover Move-In" : "Move In Tenant"}
+                    {snap.activeTenancy
+                      ? "New Tenant Move-In"
+                      : "Move In Tenant"}
                   </Button>
                 }
               />
@@ -155,7 +188,7 @@ export default async function UnitDetailPage({
                 entityType="unit"
                 entityId={unit.id}
                 title={`Delete ${unit.displayName}?`}
-                description={`Permanently delete "${unit.displayName}" and all associated tenancies, weekly charges, and payment logs?`}
+                description={`Permanently delete "${unit.displayName}" and all associated tenancies and payment records?`}
                 confirmLabel="Delete Unit"
                 redirectTo="/properties"
                 trigger={
@@ -185,7 +218,7 @@ export default async function UnitDetailPage({
               }
             >
               <FileSpreadsheet className="size-3.5" />
-              Print A4 Statement
+              Print A4 Profit &amp; Loss (P&amp;L)
             </Button>
           ) : null}
         </div>
@@ -195,16 +228,15 @@ export default async function UnitDetailPage({
         <Card size="sm">
           <CardContent className="space-y-1 py-1">
             <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-              Weekly Rent Rate
+              Monthly Rent (PCM)
             </div>
             <div className="font-mono text-lg font-semibold tabular-nums">
-              {formatMoneyFromGbp(snap.unit.weeklyRentMinorGbp)}
+              {formatMoneyFromGbp(monthlyRentMinor)}
             </div>
             <div className="text-[11px] text-muted-foreground">
-              PCM eq.{" "}
-              {formatMoneyFromGbp(
-                Math.round((snap.unit.weeklyRentMinorGbp * 52) / 12)
-              )}
+              {snap.unit.unitType === "shop"
+                ? "Commercial Shop"
+                : "Residential Flat"}
             </div>
           </CardContent>
         </Card>
@@ -212,18 +244,18 @@ export default async function UnitDetailPage({
         <Card size="sm">
           <CardContent className="space-y-1 py-1">
             <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-              Total Collected ({ctx.taxYear.shortCode})
+              Total Income ({ctx.taxYear.label})
             </div>
             <div className="font-mono text-lg font-semibold text-emerald-600 tabular-nums dark:text-emerald-400">
-              {formatMoneyFromGbp(snap.collectedMinorGbp)}
+              {formatMoneyFromGbp(unitPnl.totals.grossIncomeMinorGbp)}
             </div>
             <div className="text-[11px] text-muted-foreground">
-              Last paid:{" "}
+              Last rent:{" "}
               {snap.lastPaymentDate
                 ? `${formatDisplayDate(snap.lastPaymentDate)} (${formatMoneyFromGbp(
                     snap.lastPaymentMinorGbp
                   )})`
-                : "No payments"}
+                : "No rent logged yet"}
             </div>
           </CardContent>
         </Card>
@@ -231,14 +263,17 @@ export default async function UnitDetailPage({
         <Card size="sm">
           <CardContent className="space-y-1 py-1">
             <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-              Scheduled Occupied Rent
+              Expenses &amp; Tax ({ctx.taxYear.label})
             </div>
-            <div className="font-mono text-lg font-semibold tabular-nums">
-              {formatMoneyFromGbp(snap.occupiedExpectedMinorGbp)}
+            <div className="font-mono text-lg font-semibold text-rose-600 tabular-nums dark:text-rose-400">
+              {formatMoneyFromGbp(
+                unitPnl.totals.expenseMinorGbp +
+                  unitPnl.totals.effectiveTaxMinorGbp
+              )}
             </div>
             <div className="text-[11px] text-muted-foreground">
-              {snap.occupiedWeeksCount} occupied wk(s) / {snap.weeksGenerated}{" "}
-              total
+              Expenses {formatMoneyFromGbp(unitPnl.totals.expenseMinorGbp)} ·
+              Tax {formatMoneyFromGbp(unitPnl.totals.effectiveTaxMinorGbp)}
             </div>
           </CardContent>
         </Card>
@@ -246,7 +281,29 @@ export default async function UnitDetailPage({
         <Card size="sm">
           <CardContent className="space-y-1 py-1">
             <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-              Active Tenancy Balance
+              Net Profit ({ctx.taxYear.label})
+            </div>
+            <div
+              className={`font-mono text-lg font-semibold tabular-nums ${
+                unitPnl.totals.netProfitMinorGbp >= 0
+                  ? "text-emerald-600 dark:text-emerald-400"
+                  : "text-rose-600 dark:text-rose-400"
+              }`}
+            >
+              {formatMoneyFromGbp(unitPnl.totals.netProfitMinorGbp, {
+                signed: true,
+              })}
+            </div>
+            <div className="text-[11px] text-muted-foreground">
+              Profit margin {unitPnl.totals.netMarginPct}%
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card size="sm">
+          <CardContent className="space-y-1 py-1">
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+              Tenant Balance / Vacancy Loss (Void)
             </div>
             <div
               className={`font-mono text-lg font-semibold tabular-nums ${
@@ -261,39 +318,26 @@ export default async function UnitDetailPage({
                 ? formatMoneyFromGbp(snap.activeBalanceMinorGbp, {
                     signed: true,
                   })
-                : "Vacant"}
+                : "Vacant (Void)"}
             </div>
             <div className="text-[11px] text-muted-foreground">
               {snap.activeArrearsMinorGbp > 0
-                ? "Tenant arrears owed"
-                : snap.activeCreditMinorGbp > 0
-                  ? "Tenant in credit"
-                  : "Settled / empty"}
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card size="sm">
-          <CardContent className="space-y-1 py-1">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-              Void Loss ({snap.voidWeeksCount} wks)
-            </div>
-            <div className="font-mono text-lg font-semibold text-amber-600 tabular-nums dark:text-amber-400">
-              {formatMoneyFromGbp(snap.voidLossMinorGbp)}
-            </div>
-            <div className="text-[11px] text-muted-foreground">
-              Isolated from tenant balance
+                ? "Overdue rent (arrears)"
+                : snap.voidLossMinorGbp > 0
+                  ? `Vacancy loss: ${formatMoneyFromGbp(snap.voidLossMinorGbp)}`
+                  : "Up to date"}
             </div>
           </CardContent>
         </Card>
       </div>
 
+      {/* Tenancy Spells & Deposits */}
       <Card>
         <CardHeader className="border-b">
-          <CardTitle className="text-sm">Tenancy Spells &amp; Deposits</CardTitle>
+          <CardTitle className="text-sm">Tenancy History &amp; Deposits</CardTitle>
           <CardDescription className="text-xs">
-            Each tenancy maintains its own Opening Balance, Charged, Paid, and Closing
-            Balance so turnover &amp; co-tenant edits never corrupt history.
+            Each tenancy tracks its own Opening Balance, Charged Rent, Rent
+            Paid, Closing Balance, and Deposit / Bond separately.
           </CardDescription>
         </CardHeader>
         <CardContent className="p-0">
@@ -303,18 +347,20 @@ export default async function UnitDetailPage({
                 <TableHead>Tenant(s)</TableHead>
                 <TableHead>Dates</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead className="text-right">Opening Bal.</TableHead>
-                <TableHead className="text-right">Charged</TableHead>
-                <TableHead className="text-right">Paid</TableHead>
-                <TableHead className="text-right">Closing Bal.</TableHead>
+                <TableHead className="text-right">Monthly Rent (PCM)</TableHead>
+                <TableHead className="text-right">Opening Balance</TableHead>
+                <TableHead className="text-right">Closing Balance</TableHead>
                 <TableHead className="text-right">Deposit / Bond</TableHead>
+                {canEdit ? (
+                  <TableHead className="text-right">Actions</TableHead>
+                ) : null}
               </TableRow>
             </TableHeader>
             <TableBody>
               {snap.tenancySummaries.length === 0 ? (
                 <TableRow>
                   <TableCell
-                    colSpan={8}
+                    colSpan={canEdit ? 8 : 7}
                     className="py-5 text-center text-xs text-muted-foreground"
                   >
                     No tenancies recorded for this unit yet.
@@ -326,8 +372,9 @@ export default async function UnitDetailPage({
                     <TableCell className="font-medium">
                       <div>{ts.tenancy.displayName}</div>
                       <div className="text-[11px] text-muted-foreground">
-                        {ts.tenancy.billingCadence.replace("_", " ")} ·{" "}
-                        {ts.tenancy.paymentSource.replace("_", " ")}
+                        {ts.tenancy.paymentSource === "housing_benefit"
+                          ? "Housing Benefit / Universal Credit (UC)"
+                          : ts.tenancy.paymentSource.replace("_", " ")}
                       </div>
                     </TableCell>
                     <TableCell className="font-mono text-xs text-muted-foreground">
@@ -339,7 +386,9 @@ export default async function UnitDetailPage({
                     <TableCell>
                       <Badge
                         variant={
-                          ts.tenancy.status === "ended" ? "secondary" : "outline"
+                          ts.tenancy.status === "ended"
+                            ? "secondary"
+                            : "outline"
                         }
                         className="text-[10px]"
                       >
@@ -347,15 +396,15 @@ export default async function UnitDetailPage({
                       </Badge>
                     </TableCell>
                     <TableCell className="text-right font-mono text-xs tabular-nums">
+                      {formatMoneyFromGbp(
+                        ts.tenancy.agreedPcmMinorGbp ??
+                          Math.round((ts.tenancy.weeklyRentMinorGbp * 52) / 12)
+                      )}
+                    </TableCell>
+                    <TableCell className="text-right font-mono text-xs tabular-nums">
                       {formatMoneyFromGbp(ts.openingBalanceMinorGbp, {
                         signed: true,
                       })}
-                    </TableCell>
-                    <TableCell className="text-right font-mono text-xs tabular-nums">
-                      {formatMoneyFromGbp(ts.chargedMinorGbp)}
-                    </TableCell>
-                    <TableCell className="text-right font-mono text-xs font-medium text-emerald-600 tabular-nums dark:text-emerald-400">
-                      {formatMoneyFromGbp(ts.paidMinorGbp)}
                     </TableCell>
                     <TableCell
                       className={`text-right font-mono text-xs font-semibold tabular-nums ${
@@ -382,6 +431,20 @@ export default async function UnitDetailPage({
                         "—"
                       )}
                     </TableCell>
+                    {canEdit ? (
+                      <TableCell className="text-right">
+                        <div className="inline-flex items-center justify-end gap-1">
+                          <EditTenancyDialog tenancy={ts.tenancy} />
+                          <ConfirmDeleteDialog
+                            entityType="tenancy"
+                            entityId={ts.tenancy.id}
+                            title={`Remove ${ts.tenancy.displayName}?`}
+                            description={`Remove tenancy record for "${ts.tenancy.displayName}"?`}
+                            confirmLabel="Remove Tenancy"
+                          />
+                        </div>
+                      </TableCell>
+                    ) : null}
                   </TableRow>
                 ))
               )}
@@ -390,198 +453,142 @@ export default async function UnitDetailPage({
         </CardContent>
       </Card>
 
-      {compliance.length > 0 || notes.length > 0 ? (
-        <div className="grid gap-4 lg:grid-cols-2">
-          <Card>
-            <CardHeader className="border-b">
-              <CardTitle className="flex items-center gap-2 text-sm">
-                <ShieldAlert className="size-4 text-amber-600" />
-                Unit &amp; Building Compliance
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2 pt-3 text-xs">
-              {compliance.map((c) => (
-                <div
-                  key={c.record.id}
-                  className="flex items-center justify-between border border-border px-3 py-2"
-                >
-                  <div>
-                    <div className="font-medium">{c.record.title}</div>
-                    <div className="text-[11px] text-muted-foreground">
-                      {c.record.notes || c.record.providerName}
-                    </div>
-                  </div>
-                  <Badge
-                    variant={c.status === "valid" ? "outline" : "destructive"}
-                    className="font-mono text-[10px]"
-                  >
-                    {c.status.replace("_", " ")}
-                  </Badge>
-                </div>
-              ))}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="border-b">
-              <CardTitle className="text-sm">
-                Unit Notes, Repairs &amp; Held Funds
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2 pt-3 text-xs">
-              {notes.length === 0 ? (
-                <p className="text-muted-foreground">No operational notes.</p>
-              ) : (
-                notes.map((n) => (
-                  <div
-                    key={n.entry.id}
-                    className="border border-border px-3 py-2"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-medium">{n.entry.title}</span>
-                      <span className="font-mono text-[11px] text-muted-foreground">
-                        {formatDisplayDate(n.entry.entryDate)}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-[11px] text-muted-foreground">
-                      {n.entry.notes}
-                    </p>
-                  </div>
-                ))
-              )}
-            </CardContent>
-          </Card>
-        </div>
-      ) : null}
-
+      {/* Monthly Profit & Loss (P&L) Breakdown */}
       <Card>
         <CardHeader className="border-b">
           <CardTitle className="flex items-center gap-2 text-sm">
-            <CalendarCheck className="size-4" />
-            Weekly W.COMM Payment History ({snap.weeklyRows.length} weeks)
+            <CalendarRange className="size-4" />
+            Monthly Profit &amp; Loss (P&amp;L) Summary — Financial Year (
+            {ctx.taxYear.label})
           </CardTitle>
           <CardDescription className="text-xs">
-            Direct upgrade of the unit 52-week spreadsheet block: W.COMM, Rent Paid,
-            Rent/Week, Weekly Diff, and separated Tenancy Cumm Diff vs Void Loss.
+            Month-by-month Income, Expenses, Tax, and Net Profit for{" "}
+            {unit.displayName}
           </CardDescription>
         </CardHeader>
         <CardContent className="p-0">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-14">Wk #</TableHead>
-                <TableHead>W.COMM</TableHead>
-                <TableHead>Occupancy / Tenant</TableHead>
-                <TableHead className="text-right">Rent Paid</TableHead>
-                <TableHead className="text-right">Rent / Week</TableHead>
-                <TableHead className="text-right">Weekly Diff</TableHead>
-                <TableHead className="text-right">Cumm Diff (Tenancy)</TableHead>
-                <TableHead className="text-right">Void Loss</TableHead>
-                {canEdit ? (
-                  <TableHead className="text-right">Receipts</TableHead>
-                ) : null}
+                <TableHead>Month</TableHead>
+                <TableHead className="text-right">Income</TableHead>
+                <TableHead className="text-right">Expenses</TableHead>
+                <TableHead className="text-right">Tax</TableHead>
+                <TableHead className="text-right">Net Profit</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {snap.weeklyRows.map((row) => (
-                <TableRow
-                  key={row.chargeId}
-                  className={row.isVoid ? "bg-amber-500/[0.04]" : undefined}
-                >
-                  <TableCell className="font-mono text-xs text-muted-foreground">
-                    {row.weekNumber}
+              {unitPnl.monthlySeries.map((pt) => (
+                <TableRow key={pt.yearMonth}>
+                  <TableCell className="text-xs font-medium">
+                    {pt.label}
                   </TableCell>
-                  <TableCell className="font-mono text-xs">
-                    {row.weekCommencing}
+                  <TableCell className="text-right font-mono text-xs text-emerald-600 tabular-nums dark:text-emerald-400">
+                    {pt.incomeMinorGbp > 0
+                      ? formatMoneyFromGbp(pt.incomeMinorGbp)
+                      : "—"}
                   </TableCell>
-                  <TableCell className="text-xs">
-                    {row.isVoid ? (
-                      <Badge
-                        variant="secondary"
-                        className="text-[10px] text-amber-700 dark:text-amber-300"
-                      >
-                        Empty (Void)
-                      </Badge>
-                    ) : (
-                      <span className="font-medium">{row.tenantDisplay}</span>
-                    )}
+                  <TableCell className="text-right font-mono text-xs text-rose-600 tabular-nums dark:text-rose-400">
+                    {pt.expenseMinorGbp > 0
+                      ? `-${formatMoneyFromGbp(pt.expenseMinorGbp)}`
+                      : "—"}
                   </TableCell>
-                  <TableCell className="text-right font-mono text-xs font-medium tabular-nums">
-                    {row.rentPaidMinorGbp > 0 ? (
-                      <span className="text-emerald-600 dark:text-emerald-400">
-                        {formatMoneyFromGbp(row.rentPaidMinorGbp)}
-                      </span>
-                    ) : (
-                      <span className="text-muted-foreground">£0.00</span>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-right font-mono text-xs tabular-nums">
-                    {formatMoneyFromGbp(row.expectedRentMinorGbp)}
+                  <TableCell className="text-right font-mono text-xs text-amber-600 tabular-nums dark:text-amber-400">
+                    {pt.taxMinorGbp > 0
+                      ? `-${formatMoneyFromGbp(pt.taxMinorGbp)}`
+                      : "—"}
                   </TableCell>
                   <TableCell
-                    className={`text-right font-mono text-xs tabular-nums ${
-                      row.weeklyDiffMinorGbp > 0
+                    className={`text-right font-mono text-xs font-semibold tabular-nums ${
+                      pt.netProfitMinorGbp > 0
                         ? "text-emerald-600 dark:text-emerald-400"
-                        : row.weeklyDiffMinorGbp < 0
+                        : pt.netProfitMinorGbp < 0
                           ? "text-rose-600 dark:text-rose-400"
                           : "text-muted-foreground"
                     }`}
                   >
-                    {formatMoneyFromGbp(row.weeklyDiffMinorGbp, {
-                      signed: true,
-                    })}
-                  </TableCell>
-                  <TableCell
-                    className={`text-right font-mono text-xs font-semibold tabular-nums ${
-                      row.tenancyBalanceMinorGbp === null
-                        ? "text-muted-foreground"
-                        : row.tenancyBalanceMinorGbp < 0
-                          ? "text-rose-600 dark:text-rose-400"
-                          : "text-sky-600 dark:text-sky-400"
-                    }`}
-                  >
-                    {row.tenancyBalanceMinorGbp !== null
-                      ? formatMoneyFromGbp(row.tenancyBalanceMinorGbp, {
+                    {pt.incomeMinorGbp === 0 &&
+                    pt.expenseMinorGbp === 0 &&
+                    pt.taxMinorGbp === 0
+                      ? "—"
+                      : formatMoneyFromGbp(pt.netProfitMinorGbp, {
                           signed: true,
-                        })
-                      : "—"}
+                        })}
                   </TableCell>
-                  <TableCell className="text-right font-mono text-xs text-amber-600 tabular-nums dark:text-amber-400">
-                    {row.voidRunningMinorGbp !== null
-                      ? formatMoneyFromGbp(row.voidRunningMinorGbp)
-                      : "—"}
-                  </TableCell>
-                  {canEdit ? (
-                    <TableCell className="text-right">
-                      <div className="flex flex-wrap items-center justify-end gap-1">
-                        {row.payments.map((p) => (
-                          <DeletePaymentButton
-                            key={p.id}
-                            paymentId={p.id}
-                            label={formatMoneyFromGbp(p.amountMinorGbp)}
-                          />
-                        ))}
-                        <RecordPaymentDialog
-                          taxYearId={ctx.taxYear.id}
-                          units={dataset.units}
-                          tenancies={dataset.tenancies}
-                          defaultUnitId={unit.id}
-                          defaultWeekCommencing={row.weekCommencing}
-                          trigger={
-                            <Button size="xs" variant="ghost">
-                              +Pay
-                            </Button>
-                          }
-                        />
-                      </div>
-                    </TableCell>
-                  ) : null}
                 </TableRow>
               ))}
             </TableBody>
           </Table>
         </CardContent>
       </Card>
+
+      {/* Unit Compliance */}
+      {compliance.length > 0 ? (
+        <Card>
+          <CardHeader className="border-b">
+            <CardTitle className="flex items-center gap-2 text-sm">
+              <ShieldAlert className="size-4 text-amber-600" />
+              Unit &amp; Building Compliance Certificates ({compliance.length})
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2 pt-3 text-xs">
+            {compliance.map((c) => (
+              <div
+                key={c.record.id}
+                className="flex flex-wrap items-center justify-between gap-2 border border-border px-3 py-2"
+              >
+                <div>
+                  <div className="font-medium">{c.record.title}</div>
+                  <div className="text-[11px] text-muted-foreground">
+                    {c.record.providerName} · Ref: {c.record.referenceNumber} ·
+                    Expires {formatDisplayDate(c.record.expiryDate)}
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Badge
+                    variant={c.status === "valid" ? "outline" : "destructive"}
+                    className="font-mono text-[10px]"
+                  >
+                    {c.status.replace("_", " ")}
+                  </Badge>
+                  {canEdit ? (
+                    <ComplianceRowActions
+                      record={c.record}
+                      properties={dataset.properties}
+                      units={dataset.units}
+                      needsAction={c.status !== "valid"}
+                    />
+                  ) : null}
+                </div>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {/* Full Unit Cashbook (Editable + Deletable) */}
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="flex items-center gap-2 text-sm font-semibold">
+            <Receipt className="size-4" />
+            Unit Transactions — Financial Year ({ctx.taxYear.label}) (
+            {unitPnl.transactions.length})
+          </h2>
+          {canEdit ? (
+            <span className="text-[11px] text-muted-foreground">
+              Every rent payment, income, expense, tax, and note can be edited
+              or deleted below.
+            </span>
+          ) : null}
+        </div>
+        <BusinessCashbookTable
+          rows={unitPnl.transactions}
+          properties={dataset.properties}
+          units={dataset.units}
+          tenancies={dataset.tenancies}
+          canEdit={canEdit}
+        />
+      </div>
     </div>
   )
 }

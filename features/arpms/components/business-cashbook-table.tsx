@@ -19,8 +19,9 @@ import {
   DeleteBusinessRowDialog,
   EditFinancialEntryDialog,
 } from "@/features/arpms/components/financial-entry-dialog"
+import { EditRentPaymentDialog } from "@/features/arpms/components/record-payment-dialog"
 import { CATEGORY_LABELS } from "@/features/arpms/types/categories"
-import type { Property, RentalUnit } from "@/features/arpms/types/domain"
+import type { Property, RentalUnit, Tenancy } from "@/features/arpms/types/domain"
 import type { BusinessLedgerRow } from "@/features/arpms/types/portfolio"
 import { formatDisplayDate } from "@/lib/format/date"
 import { formatMoneyFromGbp } from "@/lib/format/money"
@@ -66,11 +67,13 @@ export function BusinessCashbookTable({
   rows,
   properties,
   units,
+  tenancies = [],
   canEdit,
 }: {
   rows: BusinessLedgerRow[]
   properties: Property[]
   units: RentalUnit[]
+  tenancies?: Tenancy[]
   canEdit: boolean
 }) {
   const [search, setSearch] = React.useState("")
@@ -173,7 +176,7 @@ export function BusinessCashbookTable({
               <TableHead>Type</TableHead>
               <TableHead>Property / Unit</TableHead>
               <TableHead>Description &amp; Category</TableHead>
-              <TableHead>Ref / Party &amp; Notes</TableHead>
+              <TableHead>Reference (Ref), Payee &amp; Notes</TableHead>
               <TableHead>Recorded By</TableHead>
               <TableHead className="text-right">Amount</TableHead>
               {canEdit ? <TableHead className="w-20 text-right">Actions</TableHead> : null}
@@ -247,7 +250,7 @@ export function BusinessCashbookTable({
                       </Badge>
                       {row.updatedBy && row.updatedBy !== row.createdBy ? (
                         <div className="mt-0.5 text-[10px] text-muted-foreground">
-                          upd: {row.updatedBy}
+                          Edited by {row.updatedBy}
                         </div>
                       ) : null}
                     </TableCell>
@@ -279,7 +282,13 @@ export function BusinessCashbookTable({
                               properties={properties}
                               units={units}
                             />
-                          ) : null}
+                          ) : (
+                            <EditRentPaymentDialog
+                              row={row}
+                              units={units}
+                              tenancies={tenancies}
+                            />
+                          )}
                           <DeleteBusinessRowDialog row={row} />
                         </div>
                       </TableCell>

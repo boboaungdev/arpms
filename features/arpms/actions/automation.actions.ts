@@ -45,8 +45,8 @@ export async function catchUpWeek52AutomationAction(
     ok: true,
     message:
       res.addedCount > 0
-        ? `Auto-filled ${res.addedCount} missing W.COMM rent charges across units through Week 52.`
-        : "All units already have all 52 W.COMM weeks generated.",
+        ? `Generated ${res.addedCount} rent schedule rows across all units for the full financial year.`
+        : "All units already have full financial year rent schedules generated.",
   }
 }
 

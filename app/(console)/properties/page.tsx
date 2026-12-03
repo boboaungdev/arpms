@@ -205,10 +205,10 @@ export default async function PropertiesPage({
                 <TableHead>Type</TableHead>
                 <TableHead>Current Tenant</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead className="text-right">Weekly Rent</TableHead>
+                <TableHead className="text-right">Monthly Rent (PCM)</TableHead>
                 <TableHead className="text-right">Collected</TableHead>
-                <TableHead className="text-right">Tenancy Bal.</TableHead>
-                <TableHead className="text-right">Void Loss</TableHead>
+                <TableHead className="text-right">Tenant Balance</TableHead>
+                <TableHead className="text-right">Vacancy Loss (Void)</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
@@ -293,7 +293,10 @@ export default async function PropertiesPage({
                       )}
                     </TableCell>
                     <TableCell className="text-right font-mono text-xs tabular-nums">
-                      {formatMoneyFromGbp(snap.unit.weeklyRentMinorGbp)}
+                      {formatMoneyFromGbp(
+                        snap.activeTenancy?.agreedPcmMinorGbp ??
+                          Math.round((snap.unit.weeklyRentMinorGbp * 52) / 12)
+                      )}
                     </TableCell>
                     <TableCell className="text-right font-mono text-xs font-medium text-emerald-600 tabular-nums dark:text-emerald-400">
                       {formatMoneyFromGbp(snap.collectedMinorGbp)}
@@ -372,7 +375,7 @@ export default async function PropertiesPage({
                             />
                           }
                         >
-                          52-Wk
+                          Open Unit
                           <ArrowRight className="size-3" />
                         </Button>
                       </div>

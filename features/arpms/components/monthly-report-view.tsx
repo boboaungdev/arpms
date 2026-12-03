@@ -24,7 +24,7 @@ export function MonthlyReportView({
         <div className="no-print flex flex-wrap items-center justify-between gap-2 border border-border bg-muted/30 p-2.5">
           <div>
             <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-              Select Month ({report.taxYear.label} · Apr–Mar)
+              Select Month (Financial Year {report.taxYear.label} · Apr–Mar)
             </div>
             <div className="mt-1 flex flex-wrap gap-1">
               {months.map((m) => {
@@ -70,13 +70,12 @@ export function MonthlyReportView({
             <tr className="border-b border-neutral-300 bg-neutral-100 text-neutral-700 dark:border-border dark:bg-muted dark:text-foreground">
               <th className="px-2 py-1.5 text-left">Property</th>
               <th className="px-2 py-1.5 text-left">Unit</th>
-              <th className="px-2 py-1.5 text-right">Weekly</th>
+              <th className="px-2 py-1.5 text-right">Monthly Rent (PCM)</th>
               <th className="px-2 py-1.5 text-left">Tenant</th>
-              <th className="px-2 py-1.5 text-center">Wks</th>
-              <th className="px-2 py-1.5 text-right">Expected (Occ)</th>
-              <th className="px-2 py-1.5 text-right">Void</th>
+              <th className="px-2 py-1.5 text-right">Expected Rent</th>
+              <th className="px-2 py-1.5 text-right">Vacancy Loss (Void)</th>
               <th className="px-2 py-1.5 text-right">Collected</th>
-              <th className="px-2 py-1.5 text-right">Rent Diff</th>
+              <th className="px-2 py-1.5 text-right">Rent Balance</th>
             </tr>
           </thead>
           <tbody>
@@ -88,19 +87,18 @@ export function MonthlyReportView({
                 <td className="px-2 py-1 font-medium">{row.property.name}</td>
                 <td className="px-2 py-1">{row.unit.unitLabel}</td>
                 <td className="px-2 py-1 text-right font-mono tabular-nums">
-                  {formatMoneyFromGbp(row.weeklyRentMinorGbp)}
+                  {formatMoneyFromGbp(
+                    Math.round((row.weeklyRentMinorGbp * 52) / 12)
+                  )}
                 </td>
                 <td className="px-2 py-1">
                   {row.isVacantInMonth ? (
                     <span className="font-mono text-amber-600 dark:text-amber-400">
-                      Empty
+                      Vacant (Void)
                     </span>
                   ) : (
                     row.tenantDisplay
                   )}
-                </td>
-                <td className="px-2 py-1 text-center font-mono">
-                  {row.weeksInMonth}
                 </td>
                 <td className="px-2 py-1 text-right font-mono tabular-nums">
                   {formatMoneyFromGbp(row.occupiedExpectedMinorGbp)}
@@ -130,8 +128,8 @@ export function MonthlyReportView({
           </tbody>
           <tfoot>
             <tr className="border-t-2 border-neutral-800 bg-neutral-100 font-semibold dark:border-foreground dark:bg-muted">
-              <td colSpan={5} className="px-2 py-2">
-                TOTAL REC&apos;D vs SCHEDULED ({report.monthLabel})
+              <td colSpan={4} className="px-2 py-2">
+                TOTAL COLLECTED vs EXPECTED ({report.monthLabel})
               </td>
               <td className="px-2 py-2 text-right font-mono tabular-nums">
                 {formatMoneyFromGbp(report.totals.occupiedExpectedMinorGbp)}

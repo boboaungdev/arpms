@@ -24,6 +24,7 @@ import {
   ComplianceRowActions,
   DeleteOperationalButton,
 } from "@/features/arpms/components/compliance-and-notes-panels"
+import { EditFinancialEntryDialog } from "@/features/arpms/components/financial-entry-dialog"
 import { getPortfolioDataset } from "@/features/arpms/repositories/settings.repository"
 import {
   listComplianceViews,
@@ -76,8 +77,9 @@ export default async function CompliancePage({
             Compliance Certificates, Repairs &amp; Claims
           </h1>
           <p className="text-xs text-muted-foreground">
-            {ctx.scope.scopeLabel} · Track EPC assessments, Gas Safety (CP12),
-            EICR, Fire Insurance, deposit protection, and agency-held claims.
+            {ctx.scope.scopeLabel} · Track Energy Performance (EPC), Gas Safety
+            (CP12), Electrical Safety (EICR), Fire Insurance, deposit
+            protection, and agency-held claims.
           </p>
         </div>
 
@@ -121,8 +123,9 @@ export default async function CompliancePage({
             Certificates &amp; Landlord Insurance ({compliance.length})
           </CardTitle>
           <CardDescription className="text-xs">
-            Automatically surfaces expired or action-required certificates (e.g., New
-            EPC required on 173 Church, Flat 1).
+            Automatically surfaces expired or action-required certificates (e.g.
+            Energy Performance Certificate (EPC), Gas Safety (CP12), Electrical
+            (EICR)).
           </CardDescription>
         </CardHeader>
         <CardContent className="p-0">
@@ -131,7 +134,7 @@ export default async function CompliancePage({
               <TableRow>
                 <TableHead>Property / Unit</TableHead>
                 <TableHead>Certificate</TableHead>
-                <TableHead>Provider &amp; Ref</TableHead>
+                <TableHead>Provider &amp; Reference (Ref)</TableHead>
                 <TableHead>Expiry</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="text-right">Cost</TableHead>
@@ -194,7 +197,9 @@ export default async function CompliancePage({
                   {canEdit ? (
                     <TableCell className="text-right">
                       <ComplianceRowActions
-                        recordId={c.record.id}
+                        record={c.record}
+                        properties={dataset.properties}
+                        units={dataset.units}
                         needsAction={c.status !== "valid"}
                       />
                     </TableCell>
@@ -225,11 +230,11 @@ export default async function CompliancePage({
                 <TableHead>Property / Unit</TableHead>
                 <TableHead>Type</TableHead>
                 <TableHead>Title &amp; Details</TableHead>
-                <TableHead>Ref / Holder</TableHead>
+                <TableHead>Reference (Ref) &amp; Holder</TableHead>
                 <TableHead className="text-right">Amount</TableHead>
-                <TableHead>Logged By</TableHead>
+                <TableHead>Recorded By</TableHead>
                 {canEdit ? (
-                  <TableHead className="text-right">Remove</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
                 ) : null}
               </TableRow>
             </TableHeader>
@@ -288,11 +293,44 @@ export default async function CompliancePage({
                       : "—"}
                   </TableCell>
                   <TableCell className="font-mono text-[11px] text-muted-foreground">
-                    {item.entry.createdBy ?? "system"}
+                    <div>{item.entry.createdBy ?? "system"}</div>
+                    {item.entry.updatedBy &&
+                    item.entry.updatedBy !== item.entry.createdBy ? (
+                      <div className="text-[10px]">
+                        Edited by {item.entry.updatedBy}
+                      </div>
+                    ) : null}
                   </TableCell>
                   {canEdit ? (
                     <TableCell className="text-right">
-                      <DeleteOperationalButton entryId={item.entry.id} />
+                      <div className="inline-flex items-center justify-end gap-0.5">
+                        <EditFinancialEntryDialog
+                          row={{
+                            id: item.entry.id,
+                            sourceTable: "operational_entry",
+                            entryDate: item.entry.entryDate,
+                            kind: item.entry.kind,
+                            category: item.entry.category,
+                            title: item.entry.title,
+                            propertyId: item.entry.propertyId,
+                            propertyName: item.property.name,
+                            unitId: item.entry.unitId,
+                            unitLabel: item.unit?.unitLabel,
+                            paymentMethod: item.entry.paymentMethod,
+                            referenceNo: item.entry.referenceNo ?? "",
+                            party: item.entry.holderOrVendor ?? "",
+                            notes: item.entry.notes,
+                            amountMinorGbp: item.entry.amountMinorGbp,
+                            createdBy: item.entry.createdBy ?? "system",
+                            updatedBy: item.entry.updatedBy,
+                            createdAt: item.entry.createdAt,
+                            updatedAt: item.entry.updatedAt,
+                          }}
+                          properties={dataset.properties}
+                          units={dataset.units}
+                        />
+                        <DeleteOperationalButton entryId={item.entry.id} />
+                      </div>
                     </TableCell>
                   ) : null}
                 </TableRow>

@@ -50,7 +50,7 @@ export default async function LoginPage({
           <ul className="space-y-2.5 border-t border-border/70 pt-4 text-[11px] text-muted-foreground">
             <li className="flex items-center gap-2">
               <CalendarCheck className="size-3.5 shrink-0 text-foreground" />
-              <span>Thursday W.COMM schedules &amp; arrears split</span>
+              <span>Monthly Rent (PCM), Profit &amp; Loss (P&amp;L) &amp; A4 Print Studio</span>
             </li>
             <li className="flex items-center gap-2">
               <FileSpreadsheet className="size-3.5 shrink-0 text-foreground" />

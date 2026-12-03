@@ -25,8 +25,13 @@ export const recordRentPaymentSchema = z.object({
   notes: z.string().trim().max(2000).optional(),
 })
 
+export const updateRentPaymentSchema = recordRentPaymentSchema.extend({
+  paymentId: z.string().trim().min(1, "Payment ID is required.").max(128),
+})
+
 export const deleteRentPaymentSchema = z.object({
   paymentId: z.string().trim().min(1, "Payment ID is required.").max(128),
 })
 
 export type RecordRentPaymentInput = z.infer<typeof recordRentPaymentSchema>
+export type UpdateRentPaymentInput = z.infer<typeof updateRentPaymentSchema>

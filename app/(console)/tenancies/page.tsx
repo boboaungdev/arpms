@@ -145,9 +145,9 @@ export default async function TenanciesPage({
                 <TableHead>Tenant(s)</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Dates</TableHead>
-                <TableHead className="text-right">Weekly / Cadence</TableHead>
-                <TableHead className="text-right">Opening Bal.</TableHead>
-                <TableHead className="text-right">Closing Bal.</TableHead>
+                <TableHead className="text-right">Monthly Rent (PCM)</TableHead>
+                <TableHead className="text-right">Opening Balance</TableHead>
+                <TableHead className="text-right">Closing Balance</TableHead>
                 <TableHead className="text-right">Bond / Deposit</TableHead>
                 <TableHead>Logged By</TableHead>
                 {canEdit ? (
@@ -209,10 +209,18 @@ export default async function TenanciesPage({
                   </TableCell>
                   <TableCell className="text-right font-mono text-xs tabular-nums">
                     <div>
-                      {formatMoneyFromGbp(ts.tenancy.weeklyRentMinorGbp)}/wk
+                      {formatMoneyFromGbp(
+                        ts.tenancy.agreedPcmMinorGbp ??
+                          Math.round((ts.tenancy.weeklyRentMinorGbp * 52) / 12)
+                      )}
+                      /mo
                     </div>
                     <div className="text-[10px] text-muted-foreground">
-                      {ts.tenancy.billingCadence.replace("_", " ")}
+                      {ts.tenancy.billingCadence === "pcm"
+                        ? "Calendar Monthly (PCM)"
+                        : ts.tenancy.billingCadence === "four_weekly"
+                          ? "4-Weekly"
+                          : "Weekly"}
                     </div>
                   </TableCell>
                   <TableCell className="text-right font-mono text-xs tabular-nums">

@@ -123,6 +123,7 @@ export interface BusinessLedgerRow {
   unitId?: string
   unitLabel?: string
   paymentMethod: PaymentMethod
+  payerType?: RentPayment["payerType"]
   referenceNo: string
   party: string
   notes: string

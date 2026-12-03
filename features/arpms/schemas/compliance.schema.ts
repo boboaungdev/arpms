@@ -67,6 +67,10 @@ export const createComplianceRecordSchema = z.object({
   notes: z.string().trim().max(2000).optional(),
 })
 
+export const updateComplianceRecordSchema = createComplianceRecordSchema.extend({
+  recordId: z.string().trim().min(1, "Certificate ID is required.").max(128),
+})
+
 export const markComplianceRenewedSchema = z.object({
   recordId: z.string().trim().min(1, "Certificate ID is required.").max(128),
   newExpiryDate: z
@@ -130,6 +134,9 @@ export const deleteOperationalEntrySchema = z.object({
 
 export type CreateComplianceRecordInput = z.infer<
   typeof createComplianceRecordSchema
+>
+export type UpdateComplianceRecordInput = z.infer<
+  typeof updateComplianceRecordSchema
 >
 export type CreateOperationalEntryInput = z.infer<
   typeof createOperationalEntrySchema

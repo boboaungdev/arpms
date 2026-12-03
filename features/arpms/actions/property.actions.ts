@@ -103,12 +103,21 @@ export async function createUnitAction(
 ): Promise<ActionResult> {
   const auth = await requireAdminActionSession()
   if (!auth.ok) return { ok: false, message: auth.message }
+  const monthlyVal = formData.get("monthlyRentMajor")
+  const weeklyVal = formData.get("weeklyRentMajor")
   const parsed = createUnitSchema.safeParse({
     propertyId: cleanStr(formData.get("propertyId")),
     unitLabel: cleanStr(formData.get("unitLabel")),
     unitType: cleanStr(formData.get("unitType")) || "flat",
     floor: cleanStr(formData.get("floor")) || "Ground",
-    weeklyRentMajor: formData.get("weeklyRentMajor"),
+    monthlyRentMajor:
+      monthlyVal !== null && String(monthlyVal).trim() !== ""
+        ? monthlyVal
+        : undefined,
+    weeklyRentMajor:
+      weeklyVal !== null && String(weeklyVal).trim() !== ""
+        ? weeklyVal
+        : undefined,
     notes: cleanStr(formData.get("notes")) || undefined,
   })
 
@@ -130,13 +139,22 @@ export async function updateUnitAction(
 ): Promise<ActionResult> {
   const auth = await requireAdminActionSession()
   if (!auth.ok) return { ok: false, message: auth.message }
+  const monthlyVal = formData.get("monthlyRentMajor")
+  const weeklyVal = formData.get("weeklyRentMajor")
   const parsed = updateUnitSchema.safeParse({
     unitId: cleanStr(formData.get("unitId")),
     propertyId: cleanStr(formData.get("propertyId")),
     unitLabel: cleanStr(formData.get("unitLabel")),
     unitType: cleanStr(formData.get("unitType")) || "flat",
     floor: cleanStr(formData.get("floor")) || "Ground",
-    weeklyRentMajor: formData.get("weeklyRentMajor"),
+    monthlyRentMajor:
+      monthlyVal !== null && String(monthlyVal).trim() !== ""
+        ? monthlyVal
+        : undefined,
+    weeklyRentMajor:
+      weeklyVal !== null && String(weeklyVal).trim() !== ""
+        ? weeklyVal
+        : undefined,
     notes: cleanStr(formData.get("notes")) || undefined,
   })
 

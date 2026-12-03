@@ -38,12 +38,12 @@ export function BusinessTaxSettingsCard({
       <CardHeader className="border-b">
         <CardTitle className="flex items-center gap-2 text-sm">
           <Landmark className="size-4" />
-          Business Tax Reserve &amp; Arrears Settings
+          Business Tax Reserve &amp; Overdue Rent (Arrears) Settings
         </CardTitle>
         <CardDescription className="text-xs">
-          Optionally set an estimated tax reserve % (used on P&amp;L summaries
-          when no actual tax payment is logged in a period). Set to 0% to count
-          logged Tax entries only.
+          Optionally set an estimated tax reserve % (used on Profit &amp; Loss
+          (P&amp;L) summaries when no actual tax payment is logged in a period).
+          Set to 0% to count logged Tax entries only.
         </CardDescription>
       </CardHeader>
       <CardContent className="pt-4">
@@ -65,7 +65,9 @@ export function BusinessTaxSettingsCard({
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="arrears-weeks">Arrears Alert Threshold (Weeks)</Label>
+            <Label htmlFor="arrears-weeks">
+              Overdue Rent (Arrears) Alert Threshold (Weeks)
+            </Label>
             <Input
               id="arrears-weeks"
               name="arrearsAlertThresholdWeeks"

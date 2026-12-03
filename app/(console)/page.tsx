@@ -129,7 +129,9 @@ export default async function ArpmsOverviewPage({
             }
           >
             <FileSpreadsheet className="size-3.5" />
-            {canPrint ? "Print A4 P&L" : "View P&L Report"}
+            {canPrint
+              ? "Print A4 Profit & Loss (P&L)"
+              : "View Profit & Loss (P&L)"}
           </Button>
         </div>
       </div>
@@ -175,7 +177,7 @@ export default async function ArpmsOverviewPage({
         </div>
 
         <div className="flex items-center justify-between border border-border bg-card px-3.5 py-2.5 text-xs">
-          <span className="text-muted-foreground">Active Tenant Arrears</span>
+          <span className="text-muted-foreground">Overdue Rent (Arrears)</span>
           <span
             className={`font-mono font-semibold tabular-nums ${
               model.totals.activeArrearsMinorGbp > 0
@@ -190,9 +192,9 @@ export default async function ArpmsOverviewPage({
         </div>
 
         <div className="flex items-center justify-between border border-border bg-card px-3.5 py-2.5 text-xs">
-          <span className="text-muted-foreground">Vacant / Void Exposure</span>
+          <span className="text-muted-foreground">Vacancy Loss (Void)</span>
           <span className="font-mono font-semibold text-amber-600 tabular-nums dark:text-amber-400">
-            {formatMoneyFromGbp(model.totals.voidLossMinorGbp)} ({model.totals.vacantUnitCount} empty)
+            {formatMoneyFromGbp(model.totals.voidLossMinorGbp)} ({model.totals.vacantUnitCount} vacant)
           </span>
         </div>
       </div>
@@ -205,7 +207,7 @@ export default async function ArpmsOverviewPage({
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 border-b">
           <div>
             <CardTitle className="text-sm">
-              Property Profit &amp; Loss Rollup ({ctx.period.shortLabel})
+              Property Profit &amp; Loss (P&amp;L) Rollup ({ctx.period.shortLabel})
             </CardTitle>
             <CardDescription className="text-xs">
               Income, expenses, tax, and net profit by property — click any
@@ -391,10 +393,10 @@ export default async function ArpmsOverviewPage({
           <CardHeader className="border-b">
             <CardTitle className="flex items-center gap-2 text-sm">
               <AlertTriangle className="size-4 text-rose-600" />
-              Active Tenancy Arrears
+              Overdue Rent (Arrears)
             </CardTitle>
             <CardDescription className="text-xs">
-              Tenant balances excluding vacant void weeks
+              Active tenant overdue balances (excluding vacant units)
             </CardDescription>
           </CardHeader>
           <CardContent className="p-0">
@@ -402,7 +404,7 @@ export default async function ArpmsOverviewPage({
               <TableHeader>
                 <TableRow>
                   <TableHead>Unit &amp; Tenant</TableHead>
-                  <TableHead className="text-right">Arrears</TableHead>
+                  <TableHead className="text-right">Overdue (Arrears)</TableHead>
                   {canEdit ? <TableHead className="text-right">Pay</TableHead> : null}
                 </TableRow>
               </TableHeader>

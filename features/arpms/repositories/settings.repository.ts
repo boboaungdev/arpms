@@ -18,9 +18,9 @@ import { findAllTenancies } from "./tenancies.repository"
 
 const DEFAULT_AUTOMATION_RULE: AutomationRule = {
   id: "auto-weekly-rent",
-  name: "Rent & Period Billing Engine",
+  name: "Monthly Rent & Financial Year (FY) Billing Engine",
   description:
-    "Automatically accrues rent schedules while separating Vacant (Void) periods so empty units never inflate active tenant arrears.",
+    "Tracks Monthly Rent (PCM) expectations across active tenancies while isolating Vacant Units (Void) so empty periods never inflate Overdue Rent (Arrears).",
   enabled: true,
   scheduleDay: "Thursday",
   arrearsAlertThresholdWeeks: 2,

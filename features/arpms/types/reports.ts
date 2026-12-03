@@ -13,17 +13,17 @@ export const ARPMS_REPORT_TEMPLATES: Array<{
 }> = [
   {
     id: "pnl_statement",
-    shortLabel: "Business P&L",
-    title: "Business Profit & Loss Statement",
+    shortLabel: "Profit & Loss (P&L)",
+    title: "Business Profit & Loss (P&L) Statement",
     description:
       "Income, Expenses, Tax, Net Profit, property rollup, and itemized ledger for any selected period.",
   },
   {
     id: "income_ledger",
     shortLabel: "Income Register",
-    title: "Income & Rent Collection Ledger",
+    title: "Income & Rent Collection Register",
     description:
-      "Rent received and other income entries with unit, reference, notes, and recorded by.",
+      "Rent received and other income entries with unit, reference number, notes, and recorded by.",
   },
   {
     id: "expense_tax",
@@ -35,16 +35,16 @@ export const ARPMS_REPORT_TEMPLATES: Array<{
   {
     id: "monthly",
     shortLabel: "Monthly Rent Roll",
-    title: "Monthly Unit Rent Roll & Arrears",
+    title: "Monthly Unit Rent Roll & Overdue Rent (Arrears)",
     description:
-      "Monthly unit summary across properties with occupied income, arrears, and void exposure.",
+      "Monthly unit summary across properties with monthly rent (PCM), overdue rent (arrears), and vacancy loss (void).",
   },
   {
     id: "compliance",
     shortLabel: "Compliance & Claims",
-    title: "Compliance, Deposits & Notes Register",
+    title: "Compliance Certificates, Deposits & Notes Register",
     description:
-      "Certificates (EPC, Gas, EICR, Insurance), protected deposits, and operational notes.",
+      "Energy Performance (EPC), Gas Safety (CP12), Electrical (EICR), Insurance, deposits, and notes.",
   },
 ]
 

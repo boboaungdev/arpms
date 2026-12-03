@@ -8,6 +8,7 @@ import {
   deleteComplianceRecordSchema,
   deleteOperationalEntrySchema,
   markComplianceRenewedSchema,
+  updateComplianceRecordSchema,
   updateOperationalEntrySchema,
 } from "@/features/arpms/schemas/compliance.schema"
 import {
@@ -16,6 +17,7 @@ import {
   deleteComplianceRecordService,
   deleteOperationalEntryService,
   markComplianceRenewedService,
+  updateComplianceRecordService,
   updateOperationalEntryService,
 } from "@/features/arpms/services/mutations.service"
 import type { ActionResult } from "@/features/arpms/types/actions"
@@ -54,6 +56,40 @@ export async function createComplianceRecordAction(
   }
 
   const res = await createComplianceRecordService(parsed.data, auth.user)
+  if (res.ok) revalidatePath("/", "layout")
+  return res
+}
+
+export async function updateComplianceRecordAction(
+  _prev: ActionResult | null,
+  formData: FormData
+): Promise<ActionResult> {
+  const auth = await requireAdminActionSession()
+  if (!auth.ok) return { ok: false, message: auth.message }
+  const parsed = updateComplianceRecordSchema.safeParse({
+    recordId: cleanStr(formData.get("recordId")),
+    propertyId: cleanStr(formData.get("propertyId")),
+    unitId: cleanStr(formData.get("unitId")) || undefined,
+    certType: cleanStr(formData.get("certType")),
+    title: cleanStr(formData.get("title")),
+    providerName: cleanStr(formData.get("providerName")),
+    referenceNumber: cleanStr(formData.get("referenceNumber")),
+    issueDate: cleanStr(formData.get("issueDate")),
+    expiryDate: cleanStr(formData.get("expiryDate")),
+    costMajor: formData.get("costMajor") || 0,
+    actionRequired: formData.get("actionRequired") === "on",
+    notes: cleanStr(formData.get("notes")) || undefined,
+  })
+
+  if (!parsed.success) {
+    return {
+      ok: false,
+      message:
+        parsed.error.issues[0]?.message ?? "Invalid compliance update.",
+    }
+  }
+
+  const res = await updateComplianceRecordService(parsed.data, auth.user)
   if (res.ok) revalidatePath("/", "layout")
   return res
 }

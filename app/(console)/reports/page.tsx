@@ -299,7 +299,7 @@ export default async function ReportsPage({
                         </th>
                         {options.showNotes ? (
                           <th className="px-2 py-1.5 text-left">
-                            Ref / Party / Notes
+                            Reference (Ref), Payee &amp; Notes
                           </th>
                         ) : null}
                         {options.showRecordedBy ? (
@@ -374,7 +374,7 @@ export default async function ReportsPage({
                                   {row.createdBy}
                                   {row.updatedBy &&
                                   row.updatedBy !== row.createdBy
-                                    ? ` (ed: ${row.updatedBy})`
+                                    ? ` (Edited by ${row.updatedBy})`
                                     : ""}
                                 </td>
                               ) : null}
@@ -426,7 +426,9 @@ export default async function ReportsPage({
                       <tr className="border-b border-neutral-300 bg-neutral-100">
                         <th className="px-2 py-1.5 text-left">Property / Unit</th>
                         <th className="px-2 py-1.5 text-left">Certificate</th>
-                        <th className="px-2 py-1.5 text-left">Ref #</th>
+                        <th className="px-2 py-1.5 text-left">
+                          Reference (Ref)
+                        </th>
                         <th className="px-2 py-1.5 text-left">Expires</th>
                         <th className="px-2 py-1.5 text-left">Status</th>
                       </tr>
