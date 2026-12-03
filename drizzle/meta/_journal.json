@@ -43,6 +43,13 @@
       "when": 1796222472623,
       "tag": "0005_flat_marvel_boy",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796324643822,
+      "tag": "0006_powerful_spirit",
+      "breakpoints": true
     }
   ]
 }

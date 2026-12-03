@@ -27,7 +27,10 @@ import { useActionToast } from "@/features/arpms/components/action-toast"
 import { AppSelect } from "@/features/arpms/components/app-select"
 import { ConfirmDeleteDialog } from "@/features/arpms/components/confirm-delete-dialog"
 import type { ActionResult } from "@/features/arpms/types/actions"
-import { CATEGORY_OPTIONS_BY_KIND } from "@/features/arpms/types/categories"
+import {
+  CATEGORY_OPTIONS_BY_KIND,
+  CATEGORY_PLACEHOLDERS,
+} from "@/features/arpms/types/categories"
 import type {
   OperationalCategory,
   OperationalEntryKind,
@@ -381,13 +384,14 @@ function FinancialEntryForm({
           name="title"
           defaultValue={existingRow?.title ?? ""}
           placeholder={
-            kind === "income"
-              ? "e.g. Monthly Rent, Service Charge, Parking"
+            CATEGORY_PLACEHOLDERS[category]?.title ??
+            (kind === "income"
+              ? "e.g. Monthly Rent (PCM), Service Charge, Parking"
               : kind === "tax"
-                ? "e.g. HMRC Income Tax Q3, Council Tax"
+                ? "e.g. Corporation Tax, HMRC Income Tax, Council Tax"
                 : kind === "expense"
                   ? "e.g. Boiler repair, Building insurance"
-                  : "e.g. Inspection handover note"
+                  : "e.g. Inspection handover note")
           }
           maxLength={160}
           required
@@ -441,11 +445,12 @@ function FinancialEntryForm({
             name="holderOrVendor"
             defaultValue={existingRow?.party ?? ""}
             placeholder={
-              kind === "tax"
+              CATEGORY_PLACEHOLDERS[category]?.party ??
+              (kind === "tax"
                 ? "HMRC / Local Council"
                 : kind === "income"
                   ? "Tenant / Agent"
-                  : "Contractor / Supplier"
+                  : "Contractor / Supplier")
             }
             maxLength={140}
           />

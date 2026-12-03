@@ -6,6 +6,7 @@ import {
   importCsvDirectorySchema,
   rolloverNewTaxYearSchema,
   updateBusinessTaxSettingsSchema,
+  updateCompanyProfileSchema,
 } from "@/features/arpms/schemas/automation.schema"
 import {
   catchUpTaxYearWeeks,
@@ -14,7 +15,10 @@ import {
 } from "@/features/arpms/services/automation.service"
 import { importParsedDirectoryRows } from "@/features/arpms/services/csv-import.service"
 import { parseLegacyDirectoryCsv } from "@/features/arpms/services/csv-parser.service"
-import { updateBusinessTaxSettingsService } from "@/features/arpms/services/mutations.service"
+import {
+  updateBusinessTaxSettingsService,
+  updateCompanyProfileService,
+} from "@/features/arpms/services/mutations.service"
 import type { ActionResult } from "@/features/arpms/types/actions"
 import { requireAdminActionSession } from "@/features/auth/services/session.service"
 
@@ -131,6 +135,36 @@ export async function updateBusinessTaxSettingsAction(
   }
 
   const res = await updateBusinessTaxSettingsService(parsed.data, auth.user)
+  if (res.ok) revalidatePath("/", "layout")
+  return res
+}
+
+export async function updateCompanyProfileAction(
+  _prev: ActionResult | null,
+  formData: FormData
+): Promise<ActionResult> {
+  const auth = await requireAdminActionSession()
+  if (!auth.ok) return { ok: false, message: auth.message }
+
+  const parsed = updateCompanyProfileSchema.safeParse({
+    companyName: String(formData.get("companyName") ?? ""),
+    shortCode: String(formData.get("shortCode") ?? ""),
+    tagline: String(formData.get("tagline") ?? ""),
+    registrationNumber: String(formData.get("registrationNumber") ?? ""),
+    addressLine: String(formData.get("addressLine") ?? ""),
+    phone: String(formData.get("phone") ?? ""),
+    email: String(formData.get("email") ?? ""),
+    defaultApprovedBy: String(formData.get("defaultApprovedBy") ?? ""),
+  })
+  if (!parsed.success) {
+    return {
+      ok: false,
+      message:
+        parsed.error.issues[0]?.message ?? "Invalid company profile fields.",
+    }
+  }
+
+  const res = await updateCompanyProfileService(parsed.data, auth.user)
   if (res.ok) revalidatePath("/", "layout")
   return res
 }

@@ -1,4 +1,5 @@
 import { CATEGORY_LABELS } from "@/features/arpms/types/categories"
+import type { CompanyProfile } from "@/features/arpms/types/domain"
 import type {
   BusinessLedgerRow,
   BusinessPnlSummary,
@@ -24,10 +25,17 @@ function minorToDecimal(minor: number): string {
 export function buildCashbookCsv(params: {
   pnl: BusinessPnlSummary
   scopeLabel: string
+  companyProfile?: CompanyProfile
   rows?: BusinessLedgerRow[]
 }): string {
-  const { pnl, scopeLabel } = params
+  const { pnl, scopeLabel, companyProfile } = params
   const rows = params.rows ?? pnl.transactions
+  const companyLabel = [
+    companyProfile?.companyName || "21 Century Co., Ltd",
+    companyProfile?.registrationNumber,
+  ]
+    .filter(Boolean)
+    .join(" · ")
 
   const lines: string[] = []
   lines.push(
@@ -94,7 +102,7 @@ export function buildCashbookCsv(params: {
       "SUMMARY",
       pnl.period.label,
       scopeLabel,
-      "21 Century Co., Ltd",
+      companyLabel,
       "",
       "Profit & Loss (P&L) Totals",
       "",

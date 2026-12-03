@@ -68,7 +68,9 @@ export const rentPayments = pgTable("rent_payments", {
   referenceNo: text("reference_no").notNull().default(""),
   notes: text("notes").notNull().default(""),
   createdBy: text("created_by").notNull().default("system"),
+  updatedBy: text("updated_by"),
   createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at"),
 })
 
 export const weeklyRentChargesRelations = relations(

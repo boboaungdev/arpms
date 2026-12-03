@@ -46,7 +46,9 @@ function mapDbPayment(row: typeof rentPayments.$inferSelect): RentPayment {
     referenceNo: row.referenceNo,
     notes: row.notes,
     createdBy: row.createdBy,
+    updatedBy: row.updatedBy ?? undefined,
     createdAt: row.createdAt,
+    updatedAt: row.updatedAt ?? undefined,
   }
 }
 
@@ -243,6 +245,8 @@ export async function updateRentPaymentFields(
     payerType: RentPayment["payerType"]
     referenceNo: string
     notes: string
+    updatedBy?: string
+    updatedAt?: string
   }
 ): Promise<RentPayment | null> {
   const db = getDb()
@@ -259,6 +263,8 @@ export async function updateRentPaymentFields(
       payerType: patch.payerType,
       referenceNo: patch.referenceNo,
       notes: patch.notes,
+      updatedBy: patch.updatedBy,
+      updatedAt: patch.updatedAt,
     })
     .where(eq(rentPayments.id, paymentId))
     .returning()

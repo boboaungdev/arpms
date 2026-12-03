@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation"
 import { CalendarCheck, FileSpreadsheet, ShieldCheck } from "lucide-react"
 
+import { getCompanyProfile } from "@/features/arpms/repositories/settings.repository"
 import { LoginForm } from "@/features/auth/components/login-form"
 import { checkSessionStatus } from "@/features/auth/services/session.service"
 
@@ -22,6 +23,10 @@ export default async function LoginPage({
     }
   }
 
+  const companyProfile = await getCompanyProfile().catch(() => null)
+  const companyName = companyProfile?.companyName || "21 Century Co., Ltd"
+  const shortCode = companyProfile?.shortCode || "21C"
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted/20 p-4 sm:p-6">
       <div className="w-full max-w-2xl overflow-hidden border border-border bg-card shadow-sm md:grid md:grid-cols-12">
@@ -29,10 +34,10 @@ export default async function LoginPage({
           <div className="space-y-4">
             <div className="flex items-center gap-2.5">
               <span className="inline-flex size-7 items-center justify-center bg-primary font-mono text-[11px] font-bold text-primary-foreground">
-                21C
+                {shortCode}
               </span>
               <span className="font-mono text-xs font-semibold tracking-wide text-foreground">
-                21 Century Co., Ltd
+                {companyName}
               </span>
             </div>
 

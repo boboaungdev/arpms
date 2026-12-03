@@ -15,3 +15,17 @@ export const automationRules = pgTable("automation_rules", {
   taxRateBps: integer("tax_rate_bps").notNull().default(0),
   lastRunAt: text("last_run_at"),
 })
+
+export const companyProfiles = pgTable("company_profiles", {
+  id: text("id").primaryKey(),
+  companyName: text("company_name").notNull().default("21 Century Co., Ltd"),
+  shortCode: text("short_code").notNull().default("21C"),
+  tagline: text("tagline").notNull().default("Property Management & Accounts"),
+  registrationNumber: text("registration_number").notNull().default(""),
+  addressLine: text("address_line").notNull().default(""),
+  phone: text("phone").notNull().default(""),
+  email: text("email").notNull().default(""),
+  defaultApprovedBy: text("default_approved_by").notNull().default("Director"),
+  updatedBy: text("updated_by"),
+  updatedAt: text("updated_at"),
+})

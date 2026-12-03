@@ -9,7 +9,9 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { BusinessTaxSettingsCard } from "@/features/arpms/components/business-tax-settings-card"
+import { CompanyProfileCard } from "@/features/arpms/components/company-profile-card"
 import { CsvImporterPanel } from "@/features/arpms/components/csv-importer-panel"
+import { getPortfolioDataset } from "@/features/arpms/repositories/settings.repository"
 import {
   resolveArpmsContext,
   type ArpmsSearchParams,
@@ -33,7 +35,8 @@ export default async function SettingsPage({
   ])
   const isAdmin = isAdminRole(session.user.role)
 
-  const [overview, teamUsers] = await Promise.all([
+  const [dataset, overview, teamUsers] = await Promise.all([
+    getPortfolioDataset(ctx.taxYear.id),
     buildPortfolioOverview({
       taxYear: ctx.taxYear,
       scope: ctx.scope,
@@ -50,12 +53,12 @@ export default async function SettingsPage({
       <div>
         <h1 className="text-lg font-semibold tracking-tight">
           {isAdmin
-            ? "Account, Team Access, Tax Settings & Data Import"
+            ? "Company Profile, Account, Team Access & Tax Settings"
             : "Account & Access Profile"}
         </h1>
         <p className="text-xs text-muted-foreground">
           {isAdmin
-            ? "Manage your username and password, team accounts, business tax reserve, database status, and CSV property imports."
+            ? "Manage your company A4 letterhead, username and password, team accounts, business tax reserve, and CSV property imports."
             : "Update your own username and password, and review your signed-in permissions and database status."}
         </p>
       </div>
@@ -81,6 +84,10 @@ export default async function SettingsPage({
             accounts. You can update your own username and password below.
           </CardContent>
         </Card>
+      ) : null}
+
+      {isAdmin ? (
+        <CompanyProfileCard profile={dataset.companyProfile} />
       ) : null}
 
       <ChangePasswordCard user={session.user} />

@@ -33,7 +33,10 @@ import {
   markFutureChargesVoidForTenancy,
   updateRentPaymentFields,
 } from "@/features/arpms/repositories/rent-ledger.repository"
-import { updateBusinessSettingsRule } from "@/features/arpms/repositories/settings.repository"
+import {
+  updateBusinessSettingsRule,
+  updateCompanyProfileFields,
+} from "@/features/arpms/repositories/settings.repository"
 import {
   closeActiveTenanciesForUnit,
   deleteTenancyById,
@@ -42,7 +45,10 @@ import {
   insertTenancy,
   updateTenancyFields,
 } from "@/features/arpms/repositories/tenancies.repository"
-import type { UpdateBusinessTaxSettingsInput } from "@/features/arpms/schemas/automation.schema"
+import type {
+  UpdateBusinessTaxSettingsInput,
+  UpdateCompanyProfileInput,
+} from "@/features/arpms/schemas/automation.schema"
 import type {
   CreateComplianceRecordInput,
   CreateOperationalEntryInput,
@@ -231,6 +237,8 @@ export async function updateRentPaymentService(
     payerType: input.payerType,
     referenceNo: input.referenceNo ?? existing.referenceNo,
     notes: input.notes ?? "",
+    updatedBy: actor.username,
+    updatedAt: new Date().toISOString(),
   })
   if (!updated) return { ok: false, message: "Could not update payment." }
 
@@ -1015,5 +1023,42 @@ export async function updateBusinessTaxSettingsService(
   return {
     ok: true,
     message: `Saved tax reserve rate (${input.taxRatePct.toFixed(1)}%) and alert threshold.`,
+  }
+}
+
+export async function updateCompanyProfileService(
+  input: UpdateCompanyProfileInput,
+  actor: AuthUserDto
+): Promise<ActionResult> {
+  const shortCode = input.shortCode.trim().toUpperCase()
+  const updated = await updateCompanyProfileFields({
+    companyName: input.companyName,
+    shortCode,
+    tagline: input.tagline || "Property Management & Accounts",
+    registrationNumber: input.registrationNumber,
+    addressLine: input.addressLine,
+    phone: input.phone,
+    email: input.email,
+    defaultApprovedBy: input.defaultApprovedBy,
+    updatedBy: actor.username,
+  })
+
+  await recordAuditLog({
+    actor,
+    action: "update",
+    entityType: "automation",
+    entityId: "company-profile",
+    entityLabel: updated.companyName,
+    summary: `Updated company profile & A4 report letterhead for "${updated.companyName}" (${updated.shortCode})`,
+    metadata: {
+      companyName: updated.companyName,
+      shortCode: updated.shortCode,
+      registrationNumber: updated.registrationNumber || null,
+    },
+  })
+
+  return {
+    ok: true,
+    message: `Saved company profile & report letterhead for "${updated.companyName}".`,
   }
 }

@@ -13,6 +13,7 @@ import {
 } from "@/lib/db/schemas/compliance"
 import { properties, rentalUnits } from "@/lib/db/schemas/properties"
 import { rentPayments } from "@/lib/db/schemas/rent-ledger"
+import { companyProfiles } from "@/lib/db/schemas/settings"
 import { tenancies } from "@/lib/db/schemas/tenancies"
 
 function toIso(val: Date | string): string {
@@ -196,6 +197,10 @@ export async function updateUsernameAcrossDatabase(params: {
         .update(rentPayments)
         .set({ createdBy: normalizedNew })
         .where(eq(rentPayments.createdBy, normalizedOld))
+      await tx
+        .update(rentPayments)
+        .set({ updatedBy: normalizedNew })
+        .where(eq(rentPayments.updatedBy, normalizedOld))
 
       await tx
         .update(complianceRecords)
@@ -214,6 +219,11 @@ export async function updateUsernameAcrossDatabase(params: {
         .update(operationalEntries)
         .set({ updatedBy: normalizedNew })
         .where(eq(operationalEntries.updatedBy, normalizedOld))
+
+      await tx
+        .update(companyProfiles)
+        .set({ updatedBy: normalizedNew })
+        .where(eq(companyProfiles.updatedBy, normalizedOld))
     }
 
     return mapDbUser(updated)

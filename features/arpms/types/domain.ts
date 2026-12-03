@@ -33,15 +33,21 @@ export type OperationalEntryKind =
 export type OperationalCategory =
   | "rent"
   | "service_charge"
+  | "parking_storage"
   | "deposit_retained"
   | "other_income"
   | "repairs"
   | "maintenance"
+  | "cleaning_gardening"
+  | "furnishings"
   | "compliance"
   | "insurance"
   | "utilities"
+  | "mortgage_finance"
   | "management_fee"
+  | "accounting_admin"
   | "legal_police"
+  | "corporation_tax"
   | "income_tax"
   | "council_tax"
   | "property_tax"
@@ -139,7 +145,9 @@ export interface RentPayment {
   referenceNo: string
   notes: string
   createdBy?: string
+  updatedBy?: string
   createdAt: string
+  updatedAt?: string
 }
 
 export interface ComplianceRecord {
@@ -190,4 +198,18 @@ export interface AutomationRule {
   autoSeparateVoidLoss: boolean
   taxRateBps: number
   lastRunAt?: string
+}
+
+export interface CompanyProfile {
+  id: string
+  companyName: string
+  shortCode: string
+  tagline: string
+  registrationNumber: string
+  addressLine: string
+  phone: string
+  email: string
+  defaultApprovedBy: string
+  updatedBy?: string
+  updatedAt?: string
 }

@@ -21,6 +21,7 @@ import {
 
 import { cn } from "cn"
 import { ScrollArea } from "@/components/ui/scroll-area"
+import type { CompanyProfile } from "@/features/arpms/types/domain"
 import type { PropertyTreeNode } from "@/features/arpms/types/portfolio"
 import { logoutAction } from "@/features/auth/actions/auth.actions"
 import {
@@ -57,12 +58,17 @@ function SidebarLinkIndicator() {
 export function ConsoleNavContent({
   propertyTree,
   currentUser,
+  companyProfile,
   onNavigate,
 }: {
   propertyTree: PropertyTreeNode[]
   currentUser: AuthUserDto
+  companyProfile?: CompanyProfile
   onNavigate?: () => void
 }) {
+  const companyName = companyProfile?.companyName || "21 Century Co., Ltd"
+  const shortCode = companyProfile?.shortCode || "21C"
+  const tagline = companyProfile?.tagline || "Property Business Suite"
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const preservedQuery = pickConsoleNavQuery(searchParams)
@@ -95,14 +101,14 @@ export function ConsoleNavContent({
         >
           <div className="flex items-center gap-2.5">
             <span className="inline-flex size-6 shrink-0 items-center justify-center bg-primary font-mono text-[10px] font-bold text-primary-foreground">
-              21C
+              {shortCode}
             </span>
             <div className="min-w-0 leading-tight">
               <div className="truncate text-xs font-semibold tracking-tight">
-                21 Century Co., Ltd
+                {companyName}
               </div>
-              <div className="font-mono text-[10px] text-muted-foreground">
-                Property Business Suite
+              <div className="truncate font-mono text-[10px] text-muted-foreground">
+                {tagline}
               </div>
             </div>
           </div>
@@ -303,15 +309,18 @@ export function ConsoleNavContent({
 export function ConsoleSidebar({
   propertyTree,
   currentUser,
+  companyProfile,
 }: {
   propertyTree: PropertyTreeNode[]
   currentUser: AuthUserDto
+  companyProfile?: CompanyProfile
 }) {
   return (
     <aside className="no-print hidden w-68 shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground lg:sticky lg:top-0 lg:flex lg:h-dvh lg:self-start">
       <ConsoleNavContent
         propertyTree={propertyTree}
         currentUser={currentUser}
+        companyProfile={companyProfile}
       />
     </aside>
   )

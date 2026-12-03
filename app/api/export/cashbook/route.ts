@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server"
 
+import { getCompanyProfile } from "@/features/arpms/repositories/settings.repository"
 import { resolveArpmsContext } from "@/features/arpms/services/context.service"
 import { buildCashbookCsv } from "@/features/arpms/services/csv-export.service"
 import { buildBusinessPnlSummary } from "@/features/arpms/services/pnl.service"
@@ -33,11 +34,14 @@ export async function GET(request: NextRequest) {
   }
 
   const ctx = await resolveArpmsContext(rawParams)
-  const pnl = await buildBusinessPnlSummary({
-    taxYear: ctx.taxYear,
-    period: ctx.period,
-    scope: ctx.scope,
-  })
+  const [pnl, companyProfile] = await Promise.all([
+    buildBusinessPnlSummary({
+      taxYear: ctx.taxYear,
+      period: ctx.period,
+      scope: ctx.scope,
+    }),
+    getCompanyProfile(),
+  ])
 
   const includeIncome = sp.get("inc") !== "0"
   const includeExpense = sp.get("exp") !== "0"
@@ -53,8 +57,16 @@ export async function GET(request: NextRequest) {
   const csv = buildCashbookCsv({
     pnl,
     scopeLabel: ctx.scope.scopeLabel,
+    companyProfile,
     rows: filteredRows,
   })
+
+  const companySlug =
+    companyProfile.companyName
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 32) || "21-century"
 
   const safePeriod =
     ctx.period.mode === "all"
@@ -68,7 +80,7 @@ export async function GET(request: NextRequest) {
     status: 200,
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="21-century-pnl-cashbook-${safePeriod}.csv"`,
+      "Content-Disposition": `attachment; filename="${companySlug}-pnl-cashbook-${safePeriod}.csv"`,
       "Cache-Control": "no-store",
     },
   })

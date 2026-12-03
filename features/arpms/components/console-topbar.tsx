@@ -27,6 +27,7 @@ import { ConsoleNavContent } from "@/features/arpms/components/console-sidebar"
 import { FinancialEntryDialog } from "@/features/arpms/components/financial-entry-dialog"
 import { useConsoleNavigation } from "@/features/arpms/components/navigation-transition"
 import type {
+  CompanyProfile,
   Property,
   RentalUnit,
   TaxYear,
@@ -52,12 +53,14 @@ export function ConsoleTopbar({
   units,
   taxYears,
   currentUser,
+  companyProfile,
 }: {
   propertyTree: PropertyTreeNode[]
   properties: Property[]
   units: RentalUnit[]
   taxYears: TaxYear[]
   currentUser: AuthUserDto
+  companyProfile?: CompanyProfile
 }) {
   const canEdit = canEditPortfolio(currentUser.role)
   const canPrint = canPrintReports(currentUser.role)
@@ -169,6 +172,7 @@ export function ConsoleTopbar({
             <ConsoleNavContent
               propertyTree={propertyTree}
               currentUser={currentUser}
+              companyProfile={companyProfile}
               onNavigate={() => setMobileNavOpen(false)}
             />
           </SheetContent>

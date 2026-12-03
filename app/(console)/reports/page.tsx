@@ -6,6 +6,7 @@ import {
 } from "@/features/arpms/components/a4-reports"
 import { MonthlyReportView } from "@/features/arpms/components/monthly-report-view"
 import { ReportsSkeleton } from "@/features/arpms/components/page-skeletons"
+import { getPortfolioDataset } from "@/features/arpms/repositories/settings.repository"
 import {
   listComplianceViews,
   listOperationalEntryViews,
@@ -51,9 +52,6 @@ export default async function ReportsPage({
     ARPMS_REPORT_TEMPLATES.find((t) => t.id === template) ??
     ARPMS_REPORT_TEMPLATES[0]
 
-  const preparedBy = pickParam(sp.preparedBy) || session.user.username
-  const approvedBy = pickParam(sp.approvedBy) || "Director"
-
   const options: ReportPrintOptions = {
     includeIncome: parseBoolFlag(pickParam(sp.inc), true),
     includeExpense: parseBoolFlag(pickParam(sp.exp), true),
@@ -64,16 +62,23 @@ export default async function ReportsPage({
       pickParam(sp.orient) === "landscape" ? "landscape" : "portrait",
   }
 
-  const [pnl, monthlyReport, compliance, opEntries] = await Promise.all([
-    buildBusinessPnlSummary({
-      taxYear: ctx.taxYear,
-      period: ctx.period,
-      scope: ctx.scope,
-    }),
-    buildMonthlyReport(ctx.taxYear, ctx.month, ctx.scope.unitIds),
-    listComplianceViews(ctx.taxYear, ctx.scope.unitIds),
-    listOperationalEntryViews(ctx.scope.unitIds),
-  ])
+  const [dataset, pnl, monthlyReport, compliance, opEntries] =
+    await Promise.all([
+      getPortfolioDataset(ctx.taxYear.id),
+      buildBusinessPnlSummary({
+        taxYear: ctx.taxYear,
+        period: ctx.period,
+        scope: ctx.scope,
+      }),
+      buildMonthlyReport(ctx.taxYear, ctx.month, ctx.scope.unitIds),
+      listComplianceViews(ctx.taxYear, ctx.scope.unitIds),
+      listOperationalEntryViews(ctx.scope.unitIds),
+    ])
+
+  const companyProfile = dataset.companyProfile
+  const preparedBy = pickParam(sp.preparedBy) || session.user.username
+  const approvedBy =
+    pickParam(sp.approvedBy) || companyProfile.defaultApprovedBy || "Director"
 
   const visibleTransactions = pnl.transactions.filter((row) => {
     if (template === "income_ledger") return row.kind === "income"
@@ -95,8 +100,32 @@ export default async function ReportsPage({
   const filteredTaxMinor = visibleTransactions
     .filter((r) => r.kind === "tax")
     .reduce((s, r) => s + r.amountMinorGbp, 0)
-  const filteredNetMinor =
-    filteredIncomeMinor - filteredExpenseMinor - filteredTaxMinor
+  const showEstimatedTaxOnSheet =
+    template === "pnl_statement" &&
+    options.includeTax &&
+    options.includeIncome &&
+    filteredTaxMinor === 0 &&
+    pnl.totals.estimatedTaxMinorGbp > 0
+  const effectivePrintTaxMinor = showEstimatedTaxOnSheet
+    ? pnl.totals.estimatedTaxMinorGbp
+    : filteredTaxMinor
+  const effectivePrintNetMinor =
+    filteredIncomeMinor - filteredExpenseMinor - effectivePrintTaxMinor
+
+  const visibleCategorySummary = pnl.categoryBreakdown.filter((cat) => {
+    if (cat.kind === "income") return options.includeIncome
+    if (cat.kind === "expense") return options.includeExpense
+    if (cat.kind === "tax") return options.includeTax
+    return false
+  })
+
+  const companyContactLine = [
+    companyProfile.addressLine,
+    companyProfile.phone,
+    companyProfile.email,
+  ]
+    .filter(Boolean)
+    .join(" · ")
 
   const currentQuery: Record<string, string | undefined> = {
     fy: ctx.taxYear.id,
@@ -111,7 +140,10 @@ export default async function ReportsPage({
     approvedBy: pickParam(sp.approvedBy),
   }
 
-  const periodDocCode = `ARPMS-${ctx.period.startDate.replace(/-/g, "")}-${template.toUpperCase()}`
+  const docCodePrefix = (companyProfile.shortCode || "21C")
+    .replace(/[^a-zA-Z0-9]/g, "")
+    .toUpperCase()
+  const periodDocCode = `${docCodePrefix || "21C"}-${ctx.period.startDate.replace(/-/g, "")}-${template.toUpperCase()}`
 
   return (
     <Suspense fallback={<ReportsSkeleton />}>
@@ -135,15 +167,24 @@ export default async function ReportsPage({
               <div className="flex items-start justify-between gap-4">
                 <div className="flex items-start gap-3">
                   <div className="flex size-9 shrink-0 items-center justify-center bg-neutral-900 font-mono text-xs font-bold tracking-tight text-white">
-                    21C
+                    {companyProfile.shortCode || "21C"}
                   </div>
                   <div>
                     <div className="text-sm font-bold tracking-tight uppercase text-neutral-950">
-                      21 Century Co., Ltd
+                      {companyProfile.companyName}
                     </div>
                     <div className="font-mono text-[9px] font-semibold uppercase tracking-widest text-neutral-500">
-                      Property Management · Financial Statement
+                      {companyProfile.tagline ||
+                        "Property Management & Accounts"}
+                      {companyProfile.registrationNumber
+                        ? ` · ${companyProfile.registrationNumber}`
+                        : ""}
                     </div>
+                    {companyContactLine ? (
+                      <div className="mt-0.5 text-[10px] text-neutral-600">
+                        {companyContactLine}
+                      </div>
+                    ) : null}
                     <h2 className="mt-1 text-base font-bold tracking-tight text-neutral-950">
                       {templateMeta.title}
                     </h2>
@@ -159,7 +200,7 @@ export default async function ReportsPage({
 
                 <div className="text-right font-mono text-[10px] text-neutral-600">
                   <div className="font-semibold text-neutral-900">
-                    {periodDocCode.replace(/^ARPMS-/, "21C-")}
+                    {periodDocCode}
                   </div>
                   <div>Currency: GBP (£)</div>
                   <div>Mode: {ctx.period.mode.toUpperCase()}</div>
@@ -196,17 +237,9 @@ export default async function ReportsPage({
                       Total Tax
                     </div>
                     <div className="text-sm font-bold text-amber-700 tabular-nums">
-                      {formatMoneyFromGbp(
-                        filteredTaxMinor > 0
-                          ? filteredTaxMinor
-                          : template === "pnl_statement"
-                            ? pnl.totals.estimatedTaxMinorGbp
-                            : 0
-                      )}
+                      {formatMoneyFromGbp(effectivePrintTaxMinor)}
                     </div>
-                    {filteredTaxMinor === 0 &&
-                    pnl.totals.estimatedTaxMinorGbp > 0 &&
-                    template === "pnl_statement" ? (
+                    {showEstimatedTaxOnSheet ? (
                       <div className="text-[9px] text-neutral-500">
                         Est. {(pnl.taxRateBps / 100).toFixed(1)}% reserve
                       </div>
@@ -218,20 +251,70 @@ export default async function ReportsPage({
                     </div>
                     <div
                       className={`text-sm font-bold tabular-nums ${
-                        filteredNetMinor >= 0
+                        effectivePrintNetMinor >= 0
                           ? "text-emerald-700"
                           : "text-rose-700"
                       }`}
                     >
-                      {formatMoneyFromGbp(
-                        template === "pnl_statement"
-                          ? pnl.totals.netProfitMinorGbp
-                          : filteredNetMinor,
-                        { signed: true }
-                      )}
+                      {formatMoneyFromGbp(effectivePrintNetMinor, {
+                        signed: true,
+                      })}
                     </div>
                   </div>
                 </div>
+
+                {/* Accountant Category Summary (shown when transactions exist on P&L) */}
+                {template === "pnl_statement" &&
+                visibleCategorySummary.length > 0 ? (
+                  <div className="a4-avoid-break space-y-1.5">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-neutral-700">
+                      Accountant Category Summary
+                    </div>
+                    <table className="a4-table w-full border-collapse border border-neutral-300 text-[10px]">
+                      <thead>
+                        <tr className="border-b border-neutral-300 bg-neutral-100">
+                          <th className="px-2 py-1.5 text-left">
+                            Account Category
+                          </th>
+                          <th className="px-2 py-1.5 text-left">Type</th>
+                          <th className="px-2 py-1.5 text-center">Entries</th>
+                          <th className="px-2 py-1.5 text-right">Total (£)</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {visibleCategorySummary.map((cat) => (
+                          <tr
+                            key={`${cat.kind}:${cat.category}`}
+                            className="border-b border-neutral-200"
+                          >
+                            <td className="px-2 py-1 font-medium">
+                              {cat.label}
+                            </td>
+                            <td className="px-2 py-1 font-mono uppercase text-[9px] text-neutral-600">
+                              {cat.kind}
+                            </td>
+                            <td className="px-2 py-1 text-center font-mono">
+                              {cat.count}
+                            </td>
+                            <td
+                              className={`px-2 py-1 text-right font-mono font-semibold tabular-nums ${
+                                cat.kind === "income"
+                                  ? "text-emerald-700"
+                                  : cat.kind === "tax"
+                                    ? "text-amber-700"
+                                    : "text-rose-700"
+                              }`}
+                            >
+                              {cat.kind === "income"
+                                ? `+${formatMoneyFromGbp(cat.totalMinorGbp)}`
+                                : `-${formatMoneyFromGbp(cat.totalMinorGbp)}`}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : null}
 
                 {/* Property Summary Table (for full P&L) */}
                 {template === "pnl_statement" ? (
@@ -555,7 +638,10 @@ export default async function ReportsPage({
               </div>
             </div>
             <div className="mt-3 flex items-center justify-between font-mono text-[9px] text-neutral-500">
-              <span>21 Century Co., Ltd · Property Management &amp; Accounts</span>
+              <span>
+                {companyProfile.companyName} ·{" "}
+                {companyProfile.tagline || "Property Management & Accounts"}
+              </span>
               <span>
                 {ctx.period.label} · {ctx.scope.scopeLabel}
               </span>

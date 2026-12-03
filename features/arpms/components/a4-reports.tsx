@@ -1,8 +1,9 @@
 "use client"
 
 import * as React from "react"
+import Link from "next/link"
 import { usePathname, useSearchParams } from "next/navigation"
-import { CalendarRange, Check, Download, Printer, ZoomIn } from "lucide-react"
+import { Building2, CalendarRange, Check, Download, Printer, ZoomIn } from "lucide-react"
 import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
@@ -373,6 +374,18 @@ export function ArpmsReportToolbar({
             <Button type="submit" size="xs" variant="outline">
               Update Signatories
             </Button>
+            {canPrint ? (
+              <Button
+                type="button"
+                size="xs"
+                variant="ghost"
+                nativeButton={false}
+                render={<Link href="/settings#company" />}
+              >
+                <Building2 className="size-3" />
+                Edit Letterhead
+              </Button>
+            ) : null}
           </form>
         </div>
       </div>

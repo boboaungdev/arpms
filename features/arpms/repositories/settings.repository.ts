@@ -1,9 +1,15 @@
 import { cache } from "react"
 import { eq } from "drizzle-orm"
 
-import type { AutomationRule } from "@/features/arpms/types/domain"
+import type {
+  AutomationRule,
+  CompanyProfile,
+} from "@/features/arpms/types/domain"
 import { getDb } from "@/lib/db/client"
-import { automationRules } from "@/lib/db/schemas/settings"
+import {
+  automationRules,
+  companyProfiles,
+} from "@/lib/db/schemas/settings"
 import { pickActiveTaxYear } from "@/lib/format/date"
 import {
   findAllComplianceRecords,
@@ -16,6 +22,18 @@ import {
   findWeeklyChargesByTaxYear,
 } from "./rent-ledger.repository"
 import { findAllTenancies } from "./tenancies.repository"
+
+const DEFAULT_COMPANY_PROFILE: CompanyProfile = {
+  id: "default",
+  companyName: "21 Century Co., Ltd",
+  shortCode: "21C",
+  tagline: "Property Management & Accounts",
+  registrationNumber: "",
+  addressLine: "",
+  phone: "",
+  email: "",
+  defaultApprovedBy: "Director",
+}
 
 const DEFAULT_AUTOMATION_RULE: AutomationRule = {
   id: "auto-weekly-rent",
@@ -93,6 +111,84 @@ export async function updateAutomationLastRun(iso: string): Promise<void> {
     .where(eq(automationRules.id, DEFAULT_AUTOMATION_RULE.id))
 }
 
+function mapCompanyProfileRow(
+  row: typeof companyProfiles.$inferSelect
+): CompanyProfile {
+  return {
+    id: row.id,
+    companyName: row.companyName,
+    shortCode: row.shortCode,
+    tagline: row.tagline,
+    registrationNumber: row.registrationNumber,
+    addressLine: row.addressLine,
+    phone: row.phone,
+    email: row.email,
+    defaultApprovedBy: row.defaultApprovedBy,
+    updatedBy: row.updatedBy ?? undefined,
+    updatedAt: row.updatedAt ?? undefined,
+  }
+}
+
+export const getCompanyProfile = cache(async (): Promise<CompanyProfile> => {
+  const db = getDb()
+  const [existing] = await db
+    .select()
+    .from(companyProfiles)
+    .where(eq(companyProfiles.id, DEFAULT_COMPANY_PROFILE.id))
+
+  if (existing) return mapCompanyProfileRow(existing)
+
+  await db
+    .insert(companyProfiles)
+    .values({
+      ...DEFAULT_COMPANY_PROFILE,
+      updatedBy: null,
+      updatedAt: null,
+    })
+    .onConflictDoNothing({ target: companyProfiles.id })
+
+  const [created] = await db
+    .select()
+    .from(companyProfiles)
+    .where(eq(companyProfiles.id, DEFAULT_COMPANY_PROFILE.id))
+
+  return created ? mapCompanyProfileRow(created) : DEFAULT_COMPANY_PROFILE
+})
+
+export async function updateCompanyProfileFields(patch: {
+  companyName: string
+  shortCode: string
+  tagline: string
+  registrationNumber: string
+  addressLine: string
+  phone: string
+  email: string
+  defaultApprovedBy: string
+  updatedBy: string
+}): Promise<CompanyProfile> {
+  await getCompanyProfile()
+  const db = getDb()
+  const nowIso = new Date().toISOString()
+  const [updated] = await db
+    .update(companyProfiles)
+    .set({
+      companyName: patch.companyName,
+      shortCode: patch.shortCode,
+      tagline: patch.tagline,
+      registrationNumber: patch.registrationNumber,
+      addressLine: patch.addressLine,
+      phone: patch.phone,
+      email: patch.email,
+      defaultApprovedBy: patch.defaultApprovedBy,
+      updatedBy: patch.updatedBy,
+      updatedAt: nowIso,
+    })
+    .where(eq(companyProfiles.id, DEFAULT_COMPANY_PROFILE.id))
+    .returning()
+
+  return updated ? mapCompanyProfileRow(updated) : DEFAULT_COMPANY_PROFILE
+}
+
 const getCachedTaxYears = cache(findAllTaxYears)
 
 const loadDatasetForTaxYearId = cache(async (activeTaxYearId: string) => {
@@ -111,6 +207,7 @@ const loadDatasetForTaxYearId = cache(async (activeTaxYearId: string) => {
     complianceRecords,
     operationalEntries,
     automationRule,
+    companyProfile,
   ] = await Promise.all([
     findAllProperties(),
     findAllUnits(),
@@ -122,6 +219,7 @@ const loadDatasetForTaxYearId = cache(async (activeTaxYearId: string) => {
     findAllComplianceRecords(),
     findAllOperationalEntries(),
     getAutomationRule(),
+    getCompanyProfile(),
   ])
 
   const rentPayments = activeTaxYear
@@ -140,6 +238,7 @@ const loadDatasetForTaxYearId = cache(async (activeTaxYearId: string) => {
     complianceRecords,
     operationalEntries,
     automationRule,
+    companyProfile,
   }
 })
 

@@ -38,7 +38,9 @@ export function buildAllBusinessLedgerRows(params: {
     referenceNo: string
     notes: string
     createdBy?: string
+    updatedBy?: string
     createdAt: string
+    updatedAt?: string
   }>
   operationalEntries: Array<{
     id: string
@@ -103,7 +105,9 @@ export function buildAllBusinessLedgerRows(params: {
       notes: pay.notes,
       amountMinorGbp: pay.amountMinorGbp,
       createdBy: pay.createdBy ?? "system",
+      updatedBy: pay.updatedBy,
       createdAt: pay.createdAt,
+      updatedAt: pay.updatedAt,
     })
   }
 
@@ -237,18 +241,29 @@ export async function buildBusinessPnlSummary(params: {
     .sort((a, b) => b.totalMinorGbp - a.totalMinorGbp)
 
   // Monthly P&L series for charts
+  const allDatesSpan =
+    period.mode === "all" && scopedRowsAllDates.length > 0
+      ? {
+          minDate: scopedRowsAllDates[scopedRowsAllDates.length - 1]!.entryDate,
+          maxDate: scopedRowsAllDates[0]!.entryDate,
+        }
+      : null
+
   const seriesBuckets =
     period.mode === "yearly" || period.mode === "custom"
       ? listYearMonthsInRange(period.startDate, period.endDate, 12)
-      : getUkTaxYearMonths(
-          period.yearMonth
-            ? `${Number(period.yearMonth.slice(5, 7)) >= 4 ? period.yearMonth.slice(0, 4) : Number(period.yearMonth.slice(0, 4)) - 1}-04-01`
-            : taxYear.startDate
-        ).map((m) => ({
-          yearMonth: m.yearMonth,
-          shortLabel: `${m.monthName.slice(0, 3)} ${String(m.year).slice(-2)}`,
-          label: formatMonthYear(m.yearMonth),
-        }))
+      : allDatesSpan &&
+          allDatesSpan.minDate.slice(0, 7) !== allDatesSpan.maxDate.slice(0, 7)
+        ? listYearMonthsInRange(allDatesSpan.minDate, allDatesSpan.maxDate, 12)
+        : getUkTaxYearMonths(
+            period.yearMonth
+              ? `${Number(period.yearMonth.slice(5, 7)) >= 4 ? period.yearMonth.slice(0, 4) : Number(period.yearMonth.slice(0, 4)) - 1}-04-01`
+              : taxYear.startDate
+          ).map((m) => ({
+            yearMonth: m.yearMonth,
+            shortLabel: `${m.monthName.slice(0, 3)} ${String(m.year).slice(-2)}`,
+            label: formatMonthYear(m.yearMonth),
+          }))
 
   const monthlySeries: PnlMonthSeriesPoint[] = seriesBuckets.map((bucket) => {
     let inc = 0

@@ -30,3 +30,54 @@ export const updateBusinessTaxSettingsSchema = z.object({
 export type UpdateBusinessTaxSettingsInput = z.infer<
   typeof updateBusinessTaxSettingsSchema
 >
+
+export const updateCompanyProfileSchema = z.object({
+  companyName: z
+    .string()
+    .trim()
+    .min(2, "Company name must be at least 2 characters.")
+    .max(120, "Company name is too long."),
+  shortCode: z
+    .string()
+    .trim()
+    .min(1, "Short monogram is required (e.g. 21C).")
+    .max(6, "Short monogram cannot exceed 6 characters."),
+  tagline: z
+    .string()
+    .trim()
+    .max(120, "Tagline cannot exceed 120 characters.")
+    .default("Property Management & Accounts"),
+  registrationNumber: z
+    .string()
+    .trim()
+    .max(80, "Registration / Tax number is too long.")
+    .default(""),
+  addressLine: z
+    .string()
+    .trim()
+    .max(240, "Address cannot exceed 240 characters.")
+    .default(""),
+  phone: z
+    .string()
+    .trim()
+    .max(50, "Phone number is too long.")
+    .default(""),
+  email: z
+    .string()
+    .trim()
+    .max(120, "Email is too long.")
+    .refine(
+      (val) => val === "" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val),
+      "Enter a valid email address or leave blank."
+    )
+    .default(""),
+  defaultApprovedBy: z
+    .string()
+    .trim()
+    .min(1, "Default signatory is required (e.g. Director).")
+    .max(80, "Signatory title is too long."),
+})
+
+export type UpdateCompanyProfileInput = z.infer<
+  typeof updateCompanyProfileSchema
+>

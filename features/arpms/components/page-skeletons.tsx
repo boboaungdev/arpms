@@ -453,6 +453,28 @@ export function SettingsSkeleton() {
     <div aria-busy="true" className="space-y-6">
       <PageHeaderSkeleton actionCount={0} />
       <Card>
+        <CardHeader className="border-b">
+          <Skeleton className="h-4 w-64 max-w-full" />
+          <Skeleton className="h-3 w-80 max-w-full" />
+        </CardHeader>
+        <CardContent className="space-y-4 pt-4">
+          <div className="grid gap-3 sm:grid-cols-12">
+            <Skeleton className="h-9 sm:col-span-6" />
+            <Skeleton className="h-9 sm:col-span-2" />
+            <Skeleton className="h-9 sm:col-span-4" />
+          </div>
+          <div className="grid gap-3 sm:grid-cols-12">
+            <Skeleton className="h-9 sm:col-span-8" />
+            <Skeleton className="h-9 sm:col-span-4" />
+          </div>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Skeleton className="h-9" />
+            <Skeleton className="h-9" />
+            <Skeleton className="h-9" />
+          </div>
+        </CardContent>
+      </Card>
+      <Card>
         <CardHeader className="flex flex-row items-center justify-between border-b">
           <div className="space-y-1.5">
             <Skeleton className="h-4 w-48" />

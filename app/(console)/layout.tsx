@@ -30,7 +30,11 @@ async function ConsoleSidebarLoader({
   const dataset = await getPortfolioDataset()
   const propertyTree = await getPropertyTree(dataset.activeTaxYear?.id)
   return (
-    <ConsoleSidebar propertyTree={propertyTree} currentUser={currentUser} />
+    <ConsoleSidebar
+      propertyTree={propertyTree}
+      currentUser={currentUser}
+      companyProfile={dataset.companyProfile}
+    />
   )
 }
 
@@ -48,6 +52,7 @@ async function ConsoleTopbarLoader({
       units={dataset.units}
       taxYears={dataset.taxYears}
       currentUser={currentUser}
+      companyProfile={dataset.companyProfile}
     />
   )
 }
