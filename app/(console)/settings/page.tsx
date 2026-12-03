@@ -8,7 +8,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { AutomationPanel } from "@/features/arpms/components/automation-panel"
 import { BusinessTaxSettingsCard } from "@/features/arpms/components/business-tax-settings-card"
 import { CsvImporterPanel } from "@/features/arpms/components/csv-importer-panel"
 import {
@@ -51,12 +50,12 @@ export default async function SettingsPage({
       <div>
         <h1 className="text-lg font-semibold tracking-tight">
           {isAdmin
-            ? "Account, Team Access, Database, Automation & CSV Import"
+            ? "Account, Team Access, Tax Settings & Data Import"
             : "Account & Access Profile"}
         </h1>
         <p className="text-xs text-muted-foreground">
           {isAdmin
-            ? "Manage your username and password, team accounts, Supabase PostgreSQL connection, Business Tax settings, Monthly Billing & Financial Year (FY) rollover, and CSV property imports."
+            ? "Manage your username and password, team accounts, business tax reserve, database status, and CSV property imports."
             : "Update your own username and password, and review your signed-in permissions and database status."}
         </p>
       </div>
@@ -115,14 +114,6 @@ export default async function SettingsPage({
       {isAdmin ? (
         <>
           <BusinessTaxSettingsCard automationRule={overview.automationRule} />
-
-          <AutomationPanel
-            taxYear={overview.taxYear}
-            taxYears={overview.taxYears}
-            automationRule={overview.automationRule}
-            maxWeeksGenerated={overview.totals.maxWeeksGenerated}
-            unitsBehindWeek52={overview.totals.unitsBehindWeek52}
-          />
 
           <CsvImporterPanel taxYearId={ctx.taxYear.id} />
         </>
