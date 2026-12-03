@@ -1,5 +1,5 @@
-import { DirectoryPageSkeleton } from "@/features/arpms/components/page-skeletons"
+import { PropertiesSkeleton } from "@/features/arpms/components/page-skeletons"
 
 export default function Loading() {
-  return <DirectoryPageSkeleton columns={7} rows={7} />
+  return <PropertiesSkeleton />
 }
