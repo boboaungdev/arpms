@@ -16,6 +16,11 @@ export const metadata: Metadata = {
   title: "21 Century Co., Ltd — Property Management & Profit & Loss (P&L)",
   description:
     "21 Century Co., Ltd rental property portfolio, monthly income, expenses, tax, Profit & Loss (P&L) statements, and A4 reports.",
+  icons: {
+    icon: "/logo.png",
+    shortcut: "/logo.png",
+    apple: "/logo.png",
+  },
 }
 
 export default function RootLayout({

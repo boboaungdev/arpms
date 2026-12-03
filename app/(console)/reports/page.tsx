@@ -1,4 +1,5 @@
 import { Suspense } from "react"
+import Image from "next/image"
 
 import {
   ArpmsReportToolbar,
@@ -166,9 +167,15 @@ export default async function ReportsPage({
             <header className="mb-4 border-b-2 border-neutral-900 pb-3">
               <div className="flex items-start justify-between gap-4">
                 <div className="flex items-start gap-3">
-                  <div className="flex size-9 shrink-0 items-center justify-center bg-neutral-900 font-mono text-xs font-bold tracking-tight text-white">
-                    {companyProfile.shortCode || "21C"}
-                  </div>
+                  <Image
+                    src="/logo.png"
+                    alt={companyProfile.companyName}
+                    width={48}
+                    height={48}
+                    priority
+                    unoptimized
+                    className="size-12 shrink-0 border border-neutral-300 object-cover"
+                  />
                   <div>
                     <div className="text-sm font-bold tracking-tight uppercase text-neutral-950">
                       {companyProfile.companyName}

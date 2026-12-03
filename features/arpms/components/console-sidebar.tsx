@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import Image from "next/image"
 import Link, { useLinkStatus } from "next/link"
 import { usePathname, useSearchParams } from "next/navigation"
 import {
@@ -67,7 +68,6 @@ export function ConsoleNavContent({
   onNavigate?: () => void
 }) {
   const companyName = companyProfile?.companyName || "21 Century Co., Ltd"
-  const shortCode = companyProfile?.shortCode || "21C"
   const tagline = companyProfile?.tagline || "Property Business Suite"
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -100,9 +100,15 @@ export function ConsoleNavContent({
           className="min-w-0"
         >
           <div className="flex items-center gap-2.5">
-            <span className="inline-flex size-6 shrink-0 items-center justify-center bg-primary font-mono text-[10px] font-bold text-primary-foreground">
-              {shortCode}
-            </span>
+            <Image
+              src="/logo.png"
+              alt={companyName}
+              width={28}
+              height={28}
+              priority
+              unoptimized
+              className="size-7 shrink-0 border border-sidebar-border object-cover"
+            />
             <div className="min-w-0 leading-tight">
               <div className="truncate text-xs font-semibold tracking-tight">
                 {companyName}

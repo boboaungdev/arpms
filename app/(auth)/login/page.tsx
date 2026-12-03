@@ -1,3 +1,4 @@
+import Image from "next/image"
 import { redirect } from "next/navigation"
 import { CalendarCheck, FileSpreadsheet, ShieldCheck } from "lucide-react"
 
@@ -25,7 +26,6 @@ export default async function LoginPage({
 
   const companyProfile = await getCompanyProfile().catch(() => null)
   const companyName = companyProfile?.companyName || "21 Century Co., Ltd"
-  const shortCode = companyProfile?.shortCode || "21C"
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted/20 p-4 sm:p-6">
@@ -33,9 +33,15 @@ export default async function LoginPage({
         <div className="flex flex-col justify-between gap-6 border-b border-border bg-muted/40 p-6 md:col-span-5 md:border-r md:border-b-0">
           <div className="space-y-4">
             <div className="flex items-center gap-2.5">
-              <span className="inline-flex size-7 items-center justify-center bg-primary font-mono text-[11px] font-bold text-primary-foreground">
-                {shortCode}
-              </span>
+              <Image
+                src="/logo.png"
+                alt={companyName}
+                width={36}
+                height={36}
+                priority
+                unoptimized
+                className="size-9 shrink-0 border border-border/60 object-cover"
+              />
               <span className="font-mono text-xs font-semibold tracking-wide text-foreground">
                 {companyName}
               </span>

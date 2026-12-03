@@ -1,8 +1,9 @@
 "use client"
 
 import * as React from "react"
+import Image from "next/image"
 import { useRouter } from "next/navigation"
-import { Building2, CheckCircle2 } from "lucide-react"
+import { CheckCircle2 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -46,16 +47,25 @@ export function CompanyProfileCard({
 
   return (
     <Card id="company">
-      <CardHeader className="border-b">
-        <CardTitle className="flex items-center gap-2 text-sm">
-          <Building2 className="size-4" />
-          Company Profile &amp; A4 Statement Letterhead
-        </CardTitle>
-        <CardDescription className="text-xs">
-          Customize your company name, registration or tax Reference Number
-          (Ref), address, contact details, and default signatory printed on all
-          A4 statements and Excel CSV exports.
-        </CardDescription>
+      <CardHeader className="flex flex-row items-center gap-3 border-b">
+        <Image
+          src="/logo.png"
+          alt={profile.companyName}
+          width={40}
+          height={40}
+          unoptimized
+          className="size-10 shrink-0 border border-border object-cover"
+        />
+        <div>
+          <CardTitle className="text-sm">
+            Company Profile &amp; A4 Statement Letterhead
+          </CardTitle>
+          <CardDescription className="text-xs">
+            Customize your company name, document code prefix, registration or
+            tax Reference Number (Ref), address, contact details, and default
+            signatory printed on A4 statements and CSV exports.
+          </CardDescription>
+        </div>
       </CardHeader>
 
       <CardContent className="pt-4">
