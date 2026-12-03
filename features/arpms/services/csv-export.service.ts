@@ -94,7 +94,7 @@ export function buildCashbookCsv(params: {
       "SUMMARY",
       pnl.period.label,
       scopeLabel,
-      "",
+      "21 Century Co., Ltd",
       "",
       "Profit & Loss (P&L) Totals",
       "",

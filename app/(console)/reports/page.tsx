@@ -133,25 +133,33 @@ export default async function ReportsPage({
             {/* A4 Business Statement Header */}
             <header className="mb-4 border-b-2 border-neutral-900 pb-3">
               <div className="flex items-start justify-between gap-4">
-                <div>
-                  <div className="font-mono text-[10px] font-bold uppercase tracking-widest text-neutral-500">
-                    ARPMS · PROPERTY PORTFOLIO FINANCIAL STATEMENT
+                <div className="flex items-start gap-3">
+                  <div className="flex size-9 shrink-0 items-center justify-center bg-neutral-900 font-mono text-xs font-bold tracking-tight text-white">
+                    21C
                   </div>
-                  <h2 className="mt-1 text-base font-bold tracking-tight text-neutral-950">
-                    {templateMeta.title}
-                  </h2>
-                  <p className="mt-0.5 text-[11px] text-neutral-600">
-                    Scope: <strong>{ctx.scope.scopeLabel}</strong> · Period:{" "}
-                    <strong>{ctx.period.label}</strong>
-                    {ctx.period.mode === "all"
-                      ? " (All Recorded Dates)"
-                      : ` (${formatDisplayDate(ctx.period.startDate)} → ${formatDisplayDate(ctx.period.endDate)})`}
-                  </p>
+                  <div>
+                    <div className="text-sm font-bold tracking-tight uppercase text-neutral-950">
+                      21 Century Co., Ltd
+                    </div>
+                    <div className="font-mono text-[9px] font-semibold uppercase tracking-widest text-neutral-500">
+                      Property Management · Financial Statement
+                    </div>
+                    <h2 className="mt-1 text-base font-bold tracking-tight text-neutral-950">
+                      {templateMeta.title}
+                    </h2>
+                    <p className="mt-0.5 text-[11px] text-neutral-600">
+                      Scope: <strong>{ctx.scope.scopeLabel}</strong> · Period:{" "}
+                      <strong>{ctx.period.label}</strong>
+                      {ctx.period.mode === "all"
+                        ? " (All Recorded Dates)"
+                        : ` (${formatDisplayDate(ctx.period.startDate)} → ${formatDisplayDate(ctx.period.endDate)})`}
+                    </p>
+                  </div>
                 </div>
 
                 <div className="text-right font-mono text-[10px] text-neutral-600">
                   <div className="font-semibold text-neutral-900">
-                    {periodDocCode}
+                    {periodDocCode.replace(/^ARPMS-/, "21C-")}
                   </div>
                   <div>Currency: GBP (£)</div>
                   <div>Mode: {ctx.period.mode.toUpperCase()}</div>
@@ -547,7 +555,7 @@ export default async function ReportsPage({
               </div>
             </div>
             <div className="mt-3 flex items-center justify-between font-mono text-[9px] text-neutral-500">
-              <span>ARPMS · Automated Rental Property Management System</span>
+              <span>21 Century Co., Ltd · Property Management &amp; Accounts</span>
               <span>
                 {ctx.period.label} · {ctx.scope.scopeLabel}
               </span>

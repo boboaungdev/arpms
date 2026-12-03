@@ -29,20 +29,20 @@ export default async function LoginPage({
           <div className="space-y-4">
             <div className="flex items-center gap-2.5">
               <span className="inline-flex size-7 items-center justify-center bg-primary font-mono text-[11px] font-bold text-primary-foreground">
-                AR
+                21C
               </span>
-              <span className="font-mono text-xs font-semibold tracking-wider uppercase text-foreground">
-                ARPMS
+              <span className="font-mono text-xs font-semibold tracking-wide text-foreground">
+                21 Century Co., Ltd
               </span>
             </div>
 
             <div className="space-y-1.5">
               <h1 className="text-base font-semibold tracking-tight text-foreground">
-                Rental Portfolio Console
+                Property Portfolio Console
               </h1>
               <p className="text-xs leading-relaxed text-muted-foreground">
-                Property accounts, weekly rent ledgers, compliance alerts, and
-                A4 statements in one workspace.
+                Income, expenses, tax, monthly rent tracking, compliance
+                certificates, and A4 financial statements in one workspace.
               </p>
             </div>
           </div>

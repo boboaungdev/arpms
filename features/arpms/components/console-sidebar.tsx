@@ -94,11 +94,13 @@ export function ConsoleNavContent({
           className="min-w-0"
         >
           <div className="flex items-center gap-2.5">
-            <span className="inline-flex size-6 items-center justify-center bg-primary font-mono text-[10px] font-bold text-primary-foreground">
-              AR
+            <span className="inline-flex size-6 shrink-0 items-center justify-center bg-primary font-mono text-[10px] font-bold text-primary-foreground">
+              21C
             </span>
-            <div className="leading-tight">
-              <div className="text-xs font-semibold tracking-tight">ARPMS</div>
+            <div className="min-w-0 leading-tight">
+              <div className="truncate text-xs font-semibold tracking-tight">
+                21 Century Co., Ltd
+              </div>
               <div className="font-mono text-[10px] text-muted-foreground">
                 Property Business Suite
               </div>
