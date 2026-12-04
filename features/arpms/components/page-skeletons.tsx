@@ -526,10 +526,7 @@ export function ReportsSkeleton() {
         <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
           <Skeleton className="h-7 w-32" />
           <Skeleton className="h-7 w-40" />
-          <div className="ml-auto flex items-center gap-1.5">
-            <Skeleton className="h-7 w-36" />
-            <Skeleton className="h-7 w-32" />
-          </div>
+          <Skeleton className="ml-auto h-7 w-36" />
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2.5">
           <div className="flex flex-wrap items-center gap-1.5">

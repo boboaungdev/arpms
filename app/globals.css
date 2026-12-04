@@ -169,19 +169,12 @@
   min-height: 210mm;
 }
 
-.a4-sheet-bw,
-.a4-sheet-bw * {
-  background-color: transparent !important;
-  color: #111827 !important;
-  border-color: #262626 !important;
-}
-
-.a4-sheet.a4-sheet-bw {
-  background-color: #ffffff !important;
-}
-
 .a4-table thead {
   display: table-header-group;
+}
+
+.a4-table tfoot {
+  display: table-row-group;
 }
 
 .a4-table tr {

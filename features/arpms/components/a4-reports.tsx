@@ -27,7 +27,6 @@ export interface ReportPrintOptions {
   showNotes: boolean
   showRecordedBy: boolean
   orientation: "portrait" | "landscape"
-  inkMode: "color" | "bw"
 }
 
 export function ArpmsReportToolbar({
@@ -304,55 +303,26 @@ export function ArpmsReportToolbar({
             </form>
           ) : null}
 
-          <div className="ml-auto flex flex-wrap items-center gap-1.5">
-            <div
-              role="group"
-              aria-label="Print ink style"
-              className="inline-flex items-center border border-border bg-muted/40 p-0.5 text-[11px]"
-            >
-              {(
-                [
-                  { value: "color", label: "Color" },
-                  { value: "bw", label: "B&W Ink-Saver" },
-                ] as const
-              ).map((item) => (
-                <button
-                  key={item.value}
-                  type="button"
-                  onClick={() => pushParams({ ink: item.value })}
-                  className={cn(
-                    "px-2 py-0.5 transition-colors",
-                    options.inkMode === item.value
-                      ? "bg-primary text-primary-foreground"
-                      : "text-muted-foreground hover:text-foreground"
-                  )}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-
-            <div
-              role="group"
-              aria-label="Page orientation"
-              className="inline-flex items-center border border-border bg-muted/40 p-0.5 text-[11px]"
-            >
-              {(["portrait", "landscape"] as const).map((o) => (
-                <button
-                  key={o}
-                  type="button"
-                  onClick={() => pushParams({ orient: o })}
-                  className={cn(
-                    "px-2 py-0.5 capitalize transition-colors",
-                    options.orientation === o
-                      ? "bg-primary text-primary-foreground"
-                      : "text-muted-foreground hover:text-foreground"
-                  )}
-                >
-                  {o}
-                </button>
-              ))}
-            </div>
+          <div
+            role="group"
+            aria-label="Page orientation"
+            className="ml-auto inline-flex items-center border border-border bg-muted/40 p-0.5 text-[11px]"
+          >
+            {(["portrait", "landscape"] as const).map((o) => (
+              <button
+                key={o}
+                type="button"
+                onClick={() => pushParams({ orient: o })}
+                className={cn(
+                  "px-2 py-0.5 capitalize transition-colors",
+                  options.orientation === o
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                {o}
+              </button>
+            ))}
           </div>
         </div>
 
