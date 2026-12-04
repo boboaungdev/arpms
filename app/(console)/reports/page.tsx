@@ -57,6 +57,9 @@ export default async function ReportsPage({
     includeIncome: parseBoolFlag(pickParam(sp.inc), true),
     includeExpense: parseBoolFlag(pickParam(sp.exp), true),
     includeTax: parseBoolFlag(pickParam(sp.tax), true),
+    showCategories: parseBoolFlag(pickParam(sp.cats), true),
+    showPropertyBreakdown: parseBoolFlag(pickParam(sp.props), true),
+    showItemized: parseBoolFlag(pickParam(sp.items), true),
     showNotes: parseBoolFlag(pickParam(sp.notes), true),
     showRecordedBy: parseBoolFlag(pickParam(sp.meta), true),
     orientation:
@@ -82,14 +85,45 @@ export default async function ReportsPage({
     pickParam(sp.approvedBy) || companyProfile.defaultApprovedBy || "Director"
   const issuedDateLabel = formatDisplayDate(getReferenceTodayIso())
 
+  const isFinancialTemplate =
+    template === "pnl_statement" ||
+    template === "income_ledger" ||
+    template === "expense_tax" ||
+    template === "full_pack"
+
+  const effInc =
+    template === "income_ledger"
+      ? true
+      : template === "expense_tax"
+        ? false
+        : template === "full_pack"
+          ? true
+          : options.includeIncome
+  const effExp =
+    template === "income_ledger"
+      ? false
+      : template === "expense_tax" || template === "full_pack"
+        ? true
+        : options.includeExpense
+  const effTax =
+    template === "income_ledger"
+      ? false
+      : template === "expense_tax" || template === "full_pack"
+        ? true
+        : options.includeTax
+
+  const effShowCategories =
+    template === "full_pack" ? true : options.showCategories
+  const effShowPropertyBreakdown =
+    template === "full_pack" ? true : options.showPropertyBreakdown
+  const effShowItemized = template === "full_pack" ? true : options.showItemized
+
+  const activeTypeCount = [effInc, effExp, effTax].filter(Boolean).length
+
   const visibleTransactions = pnl.transactions.filter((row) => {
-    if (template === "income_ledger") return row.kind === "income"
-    if (template === "expense_tax") {
-      return row.kind === "expense" || row.kind === "tax"
-    }
-    if (row.kind === "income") return options.includeIncome
-    if (row.kind === "expense") return options.includeExpense
-    if (row.kind === "tax") return options.includeTax
+    if (row.kind === "income") return effInc
+    if (row.kind === "expense") return effExp
+    if (row.kind === "tax") return effTax
     return options.showNotes
   })
 
@@ -106,23 +140,119 @@ export default async function ReportsPage({
     filteredIncomeMinor - filteredExpenseMinor - filteredTaxMinor
 
   const showEstimatedTaxOnSheet =
-    template === "pnl_statement" &&
-    options.includeTax &&
-    options.includeIncome &&
+    effTax &&
     filteredTaxMinor === 0 &&
     pnl.totals.estimatedTaxMinorGbp > 0
-  const effectivePrintTaxMinor = showEstimatedTaxOnSheet
-    ? pnl.totals.estimatedTaxMinorGbp
-    : filteredTaxMinor
+  const effectivePrintTaxMinor =
+    effInc && showEstimatedTaxOnSheet
+      ? pnl.totals.estimatedTaxMinorGbp
+      : filteredTaxMinor
   const effectivePrintNetMinor =
     filteredIncomeMinor - filteredExpenseMinor - effectivePrintTaxMinor
 
   const visibleCategorySummary = pnl.categoryBreakdown.filter((cat) => {
-    if (cat.kind === "income") return options.includeIncome
-    if (cat.kind === "expense") return options.includeExpense
-    if (cat.kind === "tax") return options.includeTax
+    if (cat.kind === "income") return effInc
+    if (cat.kind === "expense") return effExp
+    if (cat.kind === "tax") return effTax
     return false
   })
+
+  const singleKindTotalMinor =
+    effInc && !effExp && !effTax
+      ? filteredIncomeMinor
+      : !effInc && effExp && !effTax
+        ? filteredExpenseMinor
+        : !effInc && !effExp && effTax
+          ? filteredTaxMinor
+          : null
+
+  const dynamicTitle = (() => {
+    if (template !== "pnl_statement") return templateMeta.title
+    if (effInc && effExp && effTax) return templateMeta.title
+    if (effInc && !effExp && !effTax) return "Income Only Statement"
+    if (!effInc && effExp && !effTax) return "Expenses Only Statement"
+    if (!effInc && !effExp && effTax) return "Tax Only Statement"
+    if (!effInc && effExp && effTax) return "Expenses & Tax Statement"
+    return "Filtered Financial Statement"
+  })()
+
+  const dynamicCodeSuffix = (() => {
+    if (template !== "pnl_statement") return template.toUpperCase()
+    if (effInc && effExp && effTax) return "FULL-PNL"
+    if (effInc && !effExp && !effTax) return "INCOME-ONLY"
+    if (!effInc && effExp && !effTax) return "EXPENSES-ONLY"
+    if (!effInc && !effExp && effTax) return "TAX-ONLY"
+    if (!effInc && effExp && effTax) return "EXPENSES-TAX"
+    return "FILTERED"
+  })()
+
+  const kpiCards: Array<{
+    label: string
+    value: string
+    toneClass: string
+    note?: string
+  }> = []
+
+  if (effInc) {
+    kpiCards.push({
+      label: "Total Income",
+      value: formatMoneyFromGbp(filteredIncomeMinor),
+      toneClass: "text-emerald-700",
+    })
+  }
+  if (effExp) {
+    kpiCards.push({
+      label: "Total Expenses",
+      value: formatMoneyFromGbp(filteredExpenseMinor),
+      toneClass: "text-rose-700",
+    })
+  }
+  if (effTax) {
+    kpiCards.push({
+      label: effInc ? "Total Tax" : "Logged Tax",
+      value: formatMoneyFromGbp(effectivePrintTaxMinor),
+      toneClass: "text-amber-700",
+      note:
+        effInc && showEstimatedTaxOnSheet
+          ? `Est. ${(pnl.taxRateBps / 100).toFixed(1)}% reserve`
+          : undefined,
+    })
+    if (!effInc && showEstimatedTaxOnSheet) {
+      kpiCards.push({
+        label: `Est. Tax Reserve (${(pnl.taxRateBps / 100).toFixed(1)}%)`,
+        value: formatMoneyFromGbp(pnl.totals.estimatedTaxMinorGbp),
+        toneClass: "text-amber-700",
+      })
+    }
+  }
+  if (activeTypeCount >= 2 || activeTypeCount === 0) {
+    kpiCards.push({
+      label: "Net Profit",
+      value: formatMoneyFromGbp(effectivePrintNetMinor, { signed: true }),
+      toneClass:
+        effectivePrintNetMinor >= 0 ? "text-emerald-700" : "text-rose-700",
+    })
+  } else {
+    kpiCards.push(
+      {
+        label: "Entries",
+        value: String(visibleTransactions.length),
+        toneClass: "text-neutral-950",
+      },
+      {
+        label: "Categories",
+        value: String(visibleCategorySummary.length),
+        toneClass: "text-neutral-950",
+      }
+    )
+  }
+
+  const kpiGridColsClass =
+    kpiCards.length <= 2
+      ? "grid-cols-2"
+      : kpiCards.length === 3
+        ? "grid-cols-3"
+        : "grid-cols-4"
 
   const categoryEntriesCount = visibleCategorySummary.reduce(
     (s, c) => s + c.count,
@@ -172,7 +302,7 @@ export default async function ReportsPage({
   const docCodePrefix = (companyProfile.shortCode || "21C")
     .replace(/[^a-zA-Z0-9]/g, "")
     .toUpperCase()
-  const periodDocCode = `${docCodePrefix || "21C"}-${ctx.period.startDate.replace(/-/g, "")}-${template.toUpperCase()}`
+  const periodDocCode = `${docCodePrefix || "21C"}-${ctx.period.startDate.replace(/-/g, "")}-${dynamicCodeSuffix}`
 
   const itemizedColSpan =
     4 + (options.showNotes ? 1 : 0) + (options.showRecordedBy ? 1 : 0)
@@ -224,7 +354,7 @@ export default async function ReportsPage({
                       </div>
                     ) : null}
                     <h2 className="mt-1.5 text-base font-bold tracking-tight text-neutral-950">
-                      {templateMeta.title}
+                      {dynamicTitle}
                     </h2>
                     <p className="mt-0.5 text-[10.5px] text-neutral-700">
                       Scope: <strong>{ctx.scope.scopeLabel}</strong> · Period:{" "}
@@ -247,63 +377,43 @@ export default async function ReportsPage({
               </div>
             </header>
 
-            {/* P&L / Income / Expense-Tax Print Templates */}
-            {template === "pnl_statement" ||
-            template === "income_ledger" ||
-            template === "expense_tax" ? (
+            {/* P&L / Income / Expense / Tax / Contain-All Financial Section */}
+            {isFinancialTemplate ? (
               <div className="space-y-5">
-                {/* Executive Summary Strip — Pure White Paper with Hairline Dividers */}
-                <div className="a4-avoid-break grid grid-cols-4 divide-x divide-neutral-300 border-y-2 border-neutral-900 bg-white py-2.5 font-mono">
-                  <div className="pr-3">
-                    <div className="text-[9px] font-semibold uppercase tracking-wider text-neutral-600">
-                      Total Income
-                    </div>
-                    <div className="mt-0.5 text-[15px] font-bold text-emerald-700 tabular-nums">
-                      {formatMoneyFromGbp(filteredIncomeMinor)}
-                    </div>
-                  </div>
-                  <div className="px-3">
-                    <div className="text-[9px] font-semibold uppercase tracking-wider text-neutral-600">
-                      Total Expenses
-                    </div>
-                    <div className="mt-0.5 text-[15px] font-bold text-rose-700 tabular-nums">
-                      {formatMoneyFromGbp(filteredExpenseMinor)}
-                    </div>
-                  </div>
-                  <div className="px-3">
-                    <div className="text-[9px] font-semibold uppercase tracking-wider text-neutral-600">
-                      Total Tax
-                    </div>
-                    <div className="mt-0.5 text-[15px] font-bold text-amber-700 tabular-nums">
-                      {formatMoneyFromGbp(effectivePrintTaxMinor)}
-                    </div>
-                    {showEstimatedTaxOnSheet ? (
-                      <div className="text-[8.5px] text-neutral-600">
-                        Est. {(pnl.taxRateBps / 100).toFixed(1)}% reserve
-                      </div>
-                    ) : null}
-                  </div>
-                  <div className="pl-3">
-                    <div className="text-[9px] font-semibold uppercase tracking-wider text-neutral-600">
-                      Net Profit
-                    </div>
+                {/* Adaptive Executive Summary Strip — Pure White Paper */}
+                <div
+                  className={`a4-avoid-break grid ${kpiGridColsClass} divide-x divide-neutral-300 border-y-2 border-neutral-900 bg-white py-2.5 font-mono`}
+                >
+                  {kpiCards.map((card, idx) => (
                     <div
-                      className={`mt-0.5 text-[15px] font-bold tabular-nums ${
-                        effectivePrintNetMinor >= 0
-                          ? "text-emerald-700"
-                          : "text-rose-700"
-                      }`}
+                      key={card.label}
+                      className={
+                        idx === 0
+                          ? "pr-3"
+                          : idx === kpiCards.length - 1
+                            ? "pl-3"
+                            : "px-3"
+                      }
                     >
-                      {formatMoneyFromGbp(effectivePrintNetMinor, {
-                        signed: true,
-                      })}
+                      <div className="text-[9px] font-semibold uppercase tracking-wider text-neutral-600">
+                        {card.label}
+                      </div>
+                      <div
+                        className={`mt-0.5 text-[15px] font-bold tabular-nums ${card.toneClass}`}
+                      >
+                        {card.value}
+                      </div>
+                      {card.note ? (
+                        <div className="text-[8.5px] text-neutral-600">
+                          {card.note}
+                        </div>
+                      ) : null}
                     </div>
-                  </div>
+                  ))}
                 </div>
 
-                {/* Accountant Category Summary (shown when transactions exist on P&L) */}
-                {template === "pnl_statement" &&
-                visibleCategorySummary.length > 0 ? (
+                {/* Accountant Category Summary */}
+                {effShowCategories && visibleCategorySummary.length > 0 ? (
                   <div className="a4-avoid-break space-y-1.5">
                     <div className="flex items-center justify-between border-b border-neutral-300 pb-1 text-[10px] font-bold uppercase tracking-wider text-neutral-900">
                       <span>Accountant Category Summary</span>
@@ -352,9 +462,11 @@ export default async function ReportsPage({
                                     : "text-rose-700"
                               }`}
                             >
-                              {cat.kind === "income"
-                                ? `+${formatMoneyFromGbp(cat.totalMinorGbp)}`
-                                : `-${formatMoneyFromGbp(cat.totalMinorGbp)}`}
+                              {singleKindTotalMinor !== null
+                                ? formatMoneyFromGbp(cat.totalMinorGbp)
+                                : cat.kind === "income"
+                                  ? `+${formatMoneyFromGbp(cat.totalMinorGbp)}`
+                                  : `-${formatMoneyFromGbp(cat.totalMinorGbp)}`}
                             </td>
                           </tr>
                         ))}
@@ -362,21 +474,35 @@ export default async function ReportsPage({
                       <tfoot>
                         <tr className="border-t-2 border-neutral-900 bg-white font-bold text-neutral-950">
                           <td colSpan={2} className="px-2.5 py-1.5">
-                            NET CATEGORY BALANCE
+                            {effInc && !effExp && !effTax
+                              ? "TOTAL INCOME"
+                              : !effInc && effExp && !effTax
+                                ? "TOTAL EXPENSES"
+                                : !effInc && !effExp && effTax
+                                  ? "TOTAL TAX"
+                                  : "NET CATEGORY BALANCE"}
                           </td>
                           <td className="px-2 py-1.5 text-center font-mono">
                             {categoryEntriesCount}
                           </td>
                           <td
                             className={`px-2.5 py-1.5 text-right font-mono tabular-nums ${
-                              itemizedSignedNetMinor >= 0
+                              effInc && !effExp && !effTax
                                 ? "text-emerald-700"
-                                : "text-rose-700"
+                                : !effInc && effExp && !effTax
+                                  ? "text-rose-700"
+                                  : !effInc && !effExp && effTax
+                                    ? "text-amber-700"
+                                    : itemizedSignedNetMinor >= 0
+                                      ? "text-emerald-700"
+                                      : "text-rose-700"
                             }`}
                           >
-                            {formatMoneyFromGbp(itemizedSignedNetMinor, {
-                              signed: true,
-                            })}
+                            {singleKindTotalMinor !== null
+                              ? formatMoneyFromGbp(singleKindTotalMinor)
+                              : formatMoneyFromGbp(itemizedSignedNetMinor, {
+                                  signed: true,
+                                })}
                           </td>
                         </tr>
                       </tfoot>
@@ -384,11 +510,15 @@ export default async function ReportsPage({
                   </div>
                 ) : null}
 
-                {/* Property Summary Table (for full P&L) */}
-                {template === "pnl_statement" ? (
+                {/* Adaptive Property Breakdown Table */}
+                {effShowPropertyBreakdown ? (
                   <div className="a4-avoid-break space-y-1.5">
                     <div className="flex items-center justify-between border-b border-neutral-300 pb-1 text-[10px] font-bold uppercase tracking-wider text-neutral-900">
-                      <span>Property Profit &amp; Loss Breakdown</span>
+                      <span>
+                        {activeTypeCount >= 2
+                          ? "Property Profit & Loss Breakdown"
+                          : "Property Breakdown"}
+                      </span>
                       <span className="font-mono text-[9px] font-normal text-neutral-600">
                         {pnl.propertyPnl.length} properties
                       </span>
@@ -402,58 +532,84 @@ export default async function ReportsPage({
                           <th className="px-2 py-1.5 text-center font-bold">
                             Occupied
                           </th>
-                          <th className="px-2 py-1.5 text-right font-bold">
-                            Income
-                          </th>
-                          <th className="px-2 py-1.5 text-right font-bold">
-                            Expenses
-                          </th>
-                          <th className="px-2 py-1.5 text-right font-bold">
-                            Tax
-                          </th>
-                          <th className="px-2.5 py-1.5 text-right font-bold">
-                            Net Profit
-                          </th>
+                          {effInc ? (
+                            <th className="px-2 py-1.5 text-right font-bold">
+                              Income
+                            </th>
+                          ) : null}
+                          {effExp ? (
+                            <th className="px-2 py-1.5 text-right font-bold">
+                              Expenses
+                            </th>
+                          ) : null}
+                          {effTax ? (
+                            <th className="px-2 py-1.5 text-right font-bold">
+                              Tax
+                            </th>
+                          ) : null}
+                          {activeTypeCount >= 2 ? (
+                            <th className="px-2.5 py-1.5 text-right font-bold">
+                              Net
+                            </th>
+                          ) : null}
                         </tr>
                       </thead>
                       <tbody>
-                        {pnl.propertyPnl.map((p) => (
-                          <tr
-                            key={p.property.id}
-                            className="border-b border-neutral-300 bg-white"
-                          >
-                            <td className="px-2.5 py-1 font-medium text-neutral-950">
-                              {p.property.name}
-                            </td>
-                            <td className="px-2 py-1 text-center font-mono">
-                              {p.occupiedCount}/{p.unitCount}
-                            </td>
-                            <td className="px-2 py-1 text-right font-mono tabular-nums">
-                              {formatMoneyFromGbp(p.incomeMinorGbp)}
-                            </td>
-                            <td className="px-2 py-1 text-right font-mono tabular-nums">
-                              {p.expenseMinorGbp > 0
-                                ? `-${formatMoneyFromGbp(p.expenseMinorGbp)}`
-                                : "—"}
-                            </td>
-                            <td className="px-2 py-1 text-right font-mono tabular-nums">
-                              {p.taxMinorGbp > 0
-                                ? `-${formatMoneyFromGbp(p.taxMinorGbp)}`
-                                : "—"}
-                            </td>
-                            <td
-                              className={`px-2.5 py-1 text-right font-mono font-semibold tabular-nums ${
-                                p.netProfitMinorGbp >= 0
-                                  ? "text-emerald-700"
-                                  : "text-rose-700"
-                              }`}
+                        {pnl.propertyPnl.map((p) => {
+                          const propFilteredNet =
+                            (effInc ? p.incomeMinorGbp : 0) -
+                            (effExp ? p.expenseMinorGbp : 0) -
+                            (effTax ? p.taxMinorGbp : 0)
+                          return (
+                            <tr
+                              key={p.property.id}
+                              className="border-b border-neutral-300 bg-white"
                             >
-                              {formatMoneyFromGbp(p.netProfitMinorGbp, {
-                                signed: true,
-                              })}
-                            </td>
-                          </tr>
-                        ))}
+                              <td className="px-2.5 py-1 font-medium text-neutral-950">
+                                {p.property.name}
+                              </td>
+                              <td className="px-2 py-1 text-center font-mono">
+                                {p.occupiedCount}/{p.unitCount}
+                              </td>
+                              {effInc ? (
+                                <td className="px-2 py-1 text-right font-mono tabular-nums">
+                                  {formatMoneyFromGbp(p.incomeMinorGbp)}
+                                </td>
+                              ) : null}
+                              {effExp ? (
+                                <td className="px-2 py-1 text-right font-mono tabular-nums">
+                                  {p.expenseMinorGbp > 0
+                                    ? singleKindTotalMinor !== null
+                                      ? formatMoneyFromGbp(p.expenseMinorGbp)
+                                      : `-${formatMoneyFromGbp(p.expenseMinorGbp)}`
+                                    : "—"}
+                                </td>
+                              ) : null}
+                              {effTax ? (
+                                <td className="px-2 py-1 text-right font-mono tabular-nums">
+                                  {p.taxMinorGbp > 0
+                                    ? singleKindTotalMinor !== null
+                                      ? formatMoneyFromGbp(p.taxMinorGbp)
+                                      : `-${formatMoneyFromGbp(p.taxMinorGbp)}`
+                                    : "—"}
+                                </td>
+                              ) : null}
+                              {activeTypeCount >= 2 ? (
+                                <td
+                                  className={`px-2.5 py-1 text-right font-mono font-semibold tabular-nums ${
+                                    propFilteredNet >= 0
+                                      ? "text-emerald-700"
+                                      : "text-rose-700"
+                                  }`}
+                                >
+                                  {formatMoneyFromGbp(propFilteredNet, {
+                                    signed: true,
+                                  })}
+                                </td>
+                              ) : null}
+                            </tr>
+                          )
+                        })}
                       </tbody>
                       {pnl.propertyPnl.length > 0 ? (
                         <tfoot>
@@ -462,30 +618,42 @@ export default async function ReportsPage({
                             <td className="px-2 py-1.5 text-center font-mono">
                               {propRollupTotals.occupied}/{propRollupTotals.units}
                             </td>
-                            <td className="px-2 py-1.5 text-right font-mono text-emerald-700 tabular-nums">
-                              {formatMoneyFromGbp(propRollupTotals.income)}
-                            </td>
-                            <td className="px-2 py-1.5 text-right font-mono text-rose-700 tabular-nums">
-                              {propRollupTotals.expense > 0
-                                ? `-${formatMoneyFromGbp(propRollupTotals.expense)}`
-                                : "£0.00"}
-                            </td>
-                            <td className="px-2 py-1.5 text-right font-mono text-amber-700 tabular-nums">
-                              {propRollupTotals.tax > 0
-                                ? `-${formatMoneyFromGbp(propRollupTotals.tax)}`
-                                : "£0.00"}
-                            </td>
-                            <td
-                              className={`px-2.5 py-1.5 text-right font-mono tabular-nums ${
-                                propRollupTotals.net >= 0
-                                  ? "text-emerald-700"
-                                  : "text-rose-700"
-                              }`}
-                            >
-                              {formatMoneyFromGbp(propRollupTotals.net, {
-                                signed: true,
-                              })}
-                            </td>
+                            {effInc ? (
+                              <td className="px-2 py-1.5 text-right font-mono text-emerald-700 tabular-nums">
+                                {formatMoneyFromGbp(propRollupTotals.income)}
+                              </td>
+                            ) : null}
+                            {effExp ? (
+                              <td className="px-2 py-1.5 text-right font-mono text-rose-700 tabular-nums">
+                                {propRollupTotals.expense > 0
+                                  ? singleKindTotalMinor !== null
+                                    ? formatMoneyFromGbp(propRollupTotals.expense)
+                                    : `-${formatMoneyFromGbp(propRollupTotals.expense)}`
+                                  : "£0.00"}
+                              </td>
+                            ) : null}
+                            {effTax ? (
+                              <td className="px-2 py-1.5 text-right font-mono text-amber-700 tabular-nums">
+                                {propRollupTotals.tax > 0
+                                  ? singleKindTotalMinor !== null
+                                    ? formatMoneyFromGbp(propRollupTotals.tax)
+                                    : `-${formatMoneyFromGbp(propRollupTotals.tax)}`
+                                  : "£0.00"}
+                              </td>
+                            ) : null}
+                            {activeTypeCount >= 2 ? (
+                              <td
+                                className={`px-2.5 py-1.5 text-right font-mono tabular-nums ${
+                                  itemizedSignedNetMinor >= 0
+                                    ? "text-emerald-700"
+                                    : "text-rose-700"
+                                }`}
+                              >
+                                {formatMoneyFromGbp(itemizedSignedNetMinor, {
+                                  signed: true,
+                                })}
+                              </td>
+                            ) : null}
                           </tr>
                         </tfoot>
                       ) : null}
@@ -494,6 +662,7 @@ export default async function ReportsPage({
                 ) : null}
 
                 {/* Itemized Transaction Ledger */}
+                {effShowItemized ? (
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between border-b border-neutral-300 pb-1 text-[10px] font-bold uppercase tracking-wider text-neutral-900">
                     <span>
@@ -627,40 +796,70 @@ export default async function ReportsPage({
                       <tfoot>
                         <tr className="border-t-2 border-neutral-900 bg-white font-bold text-neutral-950">
                           <td colSpan={itemizedColSpan} className="px-2.5 py-1.5">
-                            STATEMENT NET TOTAL ({visibleTransactions.length}{" "}
-                            entries)
+                            {effInc && !effExp && !effTax
+                              ? `TOTAL INCOME (${visibleTransactions.length} entries)`
+                              : !effInc && effExp && !effTax
+                                ? `TOTAL EXPENSES (${visibleTransactions.length} entries)`
+                                : !effInc && !effExp && effTax
+                                  ? `TOTAL TAX (${visibleTransactions.length} entries)`
+                                  : `STATEMENT NET TOTAL (${visibleTransactions.length} entries)`}
                           </td>
                           <td
                             className={`px-2.5 py-1.5 text-right font-mono whitespace-nowrap tabular-nums ${
-                              itemizedSignedNetMinor >= 0
+                              effInc && !effExp && !effTax
                                 ? "text-emerald-700"
-                                : "text-rose-700"
+                                : !effInc && effExp && !effTax
+                                  ? "text-rose-700"
+                                  : !effInc && !effExp && effTax
+                                    ? "text-amber-700"
+                                    : itemizedSignedNetMinor >= 0
+                                      ? "text-emerald-700"
+                                      : "text-rose-700"
                             }`}
                           >
-                            {formatMoneyFromGbp(itemizedSignedNetMinor, {
-                              signed: true,
-                            })}
+                            {singleKindTotalMinor !== null
+                              ? formatMoneyFromGbp(singleKindTotalMinor)
+                              : formatMoneyFromGbp(itemizedSignedNetMinor, {
+                                  signed: true,
+                                })}
                           </td>
                         </tr>
                       </tfoot>
                     ) : null}
                   </table>
                 </div>
+                ) : null}
               </div>
             ) : null}
 
-            {/* Monthly Rent Roll Template */}
-            {template === "monthly" ? (
-              <MonthlyReportView
-                report={monthlyReport}
-                currentQuery={currentQuery}
-                printMode
-              />
+            {/* Monthly Rent Roll Template (or Contain All Full Pack) */}
+            {template === "monthly" || template === "full_pack" ? (
+              <div className={template === "full_pack" ? "a4-page-break space-y-2" : undefined}>
+                {template === "full_pack" ? (
+                  <div className="flex items-center justify-between border-b-2 border-neutral-900 pb-1 text-[11px] font-bold uppercase tracking-wider text-neutral-950">
+                    <span>Monthly Unit Rent Roll ({monthlyReport.monthLabel})</span>
+                    <span className="font-mono text-[9px] font-normal text-neutral-600">
+                      Collection Rate: {monthlyReport.totals.collectionRatePct}%
+                    </span>
+                  </div>
+                ) : null}
+                <MonthlyReportView
+                  report={monthlyReport}
+                  currentQuery={currentQuery}
+                  printMode
+                />
+              </div>
             ) : null}
 
-            {/* Compliance & Claims Template */}
-            {template === "compliance" ? (
-              <div className="space-y-5">
+            {/* Compliance & Claims Template (or Contain All Full Pack) */}
+            {template === "compliance" || template === "full_pack" ? (
+              <div
+                className={
+                  template === "full_pack"
+                    ? "a4-page-break space-y-5"
+                    : "space-y-5"
+                }
+              >
                 <div>
                   <div className="mb-1.5 flex items-center justify-between border-b border-neutral-300 pb-1 text-[10px] font-bold uppercase tracking-wider text-neutral-900">
                     <span>Compliance &amp; Safety Certificates</span>

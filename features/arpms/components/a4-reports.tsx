@@ -24,6 +24,9 @@ export interface ReportPrintOptions {
   includeIncome: boolean
   includeExpense: boolean
   includeTax: boolean
+  showCategories: boolean
+  showPropertyBreakdown: boolean
+  showItemized: boolean
   showNotes: boolean
   showRecordedBy: boolean
   orientation: "portrait" | "landscape"
@@ -94,20 +97,139 @@ export function ArpmsReportToolbar({
     ),
   ]
 
-  const toggleItems: Array<{
-    key: "inc" | "exp" | "tax" | "notes" | "meta"
+  const isFinancialTemplate =
+    activeTemplate === "pnl_statement" ||
+    activeTemplate === "income_ledger" ||
+    activeTemplate === "expense_tax" ||
+    activeTemplate === "full_pack"
+
+  const typeToggleItems: Array<{
+    key: "inc" | "exp" | "tax"
     label: string
     active: boolean
   }> = [
     { key: "inc", label: "Income", active: options.includeIncome },
     { key: "exp", label: "Expenses", active: options.includeExpense },
     { key: "tax", label: "Tax", active: options.includeTax },
+  ]
+
+  const sectionToggleItems: Array<{
+    key: "cats" | "props" | "items" | "notes" | "meta"
+    label: string
+    active: boolean
+  }> = [
+    {
+      key: "cats",
+      label: "Category Summary",
+      active: options.showCategories,
+    },
+    {
+      key: "props",
+      label: "Property Table",
+      active: options.showPropertyBreakdown,
+    },
+    {
+      key: "items",
+      label: "Itemized List",
+      active: options.showItemized,
+    },
     {
       key: "notes",
-      label: "Reference (Ref) & Notes",
+      label: "Ref & Notes",
       active: options.showNotes,
     },
     { key: "meta", label: "Recorded By", active: options.showRecordedBy },
+  ]
+
+  const presets: Array<{
+    id: string
+    label: string
+    active: boolean
+    params: Record<string, string>
+  }> = [
+    {
+      id: "all",
+      label: "Contain All",
+      active:
+        activeTemplate === "pnl_statement" &&
+        options.includeIncome &&
+        options.includeExpense &&
+        options.includeTax &&
+        options.showCategories &&
+        options.showPropertyBreakdown &&
+        options.showItemized,
+      params: {
+        template: "pnl_statement",
+        inc: "1",
+        exp: "1",
+        tax: "1",
+        cats: "1",
+        props: "1",
+        items: "1",
+      },
+    },
+    {
+      id: "income_only",
+      label: "Income Only",
+      active:
+        (activeTemplate === "pnl_statement" ||
+          activeTemplate === "income_ledger") &&
+        options.includeIncome &&
+        !options.includeExpense &&
+        !options.includeTax,
+      params: {
+        template: "pnl_statement",
+        inc: "1",
+        exp: "0",
+        tax: "0",
+      },
+    },
+    {
+      id: "expense_only",
+      label: "Expenses Only",
+      active:
+        activeTemplate === "pnl_statement" &&
+        !options.includeIncome &&
+        options.includeExpense &&
+        !options.includeTax,
+      params: {
+        template: "pnl_statement",
+        inc: "0",
+        exp: "1",
+        tax: "0",
+      },
+    },
+    {
+      id: "tax_only",
+      label: "Tax Only",
+      active:
+        activeTemplate === "pnl_statement" &&
+        !options.includeIncome &&
+        !options.includeExpense &&
+        options.includeTax,
+      params: {
+        template: "pnl_statement",
+        inc: "0",
+        exp: "0",
+        tax: "1",
+      },
+    },
+    {
+      id: "expense_tax",
+      label: "Expenses & Tax",
+      active:
+        (activeTemplate === "pnl_statement" ||
+          activeTemplate === "expense_tax") &&
+        !options.includeIncome &&
+        options.includeExpense &&
+        options.includeTax,
+      params: {
+        template: "pnl_statement",
+        inc: "0",
+        exp: "1",
+        tax: "1",
+      },
+    },
   ]
 
   const exportHref = buildConsoleHref("/api/export/cashbook", {
@@ -183,7 +305,7 @@ export function ArpmsReportToolbar({
         </div>
 
         {/* Templates */}
-        <div className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
           {ARPMS_REPORT_TEMPLATES.map((tpl) => {
             const selected = tpl.id === activeTemplate
             return (
@@ -326,70 +448,163 @@ export function ArpmsReportToolbar({
           </div>
         </div>
 
-        {/* Section Toggles + Signatories */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2.5">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 text-[11px] font-medium text-muted-foreground">
-              Print Columns:
-            </span>
-            {toggleItems.map((item) => (
-              <button
-                key={item.key}
-                type="button"
-                onClick={() =>
-                  pushParams({ [item.key]: item.active ? "0" : "1" })
-                }
-                className={cn(
-                  "inline-flex h-6 items-center gap-1 border px-2 text-[11px] transition-colors",
-                  item.active
-                    ? "border-primary bg-primary/10 font-medium text-foreground"
-                    : "border-border bg-background text-muted-foreground hover:bg-muted"
-                )}
-              >
-                <Check
-                  className={cn(
-                    "size-3",
-                    item.active ? "opacity-100" : "opacity-25"
-                  )}
-                />
-                {item.label}
-              </button>
-            ))}
-          </div>
+        {/* Quick Print Style Presets + Section Toggles + Signatories */}
+        {isFinancialTemplate ? (
+          <div className="space-y-2 border-t border-border pt-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="mr-1 text-[11px] font-medium text-muted-foreground">
+                  Print Style:
+                </span>
+                {presets.map((preset) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => pushParams(preset.params)}
+                    className={cn(
+                      "inline-flex h-6 items-center border px-2.5 text-[11px] font-medium transition-colors",
+                      preset.active
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground"
+                    )}
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
 
-          <form
-            onSubmit={applySignatories}
-            className="flex flex-wrap items-center gap-2 text-xs"
-          >
-            <Input
-              ref={prepRef}
-              defaultValue={preparedBy}
-              placeholder="Prepared by"
-              className="h-7 w-36 text-xs"
-            />
-            <Input
-              ref={apprRef}
-              defaultValue={approvedBy}
-              placeholder="Approved by"
-              className="h-7 w-36 text-xs"
-            />
-            <Button type="submit" size="xs" variant="outline">
-              Update Signatories
-            </Button>
-            {canPrint ? (
-              <Button
-                type="button"
-                size="xs"
-                variant="ghost"
-                nativeButton={false}
-                render={<Link href="/settings#company" />}
+              {activeTemplate === "pnl_statement" ? (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="mr-1 text-[11px] font-medium text-muted-foreground">
+                    Types:
+                  </span>
+                  {typeToggleItems.map((item) => (
+                    <button
+                      key={item.key}
+                      type="button"
+                      onClick={() =>
+                        pushParams({ [item.key]: item.active ? "0" : "1" })
+                      }
+                      className={cn(
+                        "inline-flex h-6 items-center gap-1 border px-2 text-[11px] transition-colors",
+                        item.active
+                          ? "border-primary bg-primary/10 font-medium text-foreground"
+                          : "border-border bg-background text-muted-foreground hover:bg-muted"
+                      )}
+                    >
+                      <Check
+                        className={cn(
+                          "size-3",
+                          item.active ? "opacity-100" : "opacity-25"
+                        )}
+                      />
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="mr-1 text-[11px] font-medium text-muted-foreground">
+                  Sections:
+                </span>
+                {sectionToggleItems.map((item) => (
+                  <button
+                    key={item.key}
+                    type="button"
+                    onClick={() =>
+                      pushParams({ [item.key]: item.active ? "0" : "1" })
+                    }
+                    className={cn(
+                      "inline-flex h-6 items-center gap-1 border px-2 text-[11px] transition-colors",
+                      item.active
+                        ? "border-primary bg-primary/10 font-medium text-foreground"
+                        : "border-border bg-background text-muted-foreground hover:bg-muted"
+                    )}
+                  >
+                    <Check
+                      className={cn(
+                        "size-3",
+                        item.active ? "opacity-100" : "opacity-25"
+                      )}
+                    />
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+
+              <form
+                onSubmit={applySignatories}
+                className="flex flex-wrap items-center gap-2 text-xs"
               >
-                <Building2 className="size-3" />
-                Edit Letterhead
+                <Input
+                  ref={prepRef}
+                  defaultValue={preparedBy}
+                  placeholder="Prepared by"
+                  className="h-7 w-36 text-xs"
+                />
+                <Input
+                  ref={apprRef}
+                  defaultValue={approvedBy}
+                  placeholder="Approved by"
+                  className="h-7 w-36 text-xs"
+                />
+                <Button type="submit" size="xs" variant="outline">
+                  Update Signatories
+                </Button>
+                {canPrint ? (
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="ghost"
+                    nativeButton={false}
+                    render={<Link href="/settings#company" />}
+                  >
+                    <Building2 className="size-3" />
+                    Edit Letterhead
+                  </Button>
+                ) : null}
+              </form>
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-2.5">
+            <form
+              onSubmit={applySignatories}
+              className="flex flex-wrap items-center gap-2 text-xs"
+            >
+              <Input
+                ref={prepRef}
+                defaultValue={preparedBy}
+                placeholder="Prepared by"
+                className="h-7 w-36 text-xs"
+              />
+              <Input
+                ref={apprRef}
+                defaultValue={approvedBy}
+                placeholder="Approved by"
+                className="h-7 w-36 text-xs"
+              />
+              <Button type="submit" size="xs" variant="outline">
+                Update Signatories
               </Button>
-            ) : null}
-          </form>
-        </div>
+              {canPrint ? (
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="ghost"
+                  nativeButton={false}
+                  render={<Link href="/settings#company" />}
+                >
+                  <Building2 className="size-3" />
+                  Edit Letterhead
+                </Button>
+              ) : null}
+            </form>
+          </div>
+        )}
       </div>
 
       <ScrollArea

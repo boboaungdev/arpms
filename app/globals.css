@@ -187,6 +187,12 @@
   page-break-inside: avoid;
 }
 
+.a4-page-break {
+  border-top: 1px dashed #d4d4d4;
+  padding-top: 16px;
+  margin-top: 20px;
+}
+
 @page {
   size: A4 portrait;
   margin: 11mm 12mm;
@@ -250,6 +256,14 @@
 
   .no-print {
     display: none !important;
+  }
+
+  .a4-page-break {
+    border-top: 0 !important;
+    padding-top: 0 !important;
+    margin-top: 0 !important;
+    break-before: page;
+    page-break-before: always;
   }
 
   .arpms-no-print * {

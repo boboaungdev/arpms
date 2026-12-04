@@ -4,6 +4,7 @@ export type ArpmsReportTemplateId =
   | "expense_tax"
   | "monthly"
   | "compliance"
+  | "full_pack"
 
 export const ARPMS_REPORT_TEMPLATES: Array<{
   id: ArpmsReportTemplateId
@@ -16,11 +17,11 @@ export const ARPMS_REPORT_TEMPLATES: Array<{
     shortLabel: "Profit & Loss (P&L)",
     title: "Business Profit & Loss (P&L) Statement",
     description:
-      "Income, Expenses, Tax, Net Profit, property rollup, and itemized ledger for any selected period.",
+      "Flexible P&L: print Contain All, Income Only, Expenses Only, Tax Only, or any custom mix.",
   },
   {
     id: "income_ledger",
-    shortLabel: "Income Register",
+    shortLabel: "Income Only",
     title: "Income & Rent Collection Register",
     description:
       "Rent received and other income entries with unit, reference number, notes, and recorded by.",
@@ -41,10 +42,17 @@ export const ARPMS_REPORT_TEMPLATES: Array<{
   },
   {
     id: "compliance",
-    shortLabel: "Compliance & Claims",
+    shortLabel: "Compliance & Notes",
     title: "Compliance Certificates, Deposits & Notes Register",
     description:
       "Energy Performance (EPC), Gas Safety (CP12), Electrical (EICR), Insurance, deposits, and notes.",
+  },
+  {
+    id: "full_pack",
+    shortLabel: "Contain All (Full Pack)",
+    title: "Complete Portfolio Financial & Compliance Pack",
+    description:
+      "All-in-one A4 pack: Full P&L Statement, Monthly Rent Roll, and Compliance & Operational Notes.",
   },
 ]
 
