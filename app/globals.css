@@ -152,6 +152,14 @@
   min-height: 297mm;
   background: #ffffff;
   color: #111827;
+  color-scheme: light;
+  --background: #ffffff;
+  --foreground: #111827;
+  --card: #ffffff;
+  --card-foreground: #111827;
+  --muted: #ffffff;
+  --muted-foreground: #404040;
+  --border: #a3a3a3;
   padding: 13mm 14mm;
   box-shadow: 0 12px 36px rgba(15, 23, 42, 0.12), 0 0 0 1px rgba(15, 23, 42, 0.08);
 }
@@ -161,8 +169,24 @@
   min-height: 210mm;
 }
 
+.a4-sheet-bw,
+.a4-sheet-bw * {
+  background-color: transparent !important;
+  color: #111827 !important;
+  border-color: #262626 !important;
+}
+
+.a4-sheet.a4-sheet-bw {
+  background-color: #ffffff !important;
+}
+
 .a4-table thead {
   display: table-header-group;
+}
+
+.a4-table tr {
+  break-inside: avoid;
+  page-break-inside: avoid;
 }
 
 .a4-avoid-break {
@@ -172,7 +196,7 @@
 
 @page {
   size: A4 portrait;
-  margin: 10mm 11mm;
+  margin: 11mm 12mm;
 }
 
 @media print {
@@ -180,6 +204,14 @@
   body {
     background: #ffffff !important;
     color: #111827 !important;
+    color-scheme: light !important;
+    --background: #ffffff;
+    --foreground: #111827;
+    --card: #ffffff;
+    --card-foreground: #111827;
+    --muted: #ffffff;
+    --muted-foreground: #404040;
+    --border: #a3a3a3;
     margin: 0 !important;
     padding: 0 !important;
     print-color-adjust: exact;
@@ -187,6 +219,7 @@
   }
 
   .print-reset-layout,
+  .a4-zoom-frame,
   [data-slot="scroll-area"],
   [data-slot="scroll-area-viewport"],
   [data-slot="scroll-area-content"] {
@@ -198,6 +231,8 @@
     width: 100% !important;
     padding: 0 !important;
     margin: 0 !important;
+    zoom: 1 !important;
+    transform: none !important;
     background: #ffffff !important;
   }
 
@@ -216,6 +251,8 @@
     box-shadow: none !important;
     margin: 0 !important;
     transform: none !important;
+    background: #ffffff !important;
+    color: #111827 !important;
   }
 
   .no-print {

@@ -34,6 +34,7 @@ export interface ArpmsSearchParams {
   notes?: string | string[]
   meta?: string | string[]
   orient?: string | string[]
+  ink?: string | string[]
   preparedBy?: string | string[]
   approvedBy?: string | string[]
 }

@@ -27,6 +27,7 @@ export interface ReportPrintOptions {
   showNotes: boolean
   showRecordedBy: boolean
   orientation: "portrait" | "landscape"
+  inkMode: "color" | "bw"
 }
 
 export function ArpmsReportToolbar({
@@ -125,9 +126,7 @@ export function ArpmsReportToolbar({
 
   return (
     <div className="print-reset-layout space-y-4">
-      {options.orientation === "landscape" ? (
-        <style>{`@media print { @page { size: A4 landscape; margin: 10mm 11mm; } }`}</style>
-      ) : null}
+      <style>{`@media print { @page { size: A4 ${options.orientation}; margin: 11mm 12mm; } }`}</style>
       <div className="no-print space-y-3 border border-border bg-card p-3 sm:p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -305,22 +304,55 @@ export function ArpmsReportToolbar({
             </form>
           ) : null}
 
-          <div className="ml-auto inline-flex items-center border border-border bg-muted/40 p-0.5 text-[11px]">
-            {(["portrait", "landscape"] as const).map((o) => (
-              <button
-                key={o}
-                type="button"
-                onClick={() => pushParams({ orient: o })}
-                className={cn(
-                  "px-2 py-0.5 capitalize transition-colors",
-                  options.orientation === o
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                {o}
-              </button>
-            ))}
+          <div className="ml-auto flex flex-wrap items-center gap-1.5">
+            <div
+              role="group"
+              aria-label="Print ink style"
+              className="inline-flex items-center border border-border bg-muted/40 p-0.5 text-[11px]"
+            >
+              {(
+                [
+                  { value: "color", label: "Color" },
+                  { value: "bw", label: "B&W Ink-Saver" },
+                ] as const
+              ).map((item) => (
+                <button
+                  key={item.value}
+                  type="button"
+                  onClick={() => pushParams({ ink: item.value })}
+                  className={cn(
+                    "px-2 py-0.5 transition-colors",
+                    options.inkMode === item.value
+                      ? "bg-primary text-primary-foreground"
+                      : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+
+            <div
+              role="group"
+              aria-label="Page orientation"
+              className="inline-flex items-center border border-border bg-muted/40 p-0.5 text-[11px]"
+            >
+              {(["portrait", "landscape"] as const).map((o) => (
+                <button
+                  key={o}
+                  type="button"
+                  onClick={() => pushParams({ orient: o })}
+                  className={cn(
+                    "px-2 py-0.5 capitalize transition-colors",
+                    options.orientation === o
+                      ? "bg-primary text-primary-foreground"
+                      : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  {o}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 
@@ -396,7 +428,7 @@ export function ArpmsReportToolbar({
         contentClassName="flex justify-center py-4 print:block print:p-0"
       >
         <div
-          className="print-reset-layout"
+          className="print-reset-layout a4-zoom-frame"
           style={{
             zoom: zoom === "100" ? 1 : Number(zoom) / 100,
           }}

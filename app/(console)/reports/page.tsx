@@ -1,5 +1,4 @@
 import { Suspense } from "react"
-import Image from "next/image"
 
 import {
   ArpmsReportToolbar,
@@ -7,6 +6,7 @@ import {
 } from "@/features/arpms/components/a4-reports"
 import { MonthlyReportView } from "@/features/arpms/components/monthly-report-view"
 import { ReportsSkeleton } from "@/features/arpms/components/page-skeletons"
+import { WhitePaperCrest } from "@/features/arpms/components/print-crest-logo"
 import { getPortfolioDataset } from "@/features/arpms/repositories/settings.repository"
 import {
   listComplianceViews,
@@ -61,6 +61,7 @@ export default async function ReportsPage({
     showRecordedBy: parseBoolFlag(pickParam(sp.meta), true),
     orientation:
       pickParam(sp.orient) === "landscape" ? "landscape" : "portrait",
+    inkMode: pickParam(sp.ink) === "bw" ? "bw" : "color",
   }
 
   const [dataset, pnl, monthlyReport, compliance, opEntries] =
@@ -139,6 +140,8 @@ export default async function ReportsPage({
     to: pickParam(sp.to),
     preparedBy: pickParam(sp.preparedBy),
     approvedBy: pickParam(sp.approvedBy),
+    orient: pickParam(sp.orient),
+    ink: pickParam(sp.ink),
   }
 
   const docCodePrefix = (companyProfile.shortCode || "21C")
@@ -160,27 +163,22 @@ export default async function ReportsPage({
         <article
           className={`a4-sheet flex flex-col justify-between text-[11px] leading-snug text-neutral-900 ${
             options.orientation === "landscape" ? "a4-sheet-landscape" : ""
-          }`}
+          } ${options.inkMode === "bw" ? "a4-sheet-bw" : ""}`}
         >
           <div>
             {/* A4 Business Statement Header */}
             <header className="mb-4 border-b-2 border-neutral-900 pb-3">
               <div className="flex items-start justify-between gap-4">
                 <div className="flex items-start gap-3">
-                  <Image
-                    src="/logo.png"
-                    alt={companyProfile.companyName}
-                    width={48}
-                    height={48}
-                    priority
-                    unoptimized
-                    className="size-12 shrink-0 border border-neutral-300 object-cover"
+                  <WhitePaperCrest
+                    shortCode={companyProfile.shortCode}
+                    companyName={companyProfile.companyName}
                   />
                   <div>
                     <div className="text-sm font-bold tracking-tight uppercase text-neutral-950">
                       {companyProfile.companyName}
                     </div>
-                    <div className="font-mono text-[9px] font-semibold uppercase tracking-widest text-neutral-500">
+                    <div className="font-mono text-[9px] font-semibold uppercase tracking-widest text-neutral-700">
                       {companyProfile.tagline ||
                         "Property Management & Accounts"}
                       {companyProfile.registrationNumber
@@ -188,14 +186,14 @@ export default async function ReportsPage({
                         : ""}
                     </div>
                     {companyContactLine ? (
-                      <div className="mt-0.5 text-[10px] text-neutral-600">
+                      <div className="mt-0.5 text-[10px] text-neutral-700">
                         {companyContactLine}
                       </div>
                     ) : null}
                     <h2 className="mt-1 text-base font-bold tracking-tight text-neutral-950">
                       {templateMeta.title}
                     </h2>
-                    <p className="mt-0.5 text-[11px] text-neutral-600">
+                    <p className="mt-0.5 text-[11px] text-neutral-700">
                       Scope: <strong>{ctx.scope.scopeLabel}</strong> · Period:{" "}
                       <strong>{ctx.period.label}</strong>
                       {ctx.period.mode === "all"
@@ -205,8 +203,8 @@ export default async function ReportsPage({
                   </div>
                 </div>
 
-                <div className="text-right font-mono text-[10px] text-neutral-600">
-                  <div className="font-semibold text-neutral-900">
+                <div className="text-right font-mono text-[10px] text-neutral-700">
+                  <div className="font-semibold text-neutral-950">
                     {periodDocCode}
                   </div>
                   <div>Currency: GBP (£)</div>
@@ -222,17 +220,17 @@ export default async function ReportsPage({
             template === "expense_tax" ? (
               <div className="space-y-4">
                 {/* Executive Summary Strip */}
-                <div className="a4-avoid-break grid grid-cols-4 gap-2 border border-neutral-300 bg-neutral-50 p-3 font-mono">
+                <div className="a4-avoid-break grid grid-cols-4 gap-2 border border-neutral-800 bg-white p-3 font-mono">
                   <div>
-                    <div className="text-[9px] uppercase text-neutral-500">
+                    <div className="text-[9px] font-semibold uppercase text-neutral-700">
                       Total Income
                     </div>
-                    <div className="text-sm font-bold text-emerald-700 tabular-nums">
+                    <div className="text-sm font-bold text-emerald-800 tabular-nums">
                       {formatMoneyFromGbp(filteredIncomeMinor)}
                     </div>
                   </div>
                   <div>
-                    <div className="text-[9px] uppercase text-neutral-500">
+                    <div className="text-[9px] font-semibold uppercase text-neutral-700">
                       Total Expenses
                     </div>
                     <div className="text-sm font-bold text-rose-700 tabular-nums">
@@ -240,26 +238,26 @@ export default async function ReportsPage({
                     </div>
                   </div>
                   <div>
-                    <div className="text-[9px] uppercase text-neutral-500">
+                    <div className="text-[9px] font-semibold uppercase text-neutral-700">
                       Total Tax
                     </div>
-                    <div className="text-sm font-bold text-amber-700 tabular-nums">
+                    <div className="text-sm font-bold text-amber-800 tabular-nums">
                       {formatMoneyFromGbp(effectivePrintTaxMinor)}
                     </div>
                     {showEstimatedTaxOnSheet ? (
-                      <div className="text-[9px] text-neutral-500">
+                      <div className="text-[9px] text-neutral-700">
                         Est. {(pnl.taxRateBps / 100).toFixed(1)}% reserve
                       </div>
                     ) : null}
                   </div>
                   <div>
-                    <div className="text-[9px] uppercase text-neutral-500">
+                    <div className="text-[9px] font-semibold uppercase text-neutral-700">
                       Net Profit
                     </div>
                     <div
                       className={`text-sm font-bold tabular-nums ${
                         effectivePrintNetMinor >= 0
-                          ? "text-emerald-700"
+                          ? "text-emerald-800"
                           : "text-rose-700"
                       }`}
                     >
@@ -274,12 +272,12 @@ export default async function ReportsPage({
                 {template === "pnl_statement" &&
                 visibleCategorySummary.length > 0 ? (
                   <div className="a4-avoid-break space-y-1.5">
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-neutral-700">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-neutral-800">
                       Accountant Category Summary
                     </div>
-                    <table className="a4-table w-full border-collapse border border-neutral-300 text-[10px]">
+                    <table className="a4-table w-full border-collapse border border-neutral-400 bg-white text-[10px]">
                       <thead>
-                        <tr className="border-b border-neutral-300 bg-neutral-100">
+                        <tr className="border-b-2 border-neutral-800 bg-white text-neutral-900">
                           <th className="px-2 py-1.5 text-left">
                             Account Category
                           </th>
@@ -292,12 +290,12 @@ export default async function ReportsPage({
                         {visibleCategorySummary.map((cat) => (
                           <tr
                             key={`${cat.kind}:${cat.category}`}
-                            className="border-b border-neutral-200"
+                            className="border-b border-neutral-300"
                           >
                             <td className="px-2 py-1 font-medium">
                               {cat.label}
                             </td>
-                            <td className="px-2 py-1 font-mono uppercase text-[9px] text-neutral-600">
+                            <td className="px-2 py-1 font-mono text-[9px] uppercase text-neutral-700">
                               {cat.kind}
                             </td>
                             <td className="px-2 py-1 text-center font-mono">
@@ -306,9 +304,9 @@ export default async function ReportsPage({
                             <td
                               className={`px-2 py-1 text-right font-mono font-semibold tabular-nums ${
                                 cat.kind === "income"
-                                  ? "text-emerald-700"
+                                  ? "text-emerald-800"
                                   : cat.kind === "tax"
-                                    ? "text-amber-700"
+                                    ? "text-amber-800"
                                     : "text-rose-700"
                               }`}
                             >
@@ -326,12 +324,12 @@ export default async function ReportsPage({
                 {/* Property Summary Table (for full P&L) */}
                 {template === "pnl_statement" ? (
                   <div className="a4-avoid-break space-y-1.5">
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-neutral-700">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-neutral-800">
                       Property Profit &amp; Loss Breakdown
                     </div>
-                    <table className="a4-table w-full border-collapse border border-neutral-300 text-[10px]">
+                    <table className="a4-table w-full border-collapse border border-neutral-400 bg-white text-[10px]">
                       <thead>
-                        <tr className="border-b border-neutral-300 bg-neutral-100">
+                        <tr className="border-b-2 border-neutral-800 bg-white text-neutral-900">
                           <th className="px-2 py-1.5 text-left">Property</th>
                           <th className="px-2 py-1.5 text-center">Units</th>
                           <th className="px-2 py-1.5 text-right">Income</th>
@@ -344,7 +342,7 @@ export default async function ReportsPage({
                         {pnl.propertyPnl.map((p) => (
                           <tr
                             key={p.property.id}
-                            className="border-b border-neutral-200"
+                            className="border-b border-neutral-300"
                           >
                             <td className="px-2 py-1 font-medium">
                               {p.property.name}
@@ -379,17 +377,17 @@ export default async function ReportsPage({
 
                 {/* Itemized Transaction Ledger */}
                 <div className="space-y-1.5">
-                  <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-neutral-700">
+                  <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-neutral-800">
                     <span>
                       Itemized Statement ({visibleTransactions.length} entries)
                     </span>
-                    <span className="font-mono font-normal text-neutral-500">
+                    <span className="font-mono font-normal text-neutral-700">
                       {ctx.period.label}
                     </span>
                   </div>
-                  <table className="a4-table w-full border-collapse border border-neutral-300 text-[10px]">
+                  <table className="a4-table w-full border-collapse border border-neutral-400 bg-white text-[10px]">
                     <thead>
-                      <tr className="border-b border-neutral-300 bg-neutral-100">
+                      <tr className="border-b-2 border-neutral-800 bg-white text-neutral-900">
                         <th className="px-2 py-1.5 text-left">Date</th>
                         <th className="px-2 py-1.5 text-left">Type</th>
                         <th className="px-2 py-1.5 text-left">Property / Unit</th>
@@ -416,7 +414,7 @@ export default async function ReportsPage({
                               (options.showNotes ? 1 : 0) +
                               (options.showRecordedBy ? 1 : 0)
                             }
-                            className="px-2 py-6 text-center text-neutral-500"
+                            className="px-2 py-6 text-center text-neutral-600"
                           >
                             No matching entries in {ctx.period.label}.
                           </td>
@@ -429,7 +427,7 @@ export default async function ReportsPage({
                           return (
                             <tr
                               key={`${row.sourceTable}:${row.id}`}
-                              className="border-b border-neutral-200 align-top"
+                              className="border-b border-neutral-300 align-top"
                             >
                               <td className="px-2 py-1 font-mono whitespace-nowrap">
                                 {formatDisplayDate(row.entryDate)}
@@ -442,27 +440,27 @@ export default async function ReportsPage({
                                   {row.propertyName}
                                 </div>
                                 {row.unitLabel ? (
-                                  <div className="text-[9px] text-neutral-500">
+                                  <div className="text-[9px] text-neutral-700">
                                     {row.unitLabel}
                                   </div>
                                 ) : null}
                               </td>
                               <td className="px-2 py-1">
                                 <div className="font-medium">{row.title}</div>
-                                <div className="text-[9px] text-neutral-500">
+                                <div className="text-[9px] text-neutral-700">
                                   {CATEGORY_LABELS[row.category] ?? row.category}{" "}
                                   · {row.paymentMethod.replace("_", " ")}
                                 </div>
                               </td>
                               {options.showNotes ? (
-                                <td className="px-2 py-1 text-[9px] text-neutral-600">
+                                <td className="px-2 py-1 text-[9px] text-neutral-700">
                                   <div>
                                     {[row.party, row.referenceNo]
                                       .filter(Boolean)
                                       .join(" · ") || "—"}
                                   </div>
                                   {row.notes ? (
-                                    <div className="mt-0.5 text-neutral-500">
+                                    <div className="mt-0.5 text-neutral-600">
                                       {row.notes}
                                     </div>
                                   ) : null}
@@ -480,12 +478,12 @@ export default async function ReportsPage({
                               <td
                                 className={`px-2 py-1 text-right font-mono font-semibold whitespace-nowrap tabular-nums ${
                                   isInc
-                                    ? "text-emerald-700"
+                                    ? "text-emerald-800"
                                     : row.kind === "tax"
-                                      ? "text-amber-700"
+                                      ? "text-amber-800"
                                       : isOut
                                         ? "text-rose-700"
-                                        : "text-neutral-600"
+                                        : "text-neutral-700"
                                 }`}
                               >
                                 {row.kind === "note"
@@ -517,12 +515,12 @@ export default async function ReportsPage({
             {template === "compliance" ? (
               <div className="space-y-4">
                 <div>
-                  <div className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-neutral-700">
+                  <div className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-neutral-800">
                     Compliance &amp; Safety Certificates ({compliance.length})
                   </div>
-                  <table className="a4-table w-full border-collapse border border-neutral-300 text-[10px]">
+                  <table className="a4-table w-full border-collapse border border-neutral-400 bg-white text-[10px]">
                     <thead>
-                      <tr className="border-b border-neutral-300 bg-neutral-100">
+                      <tr className="border-b-2 border-neutral-800 bg-white text-neutral-900">
                         <th className="px-2 py-1.5 text-left">Property / Unit</th>
                         <th className="px-2 py-1.5 text-left">Certificate</th>
                         <th className="px-2 py-1.5 text-left">
@@ -537,7 +535,7 @@ export default async function ReportsPage({
                         <tr>
                           <td
                             colSpan={5}
-                            className="px-2 py-5 text-center text-neutral-500"
+                            className="px-2 py-5 text-center text-neutral-600"
                           >
                             No compliance certificates logged yet.
                           </td>
@@ -546,7 +544,7 @@ export default async function ReportsPage({
                         compliance.map((c) => (
                           <tr
                             key={c.record.id}
-                            className="border-b border-neutral-200"
+                            className="border-b border-neutral-300"
                           >
                             <td className="px-2 py-1 font-medium">
                               {c.unit ? c.unit.displayName : c.property.name}
@@ -569,12 +567,12 @@ export default async function ReportsPage({
                 </div>
 
                 <div>
-                  <div className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-neutral-700">
+                  <div className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-neutral-800">
                     Notes &amp; Operational Entries ({opEntries.length})
                   </div>
-                  <table className="a4-table w-full border-collapse border border-neutral-300 text-[10px]">
+                  <table className="a4-table w-full border-collapse border border-neutral-400 bg-white text-[10px]">
                     <thead>
-                      <tr className="border-b border-neutral-300 bg-neutral-100">
+                      <tr className="border-b-2 border-neutral-800 bg-white text-neutral-900">
                         <th className="px-2 py-1.5 text-left">Date</th>
                         <th className="px-2 py-1.5 text-left">Property / Unit</th>
                         <th className="px-2 py-1.5 text-left">Type / Title</th>
@@ -587,7 +585,7 @@ export default async function ReportsPage({
                         <tr>
                           <td
                             colSpan={5}
-                            className="px-2 py-5 text-center text-neutral-500"
+                            className="px-2 py-5 text-center text-neutral-600"
                           >
                             No operational entries recorded.
                           </td>
@@ -596,7 +594,7 @@ export default async function ReportsPage({
                         opEntries.map(({ entry, property, unit }) => (
                           <tr
                             key={entry.id}
-                            className="border-b border-neutral-200"
+                            className="border-b border-neutral-300"
                           >
                             <td className="px-2 py-1 font-mono">
                               {formatDisplayDate(entry.entryDate)}
@@ -629,22 +627,22 @@ export default async function ReportsPage({
           </div>
 
           {/* A4 Signatory Footer */}
-          <footer className="a4-avoid-break mt-6 border-t border-neutral-300 pt-3">
+          <footer className="a4-avoid-break mt-6 border-t-2 border-neutral-800 pt-3">
             <div className="grid grid-cols-2 gap-8 text-[10px]">
               <div>
-                <div className="text-neutral-500">Prepared By</div>
-                <div className="mt-4 border-b border-neutral-400 pb-1 font-medium text-neutral-900">
+                <div className="text-neutral-700">Prepared By</div>
+                <div className="mt-4 border-b border-neutral-700 pb-1 font-medium text-neutral-950">
                   {preparedBy}
                 </div>
               </div>
               <div>
-                <div className="text-neutral-500">Approved By</div>
-                <div className="mt-4 border-b border-neutral-400 pb-1 font-medium text-neutral-900">
+                <div className="text-neutral-700">Approved By</div>
+                <div className="mt-4 border-b border-neutral-700 pb-1 font-medium text-neutral-950">
                   {approvedBy}
                 </div>
               </div>
             </div>
-            <div className="mt-3 flex items-center justify-between font-mono text-[9px] text-neutral-500">
+            <div className="mt-3 flex items-center justify-between font-mono text-[9px] text-neutral-700">
               <span>
                 {companyProfile.companyName} ·{" "}
                 {companyProfile.tagline || "Property Management & Accounts"}

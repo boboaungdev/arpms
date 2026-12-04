@@ -276,7 +276,7 @@ export function A4SheetSkeleton() {
       <div className="space-y-4">
         <div className="flex items-start justify-between border-b-2 border-neutral-300 pb-3">
           <div className="flex items-start gap-3">
-            <Skeleton className="size-12 shrink-0 bg-neutral-200" />
+            <Skeleton className="size-13 shrink-0 bg-neutral-200" />
             <div className="space-y-1.5">
               <Skeleton className="h-4 w-44 bg-neutral-200" />
               <Skeleton className="h-2.5 w-52 bg-neutral-200" />
@@ -526,7 +526,10 @@ export function ReportsSkeleton() {
         <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
           <Skeleton className="h-7 w-32" />
           <Skeleton className="h-7 w-40" />
-          <Skeleton className="ml-auto h-7 w-36" />
+          <div className="ml-auto flex items-center gap-1.5">
+            <Skeleton className="h-7 w-36" />
+            <Skeleton className="h-7 w-32" />
+          </div>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2.5">
           <div className="flex flex-wrap items-center gap-1.5">
