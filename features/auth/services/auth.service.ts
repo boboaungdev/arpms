@@ -1,9 +1,13 @@
 import { randomUUID } from "node:crypto"
+import { headers } from "next/headers"
 
 import { recordAuditLog } from "@/features/audit/services/audit.service"
 import {
+  clearLoginAttempts,
   findAuthUserById,
   findAuthUserByUsername,
+  getLoginLockoutStatus,
+  recordFailedLoginAttempt,
   toPublicAuthUserDto,
   updateUsernameAcrossDatabase,
   updateUserPasswordAndSession,
@@ -14,25 +18,84 @@ import type {
   LoginInput,
 } from "@/features/auth/schemas/auth.schema"
 import type { AuthActionResult } from "@/features/auth/types/auth.types"
-import { hashPassword, verifyPassword } from "./password.service"
+import {
+  hashPassword,
+  verifyDummyPassword,
+  verifyPassword,
+} from "./password.service"
 import {
   clearCurrentSession,
   issueSingleDeviceSession,
   setSessionCookieFromPayload,
 } from "./session.service"
 
+async function getClientIp(): Promise<string | null> {
+  try {
+    const hdrs = await headers()
+    const forwardedFor = hdrs.get("x-forwarded-for")
+    if (forwardedFor) {
+      const firstIp = forwardedFor.split(",")[0]?.trim()
+      if (firstIp) return firstIp
+    }
+    const realIp = hdrs.get("x-real-ip")?.trim()
+    return realIp || null
+  } catch {
+    return null
+  }
+}
+
+function formatLockoutMessage(retryAfterSeconds: number): string {
+  if (retryAfterSeconds >= 60) {
+    const minutes = Math.ceil(retryAfterSeconds / 60)
+    return `Too many failed sign-in attempts. Try again in ${minutes} minute${minutes === 1 ? "" : "s"}.`
+  }
+  return `Too many failed sign-in attempts. Try again in ${retryAfterSeconds} second${retryAfterSeconds === 1 ? "" : "s"}.`
+}
+
 export async function loginWithCredentialsService(
   input: LoginInput
 ): Promise<AuthActionResult> {
-  const user = await findAuthUserByUsername(input.username)
+  const normalizedUsername = input.username.trim().toLowerCase()
+  const clientIp = await getClientIp()
+  const rateLimitKeys = [
+    `user:${normalizedUsername}`,
+    ...(clientIp ? [`ip:${clientIp}`] : []),
+  ]
+
+  const lockout = await getLoginLockoutStatus(rateLimitKeys)
+  if (lockout.locked) {
+    return {
+      ok: false,
+      message: formatLockoutMessage(lockout.retryAfterSeconds),
+    }
+  }
+
+  const user = await findAuthUserByUsername(normalizedUsername)
   if (!user) {
+    await verifyDummyPassword(input.password)
+    const afterFailure = await recordFailedLoginAttempt(rateLimitKeys)
+    if (afterFailure.locked) {
+      return {
+        ok: false,
+        message: formatLockoutMessage(afterFailure.retryAfterSeconds),
+      }
+    }
     return { ok: false, message: "Invalid username or password." }
   }
 
   const valid = await verifyPassword(input.password, user.passwordHash)
   if (!valid) {
+    const afterFailure = await recordFailedLoginAttempt(rateLimitKeys)
+    if (afterFailure.locked) {
+      return {
+        ok: false,
+        message: formatLockoutMessage(afterFailure.retryAfterSeconds),
+      }
+    }
     return { ok: false, message: "Invalid username or password." }
   }
+
+  await clearLoginAttempts(rateLimitKeys)
 
   const hadPreviousSession = Boolean(user.activeSessionId)
   const publicUser = toPublicAuthUserDto(user)

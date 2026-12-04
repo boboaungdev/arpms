@@ -57,6 +57,7 @@ export function LoginForm({
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
+            maxLength={64}
             placeholder="Enter username"
             required
             className="h-9 pl-9 text-xs"
@@ -79,6 +80,7 @@ export function LoginForm({
               if (errorMessage) setErrorMessage(null)
             }}
             autoComplete="current-password"
+            maxLength={128}
             placeholder="Enter password"
             required
             className="h-9 pr-9 pl-9 text-xs"

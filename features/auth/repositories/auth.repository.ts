@@ -1,4 +1,4 @@
-import { asc, eq } from "drizzle-orm"
+import { asc, eq, inArray } from "drizzle-orm"
 
 import type {
   AuthUserDto,
@@ -6,7 +6,7 @@ import type {
   UserRole,
 } from "@/features/auth/types/auth.types"
 import { getDb } from "@/lib/db/client"
-import { authUsers } from "@/lib/db/schemas/auth"
+import { authUsers, loginAttempts } from "@/lib/db/schemas/auth"
 import {
   complianceRecords,
   operationalEntries,
@@ -237,4 +237,139 @@ export async function deleteAuthUserById(userId: string): Promise<boolean> {
     .where(eq(authUsers.id, userId))
     .returning({ id: authUsers.id })
   return deleted.length > 0
+}
+
+const LOGIN_WINDOW_MS = 15 * 60 * 1000
+const LOGIN_MAX_ATTEMPTS = 5
+const LOGIN_LOCKOUT_MS = 15 * 60 * 1000
+
+export async function getLoginLockoutStatus(
+  keys: string[]
+): Promise<{ locked: boolean; retryAfterSeconds: number }> {
+  const uniqueKeys = [...new Set(keys.filter(Boolean))]
+  if (uniqueKeys.length === 0) {
+    return { locked: false, retryAfterSeconds: 0 }
+  }
+
+  const db = getDb()
+  const rows = await db
+    .select()
+    .from(loginAttempts)
+    .where(inArray(loginAttempts.key, uniqueKeys))
+
+  const nowMs = Date.now()
+  let maxLockedUntilMs = 0
+
+  for (const row of rows) {
+    if (row.lockedUntil) {
+      const lockedMs = row.lockedUntil.getTime()
+      if (lockedMs > maxLockedUntilMs) {
+        maxLockedUntilMs = lockedMs
+      }
+    }
+  }
+
+  if (maxLockedUntilMs > nowMs) {
+    return {
+      locked: true,
+      retryAfterSeconds: Math.max(
+        1,
+        Math.ceil((maxLockedUntilMs - nowMs) / 1000)
+      ),
+    }
+  }
+
+  return { locked: false, retryAfterSeconds: 0 }
+}
+
+export async function recordFailedLoginAttempt(
+  keys: string[]
+): Promise<{ locked: boolean; retryAfterSeconds: number }> {
+  const uniqueKeys = [...new Set(keys.filter(Boolean))]
+  if (uniqueKeys.length === 0) {
+    return { locked: false, retryAfterSeconds: 0 }
+  }
+
+  const db = getDb()
+  const now = new Date()
+  const nowMs = now.getTime()
+  let maxLockedUntilMs = 0
+
+  await db.transaction(async (tx) => {
+    for (const key of uniqueKeys) {
+      const [existing] = await tx
+        .select()
+        .from(loginAttempts)
+        .where(eq(loginAttempts.key, key))
+
+      if (!existing) {
+        await tx.insert(loginAttempts).values({
+          key,
+          attempts: 1,
+          firstAttemptAt: now,
+          lockedUntil: null,
+          updatedAt: now,
+        })
+        continue
+      }
+
+      const isWindowExpired =
+        nowMs - existing.firstAttemptAt.getTime() > LOGIN_WINDOW_MS &&
+        (!existing.lockedUntil || existing.lockedUntil.getTime() <= nowMs)
+
+      if (isWindowExpired) {
+        await tx
+          .update(loginAttempts)
+          .set({
+            attempts: 1,
+            firstAttemptAt: now,
+            lockedUntil: null,
+            updatedAt: now,
+          })
+          .where(eq(loginAttempts.key, key))
+        continue
+      }
+
+      const nextAttempts = existing.attempts + 1
+      const lockedUntil =
+        nextAttempts >= LOGIN_MAX_ATTEMPTS
+          ? new Date(nowMs + LOGIN_LOCKOUT_MS)
+          : existing.lockedUntil
+
+      if (lockedUntil && lockedUntil.getTime() > maxLockedUntilMs) {
+        maxLockedUntilMs = lockedUntil.getTime()
+      }
+
+      await tx
+        .update(loginAttempts)
+        .set({
+          attempts: nextAttempts,
+          lockedUntil,
+          updatedAt: now,
+        })
+        .where(eq(loginAttempts.key, key))
+    }
+  })
+
+  if (maxLockedUntilMs > nowMs) {
+    return {
+      locked: true,
+      retryAfterSeconds: Math.max(
+        1,
+        Math.ceil((maxLockedUntilMs - nowMs) / 1000)
+      ),
+    }
+  }
+
+  return { locked: false, retryAfterSeconds: 0 }
+}
+
+export async function clearLoginAttempts(keys: string[]): Promise<void> {
+  const uniqueKeys = [...new Set(keys.filter(Boolean))]
+  if (uniqueKeys.length === 0) return
+
+  const db = getDb()
+  await db
+    .delete(loginAttempts)
+    .where(inArray(loginAttempts.key, uniqueKeys))
 }

@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache"
 import {
   adminUpdateUsernameSchema,
   createUserSchema,
+  targetUserIdSchema,
   updateUserRoleSchema,
   USER_ROLE_VALUES,
 } from "@/features/auth/schemas/auth.schema"
@@ -101,7 +102,15 @@ export async function revokeUserSessionAction(
   const auth = await requireAdminActionSession()
   if (!auth.ok) return { ok: false, message: auth.message }
 
-  const res = await revokeUserSessionService(auth.user, targetUserId)
+  const parsed = targetUserIdSchema.safeParse(targetUserId)
+  if (!parsed.success) {
+    return {
+      ok: false,
+      message: parsed.error.issues[0]?.message ?? "Invalid user ID.",
+    }
+  }
+
+  const res = await revokeUserSessionService(auth.user, parsed.data)
   if (res.ok) revalidatePath("/settings")
   return res
 }
@@ -112,7 +121,15 @@ export async function deleteUserAction(
   const auth = await requireAdminActionSession()
   if (!auth.ok) return { ok: false, message: auth.message }
 
-  const res = await deleteUserService(auth.user, targetUserId)
+  const parsed = targetUserIdSchema.safeParse(targetUserId)
+  if (!parsed.success) {
+    return {
+      ok: false,
+      message: parsed.error.issues[0]?.message ?? "Invalid user ID.",
+    }
+  }
+
+  const res = await deleteUserService(auth.user, parsed.data)
   if (res.ok) revalidatePath("/settings")
   return res
 }

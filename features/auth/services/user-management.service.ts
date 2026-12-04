@@ -78,19 +78,28 @@ export async function updateUserRoleService(
   const updated = await updateAuthUserRole(target.id, input.role)
   if (!updated) return { ok: false, message: "Could not update user role." }
 
+  const roleChanged = target.role !== updated.role
+  if (roleChanged && target.id !== actor.id) {
+    await setActiveSessionForUser(target.id, null)
+  }
+
   await recordAuditLog({
     actor,
     action: "user_manage",
     entityType: "user",
     entityId: updated.id,
     entityLabel: updated.username,
-    summary: `Changed role of "${updated.username}" from ${target.role} to ${updated.role}`,
+    summary: roleChanged
+      ? `Changed role of "${updated.username}" from ${target.role} to ${updated.role} and revoked active session`
+      : `Confirmed role of "${updated.username}" as ${updated.role}`,
     metadata: { previousRole: target.role, nextRole: updated.role },
   })
 
   return {
     ok: true,
-    message: `Updated "${updated.username}" role to ${updated.role}.`,
+    message: roleChanged
+      ? `Updated "${updated.username}" role to ${updated.role} and signed out their active session.`
+      : `Updated "${updated.username}" role to ${updated.role}.`,
   }
 }
 

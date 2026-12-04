@@ -1,20 +1,20 @@
 import { z } from "zod"
 
 export const createPropertySchema = z.object({
-  name: z.string().min(2, "Property name is required."),
-  street: z.string().min(2, "Street address is required."),
-  city: z.string().min(2, "City is required."),
-  postcode: z.string().min(2, "Postcode is required."),
-  notes: z.string().optional(),
+  name: z.string().trim().min(2, "Property name is required.").max(120),
+  street: z.string().trim().min(2, "Street address is required.").max(200),
+  city: z.string().trim().min(2, "City is required.").max(80),
+  postcode: z.string().trim().min(2, "Postcode is required.").max(24),
+  notes: z.string().trim().max(2000).optional(),
 })
 
 export const updatePropertySchema = createPropertySchema.extend({
-  propertyId: z.string().min(1, "Property ID is required."),
-  code: z.string().min(2, "Property code is required.").optional(),
+  propertyId: z.string().trim().min(1, "Property ID is required.").max(128),
+  code: z.string().trim().min(2, "Property code is required.").max(24).optional(),
 })
 
 export const deletePropertySchema = z.object({
-  propertyId: z.string().min(1, "Property ID is required."),
+  propertyId: z.string().trim().min(1, "Property ID is required.").max(128),
 })
 
 const unitBaseSchema = z.object({
@@ -63,7 +63,7 @@ export const updateUnitSchema = unitBaseSchema
   .superRefine(validateUnitRent)
 
 export const deleteUnitSchema = z.object({
-  unitId: z.string().min(1, "Unit ID is required."),
+  unitId: z.string().trim().min(1, "Unit ID is required.").max(128),
 })
 
 export type CreatePropertyInput = z.infer<typeof createPropertySchema>

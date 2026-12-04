@@ -120,6 +120,7 @@ function PropertyFormInner({
               id="prop-code"
               name="code"
               defaultValue={property.code}
+              maxLength={24}
               required
               className="font-mono"
             />
@@ -131,6 +132,7 @@ function PropertyFormInner({
             id="prop-name"
             name="name"
             defaultValue={property?.name ?? ""}
+            maxLength={120}
             placeholder="e.g. 42 Victoria Ave"
             required
           />
@@ -143,6 +145,7 @@ function PropertyFormInner({
           id="prop-street"
           name="street"
           defaultValue={property?.street ?? ""}
+          maxLength={200}
           placeholder="e.g. 42 Victoria Avenue"
           required
         />
@@ -155,6 +158,7 @@ function PropertyFormInner({
             id="prop-city"
             name="city"
             defaultValue={property?.city ?? "Blackpool"}
+            maxLength={80}
             required
           />
         </div>
@@ -164,6 +168,7 @@ function PropertyFormInner({
             id="prop-post"
             name="postcode"
             defaultValue={property?.postcode ?? ""}
+            maxLength={24}
             placeholder="e.g. FY1 2HL"
             required
           />
@@ -176,6 +181,7 @@ function PropertyFormInner({
           id="prop-notes"
           name="notes"
           rows={2}
+          maxLength={2000}
           defaultValue={property?.notes ?? ""}
         />
       </div>
@@ -327,6 +333,7 @@ function UnitFormInner({
             id="unit-label"
             name="unitLabel"
             defaultValue={unit?.unitLabel ?? ""}
+            maxLength={120}
             placeholder="e.g. Flat 6 or Shop"
             required
           />
@@ -352,6 +359,7 @@ function UnitFormInner({
             id="unit-floor"
             name="floor"
             defaultValue={unit?.floor ?? "Ground Floor"}
+            maxLength={80}
             required
           />
         </div>
@@ -382,6 +390,7 @@ function UnitFormInner({
           id="unit-notes"
           name="notes"
           defaultValue={unit?.notes ?? ""}
+          maxLength={2000}
           placeholder="Optional notes"
         />
       </div>
@@ -601,6 +610,7 @@ function MoveInForm({
         <Input
           id="mi-names"
           name="tenantNamesRaw"
+          maxLength={200}
           placeholder="e.g. Sarah Jenkins & Tom Hale"
           required
         />
@@ -691,13 +701,14 @@ function MoveInForm({
           <Input
             id="mi-holder"
             name="depositHolder"
+            maxLength={140}
             defaultValue="DPS / Scheme"
           />
         </div>
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="mi-notes">Tenancy Notes</Label>
-        <Textarea id="mi-notes" name="notes" rows={2} />
+        <Textarea id="mi-notes" name="notes" rows={2} maxLength={2000} />
       </div>
       {state?.message && !state.ok ? (
         <p className="text-xs text-destructive">{state.message}</p>
@@ -782,6 +793,7 @@ function EditTenancyFormInner({
         <Input
           id="et-names"
           name="tenantNamesRaw"
+          maxLength={200}
           defaultValue={tenancy.displayName}
           required
         />

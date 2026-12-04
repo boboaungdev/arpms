@@ -1,17 +1,22 @@
 import type { SessionPayload, UserRole } from "@/features/auth/types/auth.types"
 
 export const AUTH_COOKIE_NAME = "arpms_session"
-export const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000 // 7 days
+export const SESSION_TTL_MS = 24 * 60 * 60 * 1000 // 24 hours
 
 const encoder = new TextEncoder()
 const decoder = new TextDecoder()
 
 function getAuthSecret(): string {
   const secret = process.env.AUTH_SECRET?.trim()
-  if (secret) return secret
   if (process.env.NODE_ENV === "production") {
-    throw new Error("AUTH_SECRET environment variable must be set in production.")
+    if (!secret || secret.length < 32) {
+      throw new Error(
+        "AUTH_SECRET environment variable must be at least 32 characters in production."
+      )
+    }
+    return secret
   }
+  if (secret) return secret
   return "arpms-local-dev-secret-fallback"
 }
 

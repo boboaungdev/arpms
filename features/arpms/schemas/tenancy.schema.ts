@@ -82,12 +82,12 @@ export const updateTenancySchema = z.object({
 })
 
 export const vacateUnitSchema = z.object({
-  tenancyId: z.string().min(1, "Tenancy ID is required."),
+  tenancyId: z.string().trim().min(1, "Tenancy ID is required.").max(128),
   leaveDateIso: z.string().refine(isValidIsoDate, "Valid checkout date required."),
 })
 
 export const deleteTenancySchema = z.object({
-  tenancyId: z.string().min(1, "Tenancy ID is required."),
+  tenancyId: z.string().trim().min(1, "Tenancy ID is required.").max(128),
 })
 
 export type MoveInTenancyInput = z.infer<typeof moveInTenancySchema>

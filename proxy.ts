@@ -5,11 +5,37 @@ import {
   verifySessionToken,
 } from "@/features/auth/services/token.service"
 
+const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"])
+
+function isCrossOriginRequest(request: NextRequest): boolean {
+  if (!MUTATING_METHODS.has(request.method.toUpperCase())) return false
+  const origin = request.headers.get("origin")
+  if (!origin) return false
+
+  const expectedHost =
+    request.headers.get("x-forwarded-host")?.split(",")[0]?.trim() ||
+    request.headers.get("host")
+  if (!expectedHost) return true
+
+  try {
+    return new URL(origin).host !== expectedHost
+  } catch {
+    return true
+  }
+}
+
 export async function proxy(request: NextRequest) {
   const { pathname, searchParams } = request.nextUrl
 
-  if (pathname === "/api/health") {
+  if (pathname === "/api/health" || pathname === "/robots.txt") {
     return NextResponse.next()
+  }
+
+  if (isCrossOriginRequest(request)) {
+    return NextResponse.json(
+      { error: "Forbidden: Cross-origin request rejected." },
+      { status: 403 }
+    )
   }
 
   const token = request.cookies.get(AUTH_COOKIE_NAME)?.value

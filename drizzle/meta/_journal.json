@@ -50,6 +50,13 @@
       "when": 1796324643822,
       "tag": "0006_powerful_spirit",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796417604705,
+      "tag": "0007_amused_caretaker",
+      "breakpoints": true
     }
   ]
 }

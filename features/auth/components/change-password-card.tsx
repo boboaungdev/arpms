@@ -42,12 +42,14 @@ function PasswordField({
   label,
   autoComplete,
   minLength,
+  maxLength = 128,
 }: {
   id: string
   name: string
   label: string
   autoComplete: string
   minLength?: number
+  maxLength?: number
 }) {
   const [visible, setVisible] = React.useState(false)
 
@@ -60,6 +62,7 @@ function PasswordField({
           name={name}
           type={visible ? "text" : "password"}
           minLength={minLength}
+          maxLength={maxLength}
           autoComplete={autoComplete}
           className="pr-9"
           required
@@ -248,7 +251,7 @@ export function ChangePasswordCard({ user }: { user: AuthUserDto }) {
                 Change Password
               </div>
               <p className="text-[11px] text-muted-foreground">
-                Minimum 4 characters. Changing your password immediately rotates
+                Minimum 8 characters. Changing your password immediately rotates
                 your session token.
               </p>
             </div>
@@ -266,9 +269,9 @@ export function ChangePasswordCard({ user }: { user: AuthUserDto }) {
                 key={`new-${pwResetTick}`}
                 id="cp-new"
                 name="newPassword"
-                label="New Password (min 4 chars)"
+                label="New Password (min 8 chars)"
                 autoComplete="new-password"
-                minLength={4}
+                minLength={8}
               />
 
               <PasswordField
@@ -277,7 +280,7 @@ export function ChangePasswordCard({ user }: { user: AuthUserDto }) {
                 name="confirmPassword"
                 label="Confirm New Password"
                 autoComplete="new-password"
-                minLength={4}
+                minLength={8}
               />
             </div>
 

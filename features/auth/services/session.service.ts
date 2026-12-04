@@ -126,7 +126,7 @@ export async function setSessionCookieFromPayload(params: {
   cookieStore.set(AUTH_COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: "lax",
-    secure: isSecure,
+    secure: isSecure || process.env.NODE_ENV === "production",
     path: "/",
     maxAge: Math.floor(SESSION_TTL_MS / 1000),
   })

@@ -292,17 +292,21 @@ function AddUserFormInner({
         <Input
           id="new-user-name"
           name="username"
+          minLength={2}
+          maxLength={40}
+          pattern="[a-zA-Z0-9._-]+"
           placeholder="e.g. sarah"
           required
         />
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor="new-user-pw">Initial Password (min 4 chars)</Label>
+        <Label htmlFor="new-user-pw">Initial Password (min 8 chars)</Label>
         <Input
           id="new-user-pw"
           name="password"
           type="password"
-          minLength={4}
+          minLength={8}
+          maxLength={128}
           required
         />
       </div>

@@ -18,14 +18,16 @@ export const changePasswordSchema = z
   .object({
     currentPassword: z
       .string()
-      .min(1, "Current password is required."),
+      .min(1, "Current password is required.")
+      .max(128, "Password is too long."),
     newPassword: z
       .string()
-      .min(4, "New password must be at least 4 characters.")
+      .min(8, "New password must be at least 8 characters.")
       .max(128, "New password is too long."),
     confirmPassword: z
       .string()
-      .min(4, "Confirm password must be at least 4 characters."),
+      .min(8, "Confirm password must be at least 8 characters.")
+      .max(128, "Confirm password is too long."),
   })
   .refine((data) => data.newPassword === data.confirmPassword, {
     message: "New password and confirmation do not match.",
@@ -60,18 +62,24 @@ export const createUserSchema = z.object({
   username: usernameFieldSchema,
   password: z
     .string()
-    .min(4, "Initial password must be at least 4 characters.")
+    .min(8, "Initial password must be at least 8 characters.")
     .max(128, "Password is too long."),
   role: z.enum(USER_ROLE_VALUES),
 })
 
+export const targetUserIdSchema = z
+  .string()
+  .trim()
+  .min(1, "User ID is required.")
+  .max(128, "User ID is too long.")
+
 export const updateUserRoleSchema = z.object({
-  userId: z.string().trim().min(1, "User ID is required.").max(128),
+  userId: targetUserIdSchema,
   role: z.enum(USER_ROLE_VALUES),
 })
 
 export const adminUpdateUsernameSchema = z.object({
-  userId: z.string().trim().min(1, "User ID is required.").max(128),
+  userId: targetUserIdSchema,
   newUsername: usernameFieldSchema,
 })
 
