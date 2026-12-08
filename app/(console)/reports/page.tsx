@@ -1003,7 +1003,14 @@ export default async function ReportsPage({
                             <td className="px-2.5 py-1 font-medium text-neutral-950">
                               {c.unit ? c.unit.displayName : c.property.name}
                             </td>
-                            <td className="px-2 py-1">{c.record.title}</td>
+                            <td className="px-2 py-1">
+                              <div>{c.record.title}</div>
+                              {c.record.notes ? (
+                                <div className="text-[9px] text-neutral-600">
+                                  {c.record.notes}
+                                </div>
+                              ) : null}
+                            </td>
                             <td className="px-2 py-1 font-mono">
                               {c.record.referenceNumber}
                             </td>
