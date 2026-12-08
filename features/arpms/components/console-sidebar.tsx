@@ -11,6 +11,7 @@ import {
   Home,
   LayoutGrid,
   LogOut,
+  PanelLeftOpen,
   Receipt,
   Settings,
   ShieldCheck,
@@ -322,10 +323,95 @@ export function ConsoleSidebar({
   currentUser: AuthUserDto
   companyProfile?: CompanyProfile
 }) {
-  const { sidebarOpen } = useConsoleNavigation()
+  const { sidebarOpen, toggleSidebar } = useConsoleNavigation()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+  const preservedQuery = pickConsoleNavQuery(searchParams)
+  const companyName = companyProfile?.companyName || "21 Century Co., Ltd"
 
   if (!sidebarOpen) {
-    return null
+    return (
+      <aside className="no-print hidden w-14 shrink-0 flex-col items-center border-r border-sidebar-border bg-sidebar text-sidebar-foreground lg:sticky lg:top-0 lg:flex lg:h-dvh lg:self-start">
+        <div className="flex h-12 w-full shrink-0 items-center justify-center border-b border-sidebar-border">
+          <Link
+            href={buildConsoleHref("/", preservedQuery)}
+            title={companyName}
+            className="flex items-center justify-center"
+          >
+            <Image
+              src="/logo.png"
+              alt={companyName}
+              width={28}
+              height={28}
+              priority
+              unoptimized
+              className="size-7 border border-sidebar-border object-cover"
+            />
+          </Link>
+        </div>
+
+        <div className="flex w-full shrink-0 justify-center border-b border-sidebar-border py-2">
+          <button
+            type="button"
+            onClick={toggleSidebar}
+            title="Show sidebar menu"
+            aria-label="Show sidebar menu"
+            className="flex size-9 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground"
+          >
+            <PanelLeftOpen className="size-4" />
+          </button>
+        </div>
+
+        <nav className="flex w-full flex-1 flex-col items-center gap-1 overflow-y-auto py-2">
+          {CONSOLE_NAV_ITEMS.filter(
+            (item) => !item.adminOnly || canViewAuditLog(currentUser.role)
+          ).map((item) => {
+            const Icon = item.icon
+            const isActive =
+              item.href === "/"
+                ? pathname === "/"
+                : pathname.startsWith(item.href)
+            return (
+              <Link
+                key={item.href}
+                href={buildConsoleHref(item.href, preservedQuery)}
+                title={item.label}
+                aria-label={item.label}
+                className={cn(
+                  "flex size-9 items-center justify-center rounded-sm transition-colors",
+                  isActive
+                    ? "bg-sidebar-accent text-sidebar-accent-foreground"
+                    : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-foreground"
+                )}
+              >
+                <Icon className="size-4" />
+              </Link>
+            )
+          })}
+        </nav>
+
+        <div className="flex w-full shrink-0 flex-col items-center gap-1.5 border-t border-sidebar-border py-2.5">
+          <Link
+            href={buildConsoleHref("/settings#password", preservedQuery)}
+            title={`${currentUser.username} (${currentUser.role})`}
+            aria-label="Account Settings"
+            className="flex size-9 items-center justify-center rounded-sm text-emerald-600 transition-colors hover:bg-sidebar-accent"
+          >
+            <UserCheck className="size-4" />
+          </Link>
+          <form action={logoutAction}>
+            <button
+              type="submit"
+              title="Sign out"
+              aria-label="Sign out"
+              className="flex size-9 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground"
+            >
+              <LogOut className="size-4" />
+            </button>
+          </form>
+        </div>
+      </aside>
+    )
   }
 
   return (
