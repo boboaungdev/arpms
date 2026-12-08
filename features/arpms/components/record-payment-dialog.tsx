@@ -9,14 +9,14 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet"
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
 import { Textarea } from "@/components/ui/textarea"
 import {
   recordRentPaymentAction,
@@ -117,32 +117,30 @@ export function RecordPaymentDialog(props: RecordPaymentDialogProps) {
   const formKey = `${open ? "open" : "closed"}-${props.defaultUnitId ?? ""}-${props.defaultDate ?? ""}`
 
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={setOpen}>
       {props.trigger ? (
-        <SheetTrigger render={props.trigger} />
+        <DialogTrigger render={props.trigger} />
       ) : (
-        <SheetTrigger
+        <DialogTrigger
           render={
             <Button size="sm" className="gap-1.5">
               <Plus className="size-3.5" />
-              {props.triggerLabel ?? "Record Rent Payment"}
+              {props.triggerLabel ?? "Add Income"}
             </Button>
           }
         />
       )}
 
-      <SheetContent side="right" className="w-full overflow-hidden sm:max-w-md">
-        <SheetHeader className="shrink-0 border-b">
-          <SheetTitle className="flex items-center gap-2">
+      <DialogContent className="flex max-h-[90dvh] flex-col overflow-hidden p-0 sm:max-w-lg">
+        <DialogHeader className="shrink-0 border-b px-4 py-3">
+          <DialogTitle className="flex items-center gap-2">
             <Banknote className="size-4 text-emerald-600" />
-            Record Rent Payment
-          </SheetTitle>
-          <SheetDescription>
-            Log rent received for any past or current date in GBP (£). Updates
-            Monthly Rent Roll, Business Profit &amp; Loss (P&amp;L), and A4
-            printouts automatically.
-          </SheetDescription>
-        </SheetHeader>
+            Add Income
+          </DialogTitle>
+          <DialogDescription>
+            Record rent received (Amount, Commission, and Nett).
+          </DialogDescription>
+        </DialogHeader>
 
         <ScrollArea className="min-h-0 flex-1">
           <RentPaymentForm
@@ -158,8 +156,8 @@ export function RecordPaymentDialog(props: RecordPaymentDialogProps) {
             onClose={() => setOpen(false)}
           />
         </ScrollArea>
-      </SheetContent>
-    </Sheet>
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -184,11 +182,11 @@ export function EditRentPaymentDialog({
   const formKey = `${open ? "open" : "closed"}-${row.id}`
 
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={setOpen}>
       {trigger ? (
-        <SheetTrigger render={trigger} />
+        <DialogTrigger render={trigger} />
       ) : (
-        <SheetTrigger
+        <DialogTrigger
           render={
             <Button
               size="xs"
@@ -203,17 +201,16 @@ export function EditRentPaymentDialog({
         />
       )}
 
-      <SheetContent side="right" className="w-full overflow-hidden sm:max-w-md">
-        <SheetHeader className="shrink-0 border-b">
-          <SheetTitle className="flex items-center gap-2">
+      <DialogContent className="flex max-h-[90dvh] flex-col overflow-hidden p-0 sm:max-w-lg">
+        <DialogHeader className="shrink-0 border-b px-4 py-3">
+          <DialogTitle className="flex items-center gap-2">
             <Banknote className="size-4 text-emerald-600" />
-            Edit Rent Payment
-          </SheetTitle>
-          <SheetDescription>
-            Update date, amount, unit, payment method, reference number (Ref),
-            or notes for this rent receipt.
-          </SheetDescription>
-        </SheetHeader>
+            Edit Income
+          </DialogTitle>
+          <DialogDescription>
+            Update date, flat, amount, commission, nett, or notes.
+          </DialogDescription>
+        </DialogHeader>
 
         <ScrollArea className="min-h-0 flex-1">
           <RentPaymentForm
@@ -228,8 +225,8 @@ export function EditRentPaymentDialog({
             onClose={() => setOpen(false)}
           />
         </ScrollArea>
-      </SheetContent>
-    </Sheet>
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -572,7 +569,7 @@ function RentPaymentForm({
         <p className="text-xs text-destructive">{state.message}</p>
       ) : null}
 
-      <SheetFooter className="flex-row gap-2 border-t px-0 pt-3">
+      <DialogFooter className="flex-row gap-2 border-t px-0 pt-3">
         <Button
           type="button"
           variant="outline"
@@ -589,7 +586,7 @@ function RentPaymentForm({
               ? "Save Changes"
               : "Save Income"}
         </Button>
-      </SheetFooter>
+      </DialogFooter>
     </form>
   )
 }

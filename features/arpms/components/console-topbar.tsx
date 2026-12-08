@@ -30,11 +30,14 @@ import { AppSelect } from "@/features/arpms/components/app-select"
 import { ConsoleNavContent } from "@/features/arpms/components/console-sidebar"
 import { FinancialEntryDialog } from "@/features/arpms/components/financial-entry-dialog"
 import { useConsoleNavigation } from "@/features/arpms/components/navigation-transition"
+import { RecordPaymentDialog } from "@/features/arpms/components/record-payment-dialog"
 import type {
   CompanyProfile,
   Property,
   RentalUnit,
+  RentPayment,
   TaxYear,
+  Tenancy,
 } from "@/features/arpms/types/domain"
 import type { PropertyTreeNode } from "@/features/arpms/types/portfolio"
 import {
@@ -55,6 +58,9 @@ export function ConsoleTopbar({
   propertyTree,
   properties,
   units,
+  tenancies = [],
+  existingPayments = [],
+  activeTaxYearId = "",
   taxYears,
   currentUser,
   companyProfile,
@@ -62,6 +68,9 @@ export function ConsoleTopbar({
   propertyTree: PropertyTreeNode[]
   properties: Property[]
   units: RentalUnit[]
+  tenancies?: Tenancy[]
+  existingPayments?: RentPayment[]
+  activeTaxYearId?: string
   taxYears: TaxYear[]
   currentUser: AuthUserDto
   companyProfile?: CompanyProfile
@@ -374,15 +383,27 @@ export function ConsoleTopbar({
         </span>
 
         {canEdit ? (
-          <FinancialEntryDialog
-            properties={properties}
-            units={units}
-            defaultKind="income"
-            defaultPropertyId={defaultPropId}
-            defaultUnitId={defaultUnitId}
-            triggerLabel="Add Entry"
-            triggerSize="sm"
-          />
+          <div className="flex items-center gap-1.5">
+            <RecordPaymentDialog
+              taxYearId={activeTaxYearId}
+              properties={properties}
+              units={units}
+              tenancies={tenancies}
+              existingPayments={existingPayments}
+              defaultUnitId={defaultUnitId}
+              triggerLabel="Add Income"
+            />
+            <FinancialEntryDialog
+              properties={properties}
+              units={units}
+              defaultKind="expense"
+              defaultPropertyId={defaultPropId}
+              defaultUnitId={defaultUnitId}
+              triggerLabel="Add Expense"
+              triggerVariant="outline"
+              triggerSize="sm"
+            />
+          </div>
         ) : null}
 
         <Button
