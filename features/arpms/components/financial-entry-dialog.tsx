@@ -124,11 +124,14 @@ export function FinancialEntryDialog({
         <DialogHeader className="shrink-0 border-b p-4">
           <DialogTitle className="flex items-center gap-2 text-sm">
             <Receipt className="size-4" />
-            Record Business Transaction
+            {defaultKind === "expense"
+              ? "Add Expense"
+              : "Record Business Transaction"}
           </DialogTitle>
           <DialogDescription className="text-xs">
-            Enter any past or current date for Income, Expense, Tax, or Notes
-            with reference and description.
+            {defaultKind === "expense"
+              ? "Log a property or flat expense (Amount, Description, and Notes)."
+              : "Enter any past or current date for Income, Expense, Tax, or Notes with reference and description."}
           </DialogDescription>
         </DialogHeader>
         <FinancialEntryForm
@@ -137,6 +140,7 @@ export function FinancialEntryDialog({
           properties={properties}
           units={units}
           initialKind={defaultKind}
+          hideKindTabs={defaultKind === "expense"}
           initialPropertyId={defaultPropertyId ?? properties[0]?.id ?? ""}
           initialUnitId={defaultUnitId ?? ""}
           onDone={() => setOpen(false)}
@@ -163,12 +167,12 @@ export function EditFinancialEntryDialog({
       <DialogTrigger
         render={
           <Button
-            size="icon-xs"
-            variant="ghost"
+            size="xs"
+            variant="outline"
             aria-label={`Edit ${row.title}`}
-            className="text-muted-foreground hover:text-foreground"
           >
             <Pencil className="size-3.5" />
+            Edit
           </Button>
         }
       />
@@ -202,6 +206,7 @@ function FinancialEntryForm({
   units,
   existingRow,
   initialKind,
+  hideKindTabs = false,
   initialPropertyId,
   initialUnitId,
   onDone,
@@ -211,6 +216,7 @@ function FinancialEntryForm({
   units: RentalUnit[]
   existingRow?: BusinessLedgerRow
   initialKind: OperationalEntryKind
+  hideKindTabs?: boolean
   initialPropertyId: string
   initialUnitId: string
   onDone: () => void
@@ -302,26 +308,28 @@ function FinancialEntryForm({
       >
         <div className="space-y-3.5 p-4">
 
-      <div className="space-y-1.5">
-        <Label>Entry Type</Label>
-        <div className="grid grid-cols-4 gap-1.5">
-          {KIND_TABS.map((t) => (
-            <button
-              key={t.value}
-              type="button"
-              onClick={() => handleKindChange(t.value)}
-              className={cn(
-                "h-8 border text-xs font-medium transition-colors",
-                kind === t.value
-                  ? t.activeClass
-                  : "border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground"
-              )}
-            >
-              {t.label}
-            </button>
-          ))}
+      {!hideKindTabs ? (
+        <div className="space-y-1.5">
+          <Label>Entry Type</Label>
+          <div className="grid grid-cols-4 gap-1.5">
+            {KIND_TABS.map((t) => (
+              <button
+                key={t.value}
+                type="button"
+                onClick={() => handleKindChange(t.value)}
+                className={cn(
+                  "h-8 border text-xs font-medium transition-colors",
+                  kind === t.value
+                    ? t.activeClass
+                    : "border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground"
+                )}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      ) : null}
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">

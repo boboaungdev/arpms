@@ -28,20 +28,15 @@ import {
 } from "@/components/ui/sheet"
 import { AppSelect } from "@/features/arpms/components/app-select"
 import { ConsoleNavContent } from "@/features/arpms/components/console-sidebar"
-import { FinancialEntryDialog } from "@/features/arpms/components/financial-entry-dialog"
 import { useConsoleNavigation } from "@/features/arpms/components/navigation-transition"
-import { RecordPaymentDialog } from "@/features/arpms/components/record-payment-dialog"
 import type {
   CompanyProfile,
   Property,
   RentalUnit,
-  RentPayment,
   TaxYear,
-  Tenancy,
 } from "@/features/arpms/types/domain"
 import type { PropertyTreeNode } from "@/features/arpms/types/portfolio"
 import {
-  canEditPortfolio,
   canPrintReports,
   type AuthUserDto,
 } from "@/features/auth/types/auth.types"
@@ -56,26 +51,18 @@ import { buildConsoleHref, pickConsoleNavQuery } from "@/lib/format/url"
 
 export function ConsoleTopbar({
   propertyTree,
-  properties,
   units,
-  tenancies = [],
-  existingPayments = [],
-  activeTaxYearId = "",
   taxYears,
   currentUser,
   companyProfile,
 }: {
   propertyTree: PropertyTreeNode[]
-  properties: Property[]
+  properties?: Property[]
   units: RentalUnit[]
-  tenancies?: Tenancy[]
-  existingPayments?: RentPayment[]
-  activeTaxYearId?: string
   taxYears: TaxYear[]
   currentUser: AuthUserDto
   companyProfile?: CompanyProfile
 }) {
-  const canEdit = canEditPortfolio(currentUser.role)
   const canPrint = canPrintReports(currentUser.role)
   const { push, sidebarOpen, toggleSidebar } = useConsoleNavigation()
   const pathname = usePathname()
@@ -148,13 +135,6 @@ export function ConsoleTopbar({
     scope: scopeKey,
     template: "pnl_statement",
   })
-
-  const defaultPropId = scopeKey.startsWith("property:")
-    ? scopeKey.slice("property:".length)
-    : undefined
-  const defaultUnitId = scopeKey.startsWith("unit:")
-    ? scopeKey.slice("unit:".length)
-    : undefined
 
   return (
     <header className="no-print sticky top-0 z-30 flex flex-wrap items-center justify-between gap-2 border-b border-border bg-background/95 px-3 py-2 backdrop-blur sm:px-4">
@@ -381,30 +361,6 @@ export function ConsoleTopbar({
         <span className="hidden h-7 items-center border border-border bg-muted/40 px-2 font-mono text-[11px] font-medium text-muted-foreground xl:inline-flex">
           £ GBP
         </span>
-
-        {canEdit ? (
-          <div className="flex items-center gap-1.5">
-            <RecordPaymentDialog
-              taxYearId={activeTaxYearId}
-              properties={properties}
-              units={units}
-              tenancies={tenancies}
-              existingPayments={existingPayments}
-              defaultUnitId={defaultUnitId}
-              triggerLabel="Add Income"
-            />
-            <FinancialEntryDialog
-              properties={properties}
-              units={units}
-              defaultKind="expense"
-              defaultPropertyId={defaultPropId}
-              defaultUnitId={defaultUnitId}
-              triggerLabel="Add Expense"
-              triggerVariant="outline"
-              triggerSize="sm"
-            />
-          </div>
-        ) : null}
 
         <Button
           size="sm"

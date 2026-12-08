@@ -47,11 +47,7 @@ async function ConsoleTopbarLoader({
   return (
     <ConsoleTopbar
       propertyTree={propertyTree}
-      properties={dataset.properties}
       units={dataset.units}
-      tenancies={dataset.tenancies}
-      existingPayments={dataset.allRentPayments}
-      activeTaxYearId={dataset.activeTaxYear?.id ?? ""}
       taxYears={dataset.taxYears}
       currentUser={currentUser}
       companyProfile={dataset.companyProfile}
