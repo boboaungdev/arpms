@@ -130,6 +130,23 @@ export default async function ReportsPage({
   const filteredIncomeMinor = visibleTransactions
     .filter((r) => r.kind === "income")
     .reduce((s, r) => s + r.amountMinorGbp, 0)
+  const filteredCommissionMinor = visibleTransactions
+    .filter((r) => r.kind === "income")
+    .reduce((s, r) => s + (r.commissionMinorGbp ?? 0), 0)
+  const filteredNettIncomeMinor = Math.max(
+    0,
+    filteredIncomeMinor - filteredCommissionMinor
+  )
+  const showCommissionCols =
+    effInc && (filteredCommissionMinor > 0 || (effInc && !effExp && !effTax))
+  const scopedPropIds = new Set(
+    dataset.units
+      .filter((u) => ctx.scope.unitIds.includes(u.id))
+      .map((u) => u.propertyId)
+  )
+  const totalMortgageMinor = dataset.properties
+    .filter((p) => scopedPropIds.has(p.id))
+    .reduce((s, p) => s + (p.mortgageAmountMinorGbp ?? 0), 0)
   const filteredExpenseMinor = visibleTransactions
     .filter((r) => r.kind === "expense")
     .reduce((s, r) => s + r.amountMinorGbp, 0)
@@ -195,10 +212,24 @@ export default async function ReportsPage({
 
   if (effInc) {
     kpiCards.push({
-      label: "Total Income",
+      label: showCommissionCols ? "Collected (Gross)" : "Total Income",
       value: formatMoneyFromGbp(filteredIncomeMinor),
       toneClass: "text-emerald-700",
     })
+    if (showCommissionCols) {
+      kpiCards.push(
+        {
+          label: "Commission",
+          value: formatMoneyFromGbp(filteredCommissionMinor),
+          toneClass: "text-amber-700",
+        },
+        {
+          label: "Nett Income",
+          value: formatMoneyFromGbp(filteredNettIncomeMinor),
+          toneClass: "text-emerald-700",
+        }
+      )
+    }
   }
   if (effExp) {
     kpiCards.push({
@@ -226,6 +257,13 @@ export default async function ReportsPage({
     }
   }
   if (activeTypeCount >= 2 || activeTypeCount === 0) {
+    if (totalMortgageMinor > 0) {
+      kpiCards.push({
+        label: "Mortgage",
+        value: formatMoneyFromGbp(totalMortgageMinor),
+        toneClass: "text-sky-700",
+      })
+    }
     kpiCards.push({
       label: "Net Profit",
       value: formatMoneyFromGbp(effectivePrintNetMinor, { signed: true }),
@@ -233,18 +271,18 @@ export default async function ReportsPage({
         effectivePrintNetMinor >= 0 ? "text-emerald-700" : "text-rose-700",
     })
   } else {
-    kpiCards.push(
-      {
-        label: "Entries",
-        value: String(visibleTransactions.length),
-        toneClass: "text-neutral-950",
-      },
-      {
+    kpiCards.push({
+      label: "Entries",
+      value: String(visibleTransactions.length),
+      toneClass: "text-neutral-950",
+    })
+    if (!showCommissionCols) {
+      kpiCards.push({
         label: "Categories",
         value: String(visibleCategorySummary.length),
         toneClass: "text-neutral-950",
-      }
-    )
+      })
+    }
   }
 
   const kpiGridColsClass =
@@ -252,7 +290,11 @@ export default async function ReportsPage({
       ? "grid-cols-2"
       : kpiCards.length === 3
         ? "grid-cols-3"
-        : "grid-cols-4"
+        : kpiCards.length === 5
+          ? "grid-cols-5"
+          : kpiCards.length >= 6
+            ? "grid-cols-6"
+            : "grid-cols-4"
 
   const categoryEntriesCount = visibleCategorySummary.reduce(
     (s, c) => s + c.count,
@@ -504,6 +546,16 @@ export default async function ReportsPage({
                                   signed: true,
                                 })}
                           </td>
+                          {showCommissionCols ? (
+                            <>
+                              <td className="px-2 py-1.5 text-right font-mono whitespace-nowrap text-amber-700 tabular-nums">
+                                {formatMoneyFromGbp(filteredCommissionMinor)}
+                              </td>
+                              <td className="px-2.5 py-1.5 text-right font-mono whitespace-nowrap text-emerald-700 tabular-nums">
+                                {formatMoneyFromGbp(filteredNettIncomeMinor)}
+                              </td>
+                            </>
+                          ) : null}
                         </tr>
                       </tfoot>
                     </table>
@@ -700,13 +752,25 @@ export default async function ReportsPage({
                         <th className="px-2.5 py-1.5 text-right font-bold">
                           Amount (£)
                         </th>
+                        {showCommissionCols ? (
+                          <>
+                            <th className="px-2 py-1.5 text-right font-bold">
+                              Comm. (£)
+                            </th>
+                            <th className="px-2.5 py-1.5 text-right font-bold">
+                              Nett (£)
+                            </th>
+                          </>
+                        ) : null}
                       </tr>
                     </thead>
                     <tbody>
                       {visibleTransactions.length === 0 ? (
                         <tr>
                           <td
-                            colSpan={itemizedColSpan + 1}
+                            colSpan={
+                              itemizedColSpan + 1 + (showCommissionCols ? 2 : 0)
+                            }
                             className="px-2.5 py-6 text-center text-neutral-600"
                           >
                             No matching entries in {ctx.period.label}.
@@ -787,6 +851,29 @@ export default async function ReportsPage({
                                     ? `+${formatMoneyFromGbp(row.amountMinorGbp)}`
                                     : `-${formatMoneyFromGbp(row.amountMinorGbp)}`}
                               </td>
+                              {showCommissionCols ? (
+                                <>
+                                  <td className="px-2 py-1 text-right font-mono whitespace-nowrap text-amber-700 tabular-nums">
+                                    {isInc && (row.commissionMinorGbp ?? 0) > 0
+                                      ? formatMoneyFromGbp(
+                                          row.commissionMinorGbp ?? 0
+                                        )
+                                      : "—"}
+                                  </td>
+                                  <td className="px-2.5 py-1 text-right font-mono font-semibold whitespace-nowrap text-emerald-700 tabular-nums">
+                                    {isInc
+                                      ? formatMoneyFromGbp(
+                                          row.netMinorGbp ??
+                                            Math.max(
+                                              0,
+                                              row.amountMinorGbp -
+                                                (row.commissionMinorGbp ?? 0)
+                                            )
+                                        )
+                                      : "—"}
+                                  </td>
+                                </>
+                              ) : null}
                             </tr>
                           )
                         })
@@ -823,6 +910,16 @@ export default async function ReportsPage({
                                   signed: true,
                                 })}
                           </td>
+                          {showCommissionCols ? (
+                            <>
+                              <td className="px-2 py-1.5 text-right font-mono whitespace-nowrap text-amber-700 tabular-nums">
+                                {formatMoneyFromGbp(filteredCommissionMinor)}
+                              </td>
+                              <td className="px-2.5 py-1.5 text-right font-mono whitespace-nowrap text-emerald-700 tabular-nums">
+                                {formatMoneyFromGbp(filteredNettIncomeMinor)}
+                              </td>
+                            </>
+                          ) : null}
                         </tr>
                       </tfoot>
                     ) : null}

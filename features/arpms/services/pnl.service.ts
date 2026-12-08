@@ -33,6 +33,8 @@ export function buildAllBusinessLedgerRows(params: {
     tenancyId: string | null
     paymentDate: string
     amountMinorGbp: number
+    commissionMinorGbp?: number
+    netMinorGbp?: number
     paymentMethod: BusinessLedgerRow["paymentMethod"]
     payerType?: BusinessLedgerRow["payerType"]
     referenceNo: string
@@ -104,6 +106,10 @@ export function buildAllBusinessLedgerRows(params: {
       party: tenantName ?? "Tenant",
       notes: pay.notes,
       amountMinorGbp: pay.amountMinorGbp,
+      commissionMinorGbp: pay.commissionMinorGbp ?? 0,
+      netMinorGbp:
+        pay.netMinorGbp ??
+        Math.max(0, pay.amountMinorGbp - (pay.commissionMinorGbp ?? 0)),
       createdBy: pay.createdBy ?? "system",
       updatedBy: pay.updatedBy,
       createdAt: pay.createdAt,

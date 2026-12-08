@@ -426,6 +426,25 @@ function RentPaymentForm({
         </div>
       </div>
 
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="text-[10px] text-muted-foreground">Commission %:</span>
+        {[0, 10, 12, 15].map((pct) => (
+          <button
+            key={pct}
+            type="button"
+            onClick={() => {
+              const amt = Number(amountVal) || 0
+              const nextComm = ((amt * pct) / 100).toFixed(2)
+              setCommissionVal(nextComm)
+              recomputeNet(amountVal, nextComm)
+            }}
+            className="border border-border bg-muted/50 px-2 py-0.5 font-mono text-[10px] hover:bg-muted"
+          >
+            {pct}%
+          </button>
+        ))}
+      </div>
+
       {selectedUnit && monthlyMinor > 0 ? (
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-[10px] text-muted-foreground">Quick fill:</span>

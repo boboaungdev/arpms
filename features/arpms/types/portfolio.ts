@@ -128,6 +128,8 @@ export interface BusinessLedgerRow {
   party: string
   notes: string
   amountMinorGbp: number
+  commissionMinorGbp?: number
+  netMinorGbp?: number
   createdBy: string
   updatedBy?: string
   createdAt: string

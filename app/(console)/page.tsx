@@ -95,6 +95,13 @@ export default async function ArpmsOverviewPage({
   const netBalanceMinor =
     totalNettIncomeMinor - totalExpenseMinor - pnl.totals.effectiveTaxMinorGbp
 
+  const scopedPropIds = new Set(
+    dataset.units.filter((u) => unitIdSet.has(u.id)).map((u) => u.propertyId)
+  )
+  const totalMortgageMinor = dataset.properties
+    .filter((p) => scopedPropIds.has(p.id))
+    .reduce((sum, p) => sum + (p.mortgageAmountMinorGbp ?? 0), 0)
+
   const recentExpenses = pnl.transactions
     .filter((t) => t.kind === "expense")
     .slice(0, 8)
@@ -172,12 +179,12 @@ export default async function ArpmsOverviewPage({
         </div>
       </div>
 
-      {/* Simple 5-Metric Summary Strip */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      {/* Simple 6-Metric Summary Strip */}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
         <Card size="sm">
           <CardHeader className="pb-1">
             <CardDescription className="text-[11px] uppercase tracking-wider">
-              Income (Gross)
+              Collected (Gross)
             </CardDescription>
             <CardTitle className="font-mono text-xl font-bold text-emerald-600 tabular-nums dark:text-emerald-400">
               {formatMoneyFromGbp(totalIncomeMinor)}
@@ -221,7 +228,18 @@ export default async function ArpmsOverviewPage({
         <Card size="sm">
           <CardHeader className="pb-1">
             <CardDescription className="text-[11px] uppercase tracking-wider">
-              Nett After Expenses
+              Mortgage
+            </CardDescription>
+            <CardTitle className="font-mono text-xl font-bold text-sky-600 tabular-nums dark:text-sky-400">
+              {formatMoneyFromGbp(totalMortgageMinor)}
+            </CardTitle>
+          </CardHeader>
+        </Card>
+
+        <Card size="sm">
+          <CardHeader className="pb-1">
+            <CardDescription className="text-[11px] uppercase tracking-wider">
+              Nett Balance
             </CardDescription>
             <CardTitle
               className={`font-mono text-xl font-bold tabular-nums ${
