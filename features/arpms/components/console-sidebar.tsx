@@ -139,13 +139,13 @@ export function ConsoleNavContent({
               href={buildConsoleHref(item.href, preservedQuery)}
               onClick={onNavigate}
               className={cn(
-                "flex items-center gap-2 px-2.5 py-1.5 text-xs transition-colors",
+                "flex items-center gap-2.5 px-2.5 py-2 text-sm transition-colors",
                 isActive
                   ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
                   : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-foreground"
               )}
             >
-              <Icon className="size-3.5 shrink-0" />
+              <Icon className="size-4 shrink-0" />
               <span className="truncate">{item.label}</span>
               <SidebarLinkIndicator />
             </Link>

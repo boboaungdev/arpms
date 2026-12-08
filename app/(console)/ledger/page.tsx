@@ -172,6 +172,7 @@ export default async function FinancialLedgerPage({
                 properties={dataset.properties}
                 units={dataset.units}
                 tenancies={dataset.tenancies}
+                existingPayments={dataset.allRentPayments}
                 taxYearId={ctx.taxYear.id}
                 triggerLabel="Add Income"
               />

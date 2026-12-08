@@ -83,12 +83,13 @@ export function ConfirmDeleteDialog({
         <DialogTrigger
           render={
             <Button
-              size="icon-xs"
-              variant="ghost"
+              size="xs"
+              variant="outline"
               aria-label={title}
-              className="text-muted-foreground hover:text-destructive"
+              className="border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
             >
               <Trash2 className="size-3.5" />
+              Delete
             </Button>
           }
         />

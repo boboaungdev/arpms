@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { useRouter } from "next/navigation"
-import { Banknote, Edit3, Plus } from "lucide-react"
+import { AlertTriangle, Banknote, Edit3, Plus } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -44,6 +44,11 @@ interface RecordPaymentDialogProps {
   tenancies: Tenancy[]
   defaultUnitId?: string
   defaultDate?: string
+  existingPayments?: Array<{
+    unitId: string
+    paymentDate: string
+    amountMinorGbp: number
+  }>
   triggerLabel?: string
   trigger?: React.ReactElement
 }
@@ -149,6 +154,7 @@ export function RecordPaymentDialog(props: RecordPaymentDialogProps) {
             tenancies={props.tenancies}
             defaultUnitId={props.defaultUnitId}
             defaultDate={props.defaultDate}
+            existingPayments={props.existingPayments}
             onClose={() => setOpen(false)}
           />
         </ScrollArea>
@@ -185,12 +191,13 @@ export function EditRentPaymentDialog({
         <SheetTrigger
           render={
             <Button
-              size="icon-xs"
-              variant="ghost"
-              title="Edit rent payment"
+              size="xs"
+              variant="outline"
+              title="Edit income"
               aria-label={`Edit ${row.title}`}
             >
               <Edit3 className="size-3.5" />
+              Edit
             </Button>
           }
         />
@@ -237,6 +244,7 @@ function RentPaymentForm({
   tenancies,
   defaultUnitId,
   defaultDate,
+  existingPayments = [],
   onClose,
 }: {
   mode: "create" | "edit"
@@ -249,6 +257,11 @@ function RentPaymentForm({
   tenancies: Tenancy[]
   defaultUnitId?: string
   defaultDate?: string
+  existingPayments?: Array<{
+    unitId: string
+    paymentDate: string
+    amountMinorGbp: number
+  }>
   onClose: () => void
 }) {
   const router = useRouter()
@@ -287,6 +300,17 @@ function RentPaymentForm({
       (t.status === "active" || t.status === "notice_given")
   )
   const monthlyMinor = getMonthlyMinorForUnit(selectedUnit, tenancies)
+  const paymentYm = paymentDate.slice(0, 7)
+  const sameMonthExistingMinor =
+    mode === "create" && selectedUnit && /^\d{4}-\d{2}$/.test(paymentYm)
+      ? existingPayments
+          .filter(
+            (p) =>
+              p.unitId === selectedUnit.id &&
+              p.paymentDate.slice(0, 7) === paymentYm
+          )
+          .reduce((s, p) => s + p.amountMinorGbp, 0)
+      : 0
 
   function handleUnitChange(nextUnitId: string) {
     setSelectedUnitId(nextUnitId)
@@ -342,8 +366,24 @@ function RentPaymentForm({
         <input type="hidden" name="paymentId" value={existingRow.id} />
       ) : null}
 
+      {sameMonthExistingMinor > 0 ? (
+        <div
+          role="alert"
+          className="flex items-start gap-2 border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-900 dark:text-amber-200"
+        >
+          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600" />
+          <span>
+            Note: <strong>£{(sameMonthExistingMinor / 100).toFixed(2)}</strong>{" "}
+            was already recorded for{" "}
+            <strong>{selectedUnit?.unitLabel}</strong> in{" "}
+            <strong>{formatMonthYear(paymentYm)}</strong>. Check before saving
+            so you don&apos;t record it twice.
+          </span>
+        </div>
+      ) : null}
+
       <div className="space-y-1.5">
-        <Label htmlFor="pay-unit">Rental Unit</Label>
+        <Label htmlFor="pay-unit">Flat / Unit</Label>
         <AppSelect
           id="pay-unit"
           name="unitId"
@@ -532,13 +572,22 @@ function RentPaymentForm({
         <p className="text-xs text-destructive">{state.message}</p>
       ) : null}
 
-      <SheetFooter className="border-t px-0 pt-3">
-        <Button type="submit" disabled={pending} className="w-full">
+      <SheetFooter className="flex-row gap-2 border-t px-0 pt-3">
+        <Button
+          type="button"
+          variant="outline"
+          disabled={pending}
+          onClick={onClose}
+          className="flex-1"
+        >
+          Cancel
+        </Button>
+        <Button type="submit" disabled={pending} className="flex-1">
           {pending
             ? "Saving..."
             : mode === "edit"
-              ? "Save Payment Changes"
-              : "Save Rent Payment"}
+              ? "Save Changes"
+              : "Save Income"}
         </Button>
       </SheetFooter>
     </form>

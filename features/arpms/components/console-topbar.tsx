@@ -6,6 +6,8 @@ import { usePathname, useSearchParams } from "next/navigation"
 import { useTheme } from "next-themes"
 import {
   Calendar,
+  ChevronLeft,
+  ChevronRight,
   FileSpreadsheet,
   Menu,
   Moon,
@@ -199,17 +201,51 @@ export function ConsoleTopbar({
 
         {/* Active Period Picker */}
         {periodMode === "monthly" ? (
-          <Input
-            aria-label="Select month"
-            type="month"
-            value={activeMonth}
-            onChange={(e) => {
-              if (e.target.value) {
-                navigateWithUpdates({ mode: "monthly", month: e.target.value })
-              }
-            }}
-            className="h-7 w-36 bg-card font-mono text-xs"
-          />
+          <div className="inline-flex items-center gap-1">
+            <Button
+              type="button"
+              size="icon-xs"
+              variant="outline"
+              title="Previous month"
+              aria-label="Previous month"
+              onClick={() => {
+                const [y, m] = activeMonth.split("-").map(Number)
+                const d = new Date(Date.UTC(y, m - 2, 1))
+                const nextYm = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`
+                navigateWithUpdates({ mode: "monthly", month: nextYm })
+              }}
+              className="h-8 w-8"
+            >
+              <ChevronLeft className="size-4" />
+            </Button>
+            <Input
+              aria-label="Select month"
+              type="month"
+              value={activeMonth}
+              onChange={(e) => {
+                if (e.target.value) {
+                  navigateWithUpdates({ mode: "monthly", month: e.target.value })
+                }
+              }}
+              className="h-8 w-40 bg-card font-mono text-sm"
+            />
+            <Button
+              type="button"
+              size="icon-xs"
+              variant="outline"
+              title="Next month"
+              aria-label="Next month"
+              onClick={() => {
+                const [y, m] = activeMonth.split("-").map(Number)
+                const d = new Date(Date.UTC(y, m, 1))
+                const nextYm = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`
+                navigateWithUpdates({ mode: "monthly", month: nextYm })
+              }}
+              className="h-8 w-8"
+            >
+              <ChevronRight className="size-4" />
+            </Button>
+          </div>
         ) : null}
 
         {periodMode === "weekly" ? (
