@@ -5,7 +5,7 @@ export default function Loading() {
     <DirectoryPageSkeleton
       actionCount={1}
       kpiCols={3}
-      columns={10}
+      columns={5}
       rows={10}
       hasDescription={false}
     />
