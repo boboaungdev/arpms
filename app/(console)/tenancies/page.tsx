@@ -75,7 +75,7 @@ export default async function TenanciesPage({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-lg font-semibold tracking-tight">Tenants</h1>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             Name, Flat &amp; Address, Rent, Deposit, and Notes.
           </p>
         </div>
@@ -88,11 +88,11 @@ export default async function TenanciesPage({
         ) : null}
       </div>
 
-      {/* Simple 3-Card Summary */}
-      <div className="grid gap-3 sm:grid-cols-3">
+      {/* Summary Cards */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Card size="sm">
           <CardContent className="space-y-1 py-1">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Active Tenants
             </div>
             <div className="font-mono text-xl font-semibold">
@@ -103,7 +103,7 @@ export default async function TenanciesPage({
 
         <Card size="sm">
           <CardContent className="space-y-1 py-1">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Total Monthly Rent
             </div>
             <div className="font-mono text-xl font-semibold text-emerald-600 tabular-nums dark:text-emerald-400">
@@ -114,7 +114,7 @@ export default async function TenanciesPage({
 
         <Card size="sm">
           <CardContent className="space-y-1 py-1">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Total Deposits Held
             </div>
             <div className="font-mono text-xl font-semibold text-sky-600 tabular-nums dark:text-sky-400">
@@ -124,116 +124,180 @@ export default async function TenanciesPage({
         </Card>
       </div>
 
-      {/* Simple Tenant List */}
+      {/* Tenant Directory */}
       <Card>
         <CardHeader className="border-b">
-          <CardTitle className="flex items-center gap-2 text-sm">
+          <CardTitle className="flex items-center gap-2 text-base">
             <Users className="size-4" />
             Tenant Directory ({scopedTenancies.length})
           </CardTitle>
         </CardHeader>
         <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead>Flat &amp; Address</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Rent</TableHead>
-                <TableHead className="text-right">Deposit</TableHead>
-                <TableHead>Notes</TableHead>
-                {canEdit ? (
-                  <TableHead className="text-right">Actions</TableHead>
-                ) : null}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {scopedTenancies.length === 0 ? (
-                <TableRow>
-                  <TableCell
-                    colSpan={canEdit ? 7 : 6}
-                    className="py-8 text-center text-xs text-muted-foreground"
-                  >
-                    No tenants yet. Click &ldquo;Move In Tenant&rdquo; to add
-                    one.
-                  </TableCell>
-                </TableRow>
-              ) : (
-                scopedTenancies.map((t) => {
-                  const unit = unitMap.get(t.unitId)
-                  const prop = unit ? propMap.get(unit.propertyId) : undefined
-                  const rentMinor =
-                    t.agreedPcmMinorGbp ??
-                    Math.round((t.weeklyRentMinorGbp * 52) / 12)
-                  return (
-                    <TableRow key={t.id}>
-                      <TableCell>
-                        <div className="text-xs font-medium">{t.displayName}</div>
-                        <div className="font-mono text-[11px] text-muted-foreground">
-                          From {formatDisplayDate(t.startDate)}
-                          {t.endDate ? ` → ${formatDisplayDate(t.endDate)}` : ""}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        {unit ? (
-                          <Link
-                            href={buildConsoleHref(
-                              `/units/${unit.id}`,
-                              currentQuery
-                            )}
-                            className="text-xs font-medium hover:underline"
+          {/* Mobile Cards (< md) */}
+          <div className="divide-y divide-border md:hidden">
+            {scopedTenancies.length === 0 ? (
+              <p className="py-8 text-center text-sm text-muted-foreground">
+                No tenants yet. Click &ldquo;Move In Tenant&rdquo; to add one.
+              </p>
+            ) : (
+              scopedTenancies.map((t) => {
+                const unit = unitMap.get(t.unitId)
+                const prop = unit ? propMap.get(unit.propertyId) : undefined
+                const rentMinor =
+                  t.agreedPcmMinorGbp ??
+                  Math.round((t.weeklyRentMinorGbp * 52) / 12)
+                return (
+                  <div key={t.id} className="space-y-2 p-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-1.5 text-sm font-semibold">
+                          <span>{t.displayName}</span>
+                          <Badge
+                            variant={
+                              t.status === "ended" ? "secondary" : "outline"
+                            }
+                            className="text-[10px] capitalize"
                           >
-                            {unit.unitLabel}
-                          </Link>
-                        ) : (
-                          "—"
-                        )}
-                        <div className="text-[11px] text-muted-foreground">
-                          {prop?.name ?? ""}
+                            {t.status.replace("_", " ")}
+                          </Badge>
                         </div>
-                      </TableCell>
-                      <TableCell>
-                        <Badge
-                          variant={
-                            t.status === "ended"
-                              ? "secondary"
-                              : t.status === "notice_given"
-                                ? "outline"
-                                : "default"
-                          }
-                          className="text-[10px] capitalize"
-                        >
-                          {t.status.replace("_", " ")}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-right font-mono text-xs font-medium tabular-nums">
-                        {formatMoneyFromGbp(rentMinor)}
-                      </TableCell>
-                      <TableCell className="text-right font-mono text-xs tabular-nums">
-                        {formatMoneyFromGbp(t.depositMinorGbp)}
-                      </TableCell>
-                      <TableCell className="max-w-xs truncate text-xs text-muted-foreground">
-                        {t.notes || "—"}
-                      </TableCell>
-                      {canEdit ? (
-                        <TableCell className="text-right">
-                          <div className="inline-flex items-center justify-end gap-1">
-                            <EditTenancyDialog tenancy={t} />
-                            <ConfirmDeleteDialog
-                              entityType="tenancy"
-                              entityId={t.id}
-                              title={`Delete tenant "${t.displayName}"?`}
-                              description="Removes this tenancy record."
-                            />
+                        <div className="text-xs text-muted-foreground">
+                          {unit?.unitLabel ?? "—"} · {prop?.name ?? ""}
+                        </div>
+                      </div>
+                      <div className="text-right font-mono">
+                        <div className="text-sm font-semibold">
+                          Rent {formatMoneyFromGbp(rentMinor)}
+                        </div>
+                        <div className="text-xs text-muted-foreground">
+                          Dep {formatMoneyFromGbp(t.depositMinorGbp)}
+                        </div>
+                      </div>
+                    </div>
+                    {t.notes ? (
+                      <p className="text-xs text-muted-foreground">{t.notes}</p>
+                    ) : null}
+                    {canEdit ? (
+                      <div className="flex items-center justify-end gap-2 pt-1">
+                        <EditTenancyDialog tenancy={t} />
+                        <ConfirmDeleteDialog
+                          entityType="tenancy"
+                          entityId={t.id}
+                          title={`Delete tenant "${t.displayName}"?`}
+                          description="Removes this tenancy record."
+                        />
+                      </div>
+                    ) : null}
+                  </div>
+                )
+              })
+            )}
+          </div>
+
+          {/* Desktop / 720p Slim Table (md+) */}
+          <div className="hidden md:block">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Name</TableHead>
+                  <TableHead>Flat &amp; Address</TableHead>
+                  <TableHead className="text-right">Rent &amp; Deposit</TableHead>
+                  <TableHead>Notes</TableHead>
+                  {canEdit ? (
+                    <TableHead className="text-right">Actions</TableHead>
+                  ) : null}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {scopedTenancies.length === 0 ? (
+                  <TableRow>
+                    <TableCell
+                      colSpan={canEdit ? 5 : 4}
+                      className="py-8 text-center text-sm text-muted-foreground"
+                    >
+                      No tenants yet. Click &ldquo;Move In Tenant&rdquo; to add
+                      one.
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  scopedTenancies.map((t) => {
+                    const unit = unitMap.get(t.unitId)
+                    const prop = unit ? propMap.get(unit.propertyId) : undefined
+                    const rentMinor =
+                      t.agreedPcmMinorGbp ??
+                      Math.round((t.weeklyRentMinorGbp * 52) / 12)
+                    return (
+                      <TableRow key={t.id}>
+                        <TableCell>
+                          <div className="flex flex-wrap items-center gap-1.5 font-medium">
+                            <span>{t.displayName}</span>
+                            <Badge
+                              variant={
+                                t.status === "ended"
+                                  ? "secondary"
+                                  : t.status === "notice_given"
+                                    ? "outline"
+                                    : "default"
+                              }
+                              className="text-[10px] capitalize"
+                            >
+                              {t.status.replace("_", " ")}
+                            </Badge>
+                          </div>
+                          <div className="font-mono text-xs text-muted-foreground">
+                            From {formatDisplayDate(t.startDate)}
+                            {t.endDate ? ` → ${formatDisplayDate(t.endDate)}` : ""}
                           </div>
                         </TableCell>
-                      ) : null}
-                    </TableRow>
-                  )
-                })
-              )}
-            </TableBody>
-          </Table>
+                        <TableCell>
+                          {unit ? (
+                            <Link
+                              href={buildConsoleHref(
+                                `/units/${unit.id}`,
+                                currentQuery
+                              )}
+                              className="font-medium hover:underline"
+                            >
+                              {unit.unitLabel}
+                            </Link>
+                          ) : (
+                            "—"
+                          )}
+                          <div className="text-xs text-muted-foreground">
+                            {prop?.name ?? ""}
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-right font-mono tabular-nums">
+                          <div className="font-semibold">
+                            {formatMoneyFromGbp(rentMinor)}
+                          </div>
+                          <div className="text-xs text-muted-foreground">
+                            Dep: {formatMoneyFromGbp(t.depositMinorGbp)}
+                          </div>
+                        </TableCell>
+                        <TableCell className="max-w-xs text-xs text-muted-foreground">
+                          {t.notes || "—"}
+                        </TableCell>
+                        {canEdit ? (
+                          <TableCell className="text-right">
+                            <div className="inline-flex items-center justify-end gap-2">
+                              <EditTenancyDialog tenancy={t} />
+                              <ConfirmDeleteDialog
+                                entityType="tenancy"
+                                entityId={t.id}
+                                title={`Delete tenant "${t.displayName}"?`}
+                                description="Removes this tenancy record."
+                              />
+                            </div>
+                          </TableCell>
+                        ) : null}
+                      </TableRow>
+                    )
+                  })
+                )}
+              </TableBody>
+            </Table>
+          </div>
         </CardContent>
       </Card>
     </div>

@@ -86,7 +86,7 @@ export default async function PropertiesPage({
           <h1 className="text-lg font-semibold tracking-tight">
             Properties &amp; Flats
           </h1>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             Address, Flats (1, 2, 3...), Mortgage (Lender, Amount, Term), and
             Property Certificates.
           </p>
@@ -104,10 +104,10 @@ export default async function PropertiesPage({
         ) : null}
       </div>
 
-      {/* Properties Table */}
+      {/* Properties Card */}
       <Card>
         <CardHeader className="border-b">
-          <CardTitle className="flex items-center justify-between text-sm">
+          <CardTitle className="flex items-center justify-between text-base">
             <span>Properties ({dataset.properties.length})</span>
             <span className="font-mono text-xs font-normal text-muted-foreground">
               {dataset.units.length} Flats / Units
@@ -115,207 +115,335 @@ export default async function PropertiesPage({
           </CardTitle>
         </CardHeader>
         <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Address</TableHead>
-                <TableHead>Flats</TableHead>
-                <TableHead>Mortgage Lender</TableHead>
-                <TableHead className="text-right">Mortgage Amount</TableHead>
-                <TableHead>Term</TableHead>
-                <TableHead className="text-center">Property Certs</TableHead>
-                {canEdit ? (
-                  <TableHead className="text-right">Actions</TableHead>
-                ) : null}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {dataset.properties.length === 0 ? (
-                <TableRow>
-                  <TableCell
-                    colSpan={canEdit ? 7 : 6}
-                    className="py-8 text-center text-xs text-muted-foreground"
-                  >
-                    No properties yet. Click &ldquo;Add Property&rdquo; to start.
-                  </TableCell>
-                </TableRow>
-              ) : (
-                dataset.properties.map((p) => {
-                  const propUnits = unitsByProperty.get(p.id) ?? []
-                  const certCount = propCertCountByProp.get(p.id) ?? 0
-                  return (
-                    <TableRow key={p.id}>
-                      <TableCell>
-                        <div className="text-xs font-medium">{p.name}</div>
-                        <div className="text-[11px] text-muted-foreground">
+          {/* Mobile Cards (< md) */}
+          <div className="divide-y divide-border md:hidden">
+            {dataset.properties.length === 0 ? (
+              <p className="py-8 text-center text-sm text-muted-foreground">
+                No properties yet. Click &ldquo;Add Property&rdquo; to start.
+              </p>
+            ) : (
+              dataset.properties.map((p) => {
+                const propUnits = unitsByProperty.get(p.id) ?? []
+                const certCount = propCertCountByProp.get(p.id) ?? 0
+                return (
+                  <div key={p.id} className="space-y-2.5 p-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="text-sm font-semibold">{p.name}</div>
+                        <div className="text-xs text-muted-foreground">
                           {p.street}, {p.city} {p.postcode}
                         </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex flex-wrap gap-1">
-                          {propUnits.length === 0 ? (
-                            <span className="text-[11px] text-muted-foreground">
-                              No flats
-                            </span>
-                          ) : (
-                            propUnits.map((u) => (
-                              <Link
-                                key={u.id}
-                                href={buildConsoleHref(
-                                  `/units/${u.id}`,
-                                  currentQuery
-                                )}
-                              >
-                                <Badge
-                                  variant="outline"
-                                  className="font-mono text-[10px] hover:bg-muted"
-                                >
-                                  {u.unitLabel}
-                                </Badge>
-                              </Link>
-                            ))
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-xs">
-                        {p.mortgageLender || "—"}
-                      </TableCell>
-                      <TableCell className="text-right font-mono text-xs tabular-nums">
-                        {p.mortgageAmountMinorGbp
-                          ? formatMoneyFromGbp(p.mortgageAmountMinorGbp)
-                          : "—"}
-                      </TableCell>
-                      <TableCell className="font-mono text-xs">
-                        {p.mortgageTerm || "—"}
-                      </TableCell>
-                      <TableCell className="text-center">
+                      </div>
+                      <Link
+                        href={buildConsoleHref("/compliance", {
+                          ...currentQuery,
+                          scope: `property:${p.id}`,
+                        })}
+                      >
+                        <Badge variant="secondary" className="font-mono text-xs">
+                          {certCount} cert{certCount === 1 ? "" : "s"}
+                        </Badge>
+                      </Link>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {propUnits.map((u) => (
                         <Link
-                          href={buildConsoleHref("/compliance", {
-                            ...currentQuery,
-                            scope: `property:${p.id}`,
-                          })}
+                          key={u.id}
+                          href={buildConsoleHref(`/units/${u.id}`, currentQuery)}
                         >
-                          <Badge variant="secondary" className="font-mono text-[10px]">
-                            {certCount} cert{certCount === 1 ? "" : "s"}
+                          <Badge variant="outline" className="font-mono text-xs">
+                            {u.unitLabel}
                           </Badge>
                         </Link>
-                      </TableCell>
-                      {canEdit ? (
-                        <TableCell className="text-right">
-                          <div className="inline-flex items-center justify-end gap-1">
-                            <EditPropertyDialog property={p} />
-                            <ConfirmDeleteDialog
-                              entityType="property"
-                              entityId={p.id}
-                              title={`Delete property "${p.name}"?`}
-                              description="Deletes this property and all flats, tenancies, and records under it."
-                            />
+                      ))}
+                    </div>
+                    {p.mortgageLender || p.mortgageAmountMinorGbp || p.mortgageTerm ? (
+                      <div className="text-xs text-muted-foreground">
+                        Mortgage:{" "}
+                        <span className="font-medium text-foreground">
+                          {[
+                            p.mortgageLender,
+                            p.mortgageAmountMinorGbp
+                              ? formatMoneyFromGbp(p.mortgageAmountMinorGbp)
+                              : null,
+                            p.mortgageTerm,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </span>
+                      </div>
+                    ) : null}
+                    {canEdit ? (
+                      <div className="flex items-center justify-end gap-2 pt-1">
+                        <EditPropertyDialog property={p} />
+                        <ConfirmDeleteDialog
+                          entityType="property"
+                          entityId={p.id}
+                          title={`Delete property "${p.name}"?`}
+                          description="Deletes this property and all flats, tenancies, and records under it."
+                        />
+                      </div>
+                    ) : null}
+                  </div>
+                )
+              })
+            )}
+          </div>
+
+          {/* Desktop / 720p Slim Table (md+) */}
+          <div className="hidden md:block">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Address</TableHead>
+                  <TableHead>Flats</TableHead>
+                  <TableHead>Mortgage (Lender / Amount / Term)</TableHead>
+                  <TableHead className="text-center">Certs</TableHead>
+                  {canEdit ? (
+                    <TableHead className="text-right">Actions</TableHead>
+                  ) : null}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {dataset.properties.length === 0 ? (
+                  <TableRow>
+                    <TableCell
+                      colSpan={canEdit ? 5 : 4}
+                      className="py-8 text-center text-sm text-muted-foreground"
+                    >
+                      No properties yet. Click &ldquo;Add Property&rdquo; to start.
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  dataset.properties.map((p) => {
+                    const propUnits = unitsByProperty.get(p.id) ?? []
+                    const certCount = propCertCountByProp.get(p.id) ?? 0
+                    const mortgageParts = [
+                      p.mortgageLender || null,
+                      p.mortgageAmountMinorGbp
+                        ? formatMoneyFromGbp(p.mortgageAmountMinorGbp)
+                        : null,
+                      p.mortgageTerm || null,
+                    ].filter(Boolean)
+                    return (
+                      <TableRow key={p.id}>
+                        <TableCell>
+                          <div className="font-medium">{p.name}</div>
+                          <div className="text-xs text-muted-foreground">
+                            {p.street}, {p.city} {p.postcode}
                           </div>
                         </TableCell>
-                      ) : null}
-                    </TableRow>
-                  )
-                })
-              )}
-            </TableBody>
-          </Table>
+                        <TableCell>
+                          <div className="flex flex-wrap gap-1">
+                            {propUnits.length === 0 ? (
+                              <span className="text-xs text-muted-foreground">
+                                No flats
+                              </span>
+                            ) : (
+                              propUnits.map((u) => (
+                                <Link
+                                  key={u.id}
+                                  href={buildConsoleHref(
+                                    `/units/${u.id}`,
+                                    currentQuery
+                                  )}
+                                >
+                                  <Badge
+                                    variant="outline"
+                                    className="font-mono text-xs hover:bg-muted"
+                                  >
+                                    {u.unitLabel}
+                                  </Badge>
+                                </Link>
+                              ))
+                            )}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          {mortgageParts.length > 0 ? (
+                            <span className="font-mono text-xs">
+                              {mortgageParts.join(" · ")}
+                            </span>
+                          ) : (
+                            <span className="text-muted-foreground">—</span>
+                          )}
+                        </TableCell>
+                        <TableCell className="text-center">
+                          <Link
+                            href={buildConsoleHref("/compliance", {
+                              ...currentQuery,
+                              scope: `property:${p.id}`,
+                            })}
+                          >
+                            <Badge variant="secondary" className="font-mono text-xs">
+                              {certCount}
+                            </Badge>
+                          </Link>
+                        </TableCell>
+                        {canEdit ? (
+                          <TableCell className="text-right">
+                            <div className="inline-flex items-center justify-end gap-2">
+                              <EditPropertyDialog property={p} />
+                              <ConfirmDeleteDialog
+                                entityType="property"
+                                entityId={p.id}
+                                title={`Delete property "${p.name}"?`}
+                                description="Deletes this property and all flats, tenancies, and records under it."
+                              />
+                            </div>
+                          </TableCell>
+                        ) : null}
+                      </TableRow>
+                    )
+                  })
+                )}
+              </TableBody>
+            </Table>
+          </div>
         </CardContent>
       </Card>
 
-      {/* Flats / Units Table */}
+      {/* Flats / Units Card */}
       <Card>
         <CardHeader className="border-b">
-          <CardTitle className="flex items-center justify-between text-sm">
+          <CardTitle className="flex items-center justify-between text-base">
             <span>Flats &amp; Units ({dataset.units.length})</span>
             <span className="font-mono text-xs font-normal text-muted-foreground">
-              Click a flat to view details
+              Tap a flat for details
             </span>
           </CardTitle>
         </CardHeader>
         <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Flat / Unit</TableHead>
-                <TableHead>Address</TableHead>
-                <TableHead>Tenant</TableHead>
-                <TableHead className="text-right">Rent (PCM)</TableHead>
-                <TableHead>Notes</TableHead>
-                {canEdit ? (
-                  <TableHead className="text-right">Actions</TableHead>
-                ) : null}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {dataset.units.length === 0 ? (
+          {/* Mobile Cards (< md) */}
+          <div className="divide-y divide-border md:hidden">
+            {dataset.units.map((u) => {
+              const prop = propById.get(u.propertyId)
+              const tenantName = activeTenantByUnit.get(u.id)
+              const monthlyMinor = Math.round((u.weeklyRentMinorGbp * 52) / 12)
+              return (
+                <div key={u.id} className="space-y-2 p-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <Link
+                        href={buildConsoleHref(`/units/${u.id}`, currentQuery)}
+                        className="text-sm font-semibold hover:underline"
+                      >
+                        {u.unitLabel} — {prop?.name ?? ""}
+                      </Link>
+                      <div className="text-xs text-muted-foreground">
+                        Tenant: {tenantName ?? "Empty (Vacant)"}
+                      </div>
+                    </div>
+                    <div className="font-mono text-sm font-semibold">
+                      {formatMoneyFromGbp(monthlyMinor)}
+                    </div>
+                  </div>
+                  {u.notes ? (
+                    <p className="text-xs text-muted-foreground">{u.notes}</p>
+                  ) : null}
+                  {canEdit ? (
+                    <div className="flex items-center justify-end gap-2 pt-1">
+                      <EditUnitDialog properties={dataset.properties} unit={u} />
+                      <ConfirmDeleteDialog
+                        entityType="unit"
+                        entityId={u.id}
+                        title={`Delete flat "${u.displayName}"?`}
+                        description="Deletes this flat and its tenancies and payments."
+                      />
+                    </div>
+                  ) : null}
+                </div>
+              )
+            })}
+          </div>
+
+          {/* Desktop / 720p Slim Table (md+) */}
+          <div className="hidden md:block">
+            <Table>
+              <TableHeader>
                 <TableRow>
-                  <TableCell
-                    colSpan={canEdit ? 6 : 5}
-                    className="py-8 text-center text-xs text-muted-foreground"
-                  >
-                    No flats added yet.
-                  </TableCell>
+                  <TableHead>Flat / Unit</TableHead>
+                  <TableHead>Address</TableHead>
+                  <TableHead>Tenant</TableHead>
+                  <TableHead className="text-right">Rent</TableHead>
+                  {canEdit ? (
+                    <TableHead className="text-right">Actions</TableHead>
+                  ) : null}
                 </TableRow>
-              ) : (
-                dataset.units.map((u) => {
-                  const prop = propById.get(u.propertyId)
-                  const tenantName = activeTenantByUnit.get(u.id)
-                  const monthlyMinor = Math.round(
-                    (u.weeklyRentMinorGbp * 52) / 12
-                  )
-                  return (
-                    <TableRow key={u.id}>
-                      <TableCell>
-                        <Link
-                          href={buildConsoleHref(`/units/${u.id}`, currentQuery)}
-                          className="inline-flex items-center gap-1.5 text-xs font-medium hover:underline"
-                        >
-                          {u.unitType === "shop" ? (
-                            <Store className="size-3.5 text-muted-foreground" />
-                          ) : (
-                            <Building2 className="size-3.5 text-muted-foreground" />
-                          )}
-                          {u.unitLabel}
-                        </Link>
-                      </TableCell>
-                      <TableCell className="text-xs text-muted-foreground">
-                        {prop?.name ?? "—"}
-                      </TableCell>
-                      <TableCell className="text-xs">
-                        {tenantName ? (
-                          <span className="font-medium">{tenantName}</span>
-                        ) : (
-                          <span className="text-muted-foreground">Vacant</span>
-                        )}
-                      </TableCell>
-                      <TableCell className="text-right font-mono text-xs tabular-nums">
-                        {formatMoneyFromGbp(monthlyMinor)}
-                      </TableCell>
-                      <TableCell className="max-w-xs truncate text-xs text-muted-foreground">
-                        {u.notes || "—"}
-                      </TableCell>
-                      {canEdit ? (
-                        <TableCell className="text-right">
-                          <div className="inline-flex items-center justify-end gap-1">
-                            <EditUnitDialog
-                              properties={dataset.properties}
-                              unit={u}
-                            />
-                            <ConfirmDeleteDialog
-                              entityType="unit"
-                              entityId={u.id}
-                              title={`Delete flat "${u.displayName}"?`}
-                              description="Deletes this flat and its tenancies and payments."
-                            />
-                          </div>
+              </TableHeader>
+              <TableBody>
+                {dataset.units.length === 0 ? (
+                  <TableRow>
+                    <TableCell
+                      colSpan={canEdit ? 5 : 4}
+                      className="py-8 text-center text-sm text-muted-foreground"
+                    >
+                      No flats added yet.
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  dataset.units.map((u) => {
+                    const prop = propById.get(u.propertyId)
+                    const tenantName = activeTenantByUnit.get(u.id)
+                    const monthlyMinor = Math.round(
+                      (u.weeklyRentMinorGbp * 52) / 12
+                    )
+                    return (
+                      <TableRow key={u.id}>
+                        <TableCell>
+                          <Link
+                            href={buildConsoleHref(`/units/${u.id}`, currentQuery)}
+                            className="inline-flex items-center gap-1.5 font-medium hover:underline"
+                          >
+                            {u.unitType === "shop" ? (
+                              <Store className="size-3.5 text-muted-foreground" />
+                            ) : (
+                              <Building2 className="size-3.5 text-muted-foreground" />
+                            )}
+                            {u.unitLabel}
+                          </Link>
+                          {u.notes ? (
+                            <div className="text-xs text-muted-foreground">
+                              {u.notes}
+                            </div>
+                          ) : null}
                         </TableCell>
-                      ) : null}
-                    </TableRow>
-                  )
-                })
-              )}
-            </TableBody>
-          </Table>
+                        <TableCell className="text-muted-foreground">
+                          {prop?.name ?? "—"}
+                        </TableCell>
+                        <TableCell>
+                          {tenantName ? (
+                            <span className="font-medium">{tenantName}</span>
+                          ) : (
+                            <span className="text-muted-foreground">Empty</span>
+                          )}
+                        </TableCell>
+                        <TableCell className="text-right font-mono tabular-nums">
+                          {formatMoneyFromGbp(monthlyMinor)}
+                        </TableCell>
+                        {canEdit ? (
+                          <TableCell className="text-right">
+                            <div className="inline-flex items-center justify-end gap-2">
+                              <EditUnitDialog
+                                properties={dataset.properties}
+                                unit={u}
+                              />
+                              <ConfirmDeleteDialog
+                                entityType="unit"
+                                entityId={u.id}
+                                title={`Delete flat "${u.displayName}"?`}
+                                description="Deletes this flat and its tenancies and payments."
+                              />
+                            </div>
+                          </TableCell>
+                        ) : null}
+                      </TableRow>
+                    )
+                  })
+                )}
+              </TableBody>
+            </Table>
+          </div>
         </CardContent>
       </Card>
     </div>

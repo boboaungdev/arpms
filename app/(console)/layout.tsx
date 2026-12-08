@@ -68,7 +68,7 @@ export default async function ConsoleLayout({
     <ActionToastProvider>
       <NavigationTransitionProvider>
         <div
-          className={`print-reset-layout flex min-h-dvh w-full bg-background text-foreground ${
+          className={`print-reset-layout flex min-h-dvh w-full overflow-x-hidden bg-background text-foreground ${
             canPrint ? "" : "arpms-no-print"
           }`}
         >

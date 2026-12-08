@@ -77,59 +77,32 @@ export default async function CompliancePage({
     month: pickParam(sp.month),
   }
 
-  function renderCertTable(
+  function renderCertSection(
     rows: typeof compliance,
     emptyMessage: string,
     showFlatColumn: boolean
   ) {
     return (
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Address</TableHead>
-            {showFlatColumn ? <TableHead>Flat</TableHead> : null}
-            <TableHead>Certificate</TableHead>
-            <TableHead>Ref / Provider</TableHead>
-            <TableHead>Expires</TableHead>
-            <TableHead>Status</TableHead>
-            {canEdit ? <TableHead className="text-right">Actions</TableHead> : null}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
+      <>
+        {/* Mobile Cards (< md) */}
+        <div className="divide-y divide-border md:hidden">
           {rows.length === 0 ? (
-            <TableRow>
-              <TableCell
-                colSpan={(showFlatColumn ? 6 : 5) + (canEdit ? 1 : 0)}
-                className="py-6 text-center text-xs text-muted-foreground"
-              >
-                {emptyMessage}
-              </TableCell>
-            </TableRow>
+            <p className="py-6 text-center text-sm text-muted-foreground">
+              {emptyMessage}
+            </p>
           ) : (
             rows.map((c) => (
-              <TableRow key={c.record.id}>
-                <TableCell className="text-xs font-medium">
-                  {c.property.name}
-                </TableCell>
-                {showFlatColumn ? (
-                  <TableCell className="text-xs">
-                    {c.unit?.unitLabel ?? "—"}
-                  </TableCell>
-                ) : null}
-                <TableCell>
-                  <div className="text-xs font-medium">{c.record.title}</div>
-                  <div className="text-[11px] text-muted-foreground">
-                    {CERT_LABELS[c.record.certType]}
+              <div key={c.record.id} className="space-y-2 p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="text-sm font-semibold">
+                      {c.property.name}
+                      {showFlatColumn && c.unit ? ` · ${c.unit.unitLabel}` : ""}
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      {c.record.title} ({CERT_LABELS[c.record.certType]})
+                    </div>
                   </div>
-                </TableCell>
-                <TableCell className="text-xs text-muted-foreground">
-                  <div className="font-mono">{c.record.referenceNumber}</div>
-                  <div className="text-[11px]">{c.record.providerName}</div>
-                </TableCell>
-                <TableCell className="font-mono text-xs">
-                  {formatDisplayDate(c.record.expiryDate)}
-                </TableCell>
-                <TableCell>
                   <Badge
                     variant={
                       c.status === "expired"
@@ -142,22 +115,106 @@ export default async function CompliancePage({
                   >
                     {c.status.replace("_", " ")}
                   </Badge>
-                </TableCell>
+                </div>
+                <div className="flex items-center justify-between text-xs text-muted-foreground">
+                  <span className="font-mono">{c.record.referenceNumber}</span>
+                  <span>Expires: {formatDisplayDate(c.record.expiryDate)}</span>
+                </div>
                 {canEdit ? (
-                  <TableCell className="text-right">
+                  <div className="flex justify-end pt-1">
                     <ComplianceRowActions
                       record={c.record}
                       properties={dataset.properties}
                       units={dataset.units}
                       needsAction={c.status !== "valid"}
                     />
-                  </TableCell>
+                  </div>
                 ) : null}
-              </TableRow>
+              </div>
             ))
           )}
-        </TableBody>
-      </Table>
+        </div>
+
+        {/* Desktop / 720p Slim Table (md+) */}
+        <div className="hidden md:block">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{showFlatColumn ? "Flat & Address" : "Address"}</TableHead>
+                <TableHead>Certificate &amp; Ref</TableHead>
+                <TableHead>Expires</TableHead>
+                <TableHead>Status</TableHead>
+                {canEdit ? (
+                  <TableHead className="text-right">Actions</TableHead>
+                ) : null}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.length === 0 ? (
+                <TableRow>
+                  <TableCell
+                    colSpan={canEdit ? 5 : 4}
+                    className="py-6 text-center text-sm text-muted-foreground"
+                  >
+                    {emptyMessage}
+                  </TableCell>
+                </TableRow>
+              ) : (
+                rows.map((c) => (
+                  <TableRow key={c.record.id}>
+                    <TableCell>
+                      <div className="font-medium">
+                        {showFlatColumn && c.unit
+                          ? c.unit.unitLabel
+                          : c.property.name}
+                      </div>
+                      {showFlatColumn ? (
+                        <div className="text-xs text-muted-foreground">
+                          {c.property.name}
+                        </div>
+                      ) : null}
+                    </TableCell>
+                    <TableCell>
+                      <div className="font-medium">{c.record.title}</div>
+                      <div className="text-xs text-muted-foreground">
+                        {CERT_LABELS[c.record.certType]} ·{" "}
+                        <span className="font-mono">{c.record.referenceNumber}</span>
+                      </div>
+                    </TableCell>
+                    <TableCell className="font-mono text-xs">
+                      {formatDisplayDate(c.record.expiryDate)}
+                    </TableCell>
+                    <TableCell>
+                      <Badge
+                        variant={
+                          c.status === "expired"
+                            ? "destructive"
+                            : c.status === "expiring_soon"
+                              ? "secondary"
+                              : "outline"
+                        }
+                        className="font-mono text-[10px] uppercase"
+                      >
+                        {c.status.replace("_", " ")}
+                      </Badge>
+                    </TableCell>
+                    {canEdit ? (
+                      <TableCell className="text-right">
+                        <ComplianceRowActions
+                          record={c.record}
+                          properties={dataset.properties}
+                          units={dataset.units}
+                          needsAction={c.status !== "valid"}
+                        />
+                      </TableCell>
+                    ) : null}
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </div>
+      </>
     )
   }
 
@@ -166,7 +223,7 @@ export default async function CompliancePage({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-lg font-semibold tracking-tight">Certificates</h1>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             Property Certificates (EPC, EICR, Insurance) &amp; Flat Certificates
             (Electrical, Gas Cert, Property Report, Emergency Lighting Cert).
           </p>
@@ -202,7 +259,7 @@ export default async function CompliancePage({
       {/* 1. Certificates for Property */}
       <Card>
         <CardHeader className="border-b">
-          <CardTitle className="flex items-center gap-2 text-sm">
+          <CardTitle className="flex items-center gap-2 text-base">
             <Building2 className="size-4" />
             Certificates for Property ({propertyCerts.length})
           </CardTitle>
@@ -211,7 +268,7 @@ export default async function CompliancePage({
           </CardDescription>
         </CardHeader>
         <CardContent className="p-0">
-          {renderCertTable(
+          {renderCertSection(
             propertyCerts,
             "No property-level certificates added yet.",
             false
@@ -222,7 +279,7 @@ export default async function CompliancePage({
       {/* 2. Certificates for Flat */}
       <Card>
         <CardHeader className="border-b">
-          <CardTitle className="flex items-center gap-2 text-sm">
+          <CardTitle className="flex items-center gap-2 text-base">
             <Home className="size-4" />
             Certificates for Flat ({flatCerts.length})
           </CardTitle>
@@ -231,7 +288,7 @@ export default async function CompliancePage({
           </CardDescription>
         </CardHeader>
         <CardContent className="p-0">
-          {renderCertTable(
+          {renderCertSection(
             flatCerts,
             "No flat-level certificates added yet. Select a specific flat when adding a certificate.",
             true
@@ -239,7 +296,7 @@ export default async function CompliancePage({
         </CardContent>
       </Card>
 
-      <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+      <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
         <ShieldCheck className="size-3.5" />
         <span>
           Total tracked: {compliance.length} certificates ({propertyCerts.length}{" "}

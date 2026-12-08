@@ -132,16 +132,45 @@ export default async function FinancialLedgerPage({
     to: ctx.period.endDate,
   })
 
+  const incomeItems = rentPayments.map((p) => {
+    const unit = unitMap.get(p.unitId)
+    const prop = unit ? propMap.get(unit.propertyId) : undefined
+    const tenant = p.tenancyId ? tenancyMap.get(p.tenancyId) : undefined
+    const comm = p.commissionMinorGbp ?? 0
+    const nett = p.netMinorGbp ?? Math.max(0, p.amountMinorGbp - comm)
+    const ledgerRow: BusinessLedgerRow = {
+      id: p.id,
+      sourceTable: "rent_payment",
+      entryDate: p.paymentDate,
+      kind: "income",
+      category: "rent",
+      propertyId: prop?.id ?? "",
+      propertyName: prop?.name ?? "",
+      unitId: p.unitId,
+      unitLabel: unit?.unitLabel,
+      title: `Rent — ${unit?.displayName ?? p.unitId}`,
+      amountMinorGbp: p.amountMinorGbp,
+      paymentMethod: p.paymentMethod,
+      referenceNo: p.referenceNo,
+      party: tenant?.displayName ?? p.payerType,
+      notes: p.notes,
+      createdBy: p.createdBy ?? "system",
+      updatedBy: p.updatedBy,
+      createdAt: p.createdAt,
+    }
+    return { p, unit, prop, tenant, comm, nett, ledgerRow }
+  })
+
   return (
     <div className="space-y-5">
-      {/* Simple Header */}
+      {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-lg font-semibold tracking-tight">
               Income &amp; Expenses
             </h1>
-            <Badge variant="outline" className="font-mono text-[11px]">
+            <Badge variant="outline" className="font-mono text-xs">
               {ctx.period.label}
             </Badge>
             <Button
@@ -159,9 +188,9 @@ export default async function FinancialLedgerPage({
               {ctx.period.mode === "all" ? "Showing All Dates" : "Show All Dates"}
             </Button>
           </div>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            Income (Tenant, Amount, Commission, Nett, Notes) and Expenses (Flat,
-            Address, Amount, Description, Notes).
+          <p className="mt-1 text-sm text-muted-foreground">
+            Income (Tenant, Amount, Commission, Nett) and Expenses (Flat,
+            Address, Amount, Description).
           </p>
         </div>
 
@@ -216,12 +245,12 @@ export default async function FinancialLedgerPage({
         </div>
       </div>
 
-      {/* Simple Summary Cards */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {/* Summary Cards */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Card size="sm">
           <CardHeader className="pb-1">
-            <CardDescription className="text-[11px] uppercase tracking-wider">
-              Income (Amount)
+            <CardDescription className="text-xs uppercase tracking-wider">
+              Collected (Amount)
             </CardDescription>
             <CardTitle className="font-mono text-xl font-bold text-emerald-600 tabular-nums dark:text-emerald-400">
               {formatMoneyFromGbp(totalAmountMinor)}
@@ -231,7 +260,7 @@ export default async function FinancialLedgerPage({
 
         <Card size="sm">
           <CardHeader className="pb-1">
-            <CardDescription className="text-[11px] uppercase tracking-wider">
+            <CardDescription className="text-xs uppercase tracking-wider">
               Commission
             </CardDescription>
             <CardTitle className="font-mono text-xl font-bold text-amber-600 tabular-nums dark:text-amber-400">
@@ -242,7 +271,7 @@ export default async function FinancialLedgerPage({
 
         <Card size="sm">
           <CardHeader className="pb-1">
-            <CardDescription className="text-[11px] uppercase tracking-wider">
+            <CardDescription className="text-xs uppercase tracking-wider">
               Nett Income
             </CardDescription>
             <CardTitle className="font-mono text-xl font-bold text-emerald-700 tabular-nums dark:text-emerald-300">
@@ -253,7 +282,7 @@ export default async function FinancialLedgerPage({
 
         <Card size="sm">
           <CardHeader className="pb-1">
-            <CardDescription className="text-[11px] uppercase tracking-wider">
+            <CardDescription className="text-xs uppercase tracking-wider">
               Expenses
             </CardDescription>
             <CardTitle className="font-mono text-xl font-bold text-rose-600 tabular-nums dark:text-rose-400">
@@ -263,11 +292,11 @@ export default async function FinancialLedgerPage({
         </Card>
       </div>
 
-      {/* Two Clean Tabs: Income | Expenses */}
+      {/* Tabs */}
       <Tabs defaultValue={defaultTab} className="space-y-4">
         <TabsList>
           <TabsTrigger value="income">
-            Income ({rentPayments.length + otherIncomeRows.length})
+            Income ({incomeItems.length + otherIncomeRows.length})
           </TabsTrigger>
           <TabsTrigger value="expenses">
             Expenses ({expenseRows.length})
@@ -277,101 +306,168 @@ export default async function FinancialLedgerPage({
         <TabsContent value="income">
           <Card>
             <CardHeader className="border-b">
-              <CardTitle className="text-sm">Income</CardTitle>
+              <CardTitle className="text-base">Income</CardTitle>
               <CardDescription className="text-xs">
                 Tenant, Flat &amp; Address, Amount, Commission, Nett &amp; Notes
               </CardDescription>
             </CardHeader>
             <CardContent className="p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Date</TableHead>
-                    <TableHead>Tenant</TableHead>
-                    <TableHead>Flat &amp; Address</TableHead>
-                    <TableHead className="text-right">Amount</TableHead>
-                    <TableHead className="text-right">Commission</TableHead>
-                    <TableHead className="text-right">Nett</TableHead>
-                    <TableHead>Notes</TableHead>
-                    {canEdit ? (
-                      <TableHead className="text-right">Actions</TableHead>
-                    ) : null}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {rentPayments.length === 0 && otherIncomeRows.length === 0 ? (
-                    <TableRow>
-                      <TableCell
-                        colSpan={canEdit ? 8 : 7}
-                        className="py-8 text-center text-xs text-muted-foreground"
-                      >
-                        No income recorded for {ctx.period.label}.
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    <>
-                      {rentPayments.map((p) => {
-                        const unit = unitMap.get(p.unitId)
-                        const prop = unit
-                          ? propMap.get(unit.propertyId)
-                          : undefined
-                        const tenant = p.tenancyId
-                          ? tenancyMap.get(p.tenancyId)
-                          : undefined
-                        const comm = p.commissionMinorGbp ?? 0
-                        const nett =
-                          p.netMinorGbp ?? Math.max(0, p.amountMinorGbp - comm)
-                        const ledgerRow: BusinessLedgerRow = {
-                          id: p.id,
-                          sourceTable: "rent_payment",
-                          entryDate: p.paymentDate,
-                          kind: "income",
-                          category: "rent",
-                          propertyId: prop?.id ?? "",
-                          propertyName: prop?.name ?? "",
-                          unitId: p.unitId,
-                          unitLabel: unit?.unitLabel,
-                          title: `Rent — ${unit?.displayName ?? p.unitId}`,
-                          amountMinorGbp: p.amountMinorGbp,
-                          paymentMethod: p.paymentMethod,
-                          referenceNo: p.referenceNo,
-                          party: tenant?.displayName ?? p.payerType,
-                          notes: p.notes,
-                          createdBy: p.createdBy ?? "system",
-                          updatedBy: p.updatedBy,
-                          createdAt: p.createdAt,
-                        }
-                        return (
-                          <TableRow key={p.id}>
-                            <TableCell className="font-mono text-xs whitespace-nowrap">
+              {/* Mobile Cards (< md) */}
+              <div className="divide-y divide-border md:hidden">
+                {incomeItems.length === 0 && otherIncomeRows.length === 0 ? (
+                  <p className="py-8 text-center text-sm text-muted-foreground">
+                    No income recorded for {ctx.period.label}.
+                  </p>
+                ) : (
+                  <>
+                    {incomeItems.map(({ p, unit, prop, tenant, comm, nett, ledgerRow }) => (
+                      <div key={p.id} className="space-y-2 p-4">
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <div className="text-sm font-semibold">
+                              {tenant?.displayName ?? "Tenant"}
+                            </div>
+                            <div className="text-xs text-muted-foreground">
+                              {unit?.unitLabel ?? "—"} · {prop?.name ?? ""} ·{" "}
                               {formatDisplayDate(p.paymentDate)}
-                            </TableCell>
-                            <TableCell className="text-xs font-medium">
-                              {tenant?.displayName ?? "—"}
+                            </div>
+                          </div>
+                          <div className="text-right font-mono">
+                            <div className="text-sm font-bold text-emerald-600 dark:text-emerald-400">
+                              Nett {formatMoneyFromGbp(nett)}
+                            </div>
+                            <div className="text-xs text-muted-foreground">
+                              Amt {formatMoneyFromGbp(p.amountMinorGbp)}
+                              {comm > 0 ? ` · Comm ${formatMoneyFromGbp(comm)}` : ""}
+                            </div>
+                          </div>
+                        </div>
+                        {p.notes || p.referenceNo ? (
+                          <p className="text-xs text-muted-foreground">
+                            {p.notes || p.referenceNo}
+                          </p>
+                        ) : null}
+                        {canEdit ? (
+                          <div className="flex items-center justify-end gap-2 pt-1">
+                            <EditRentPaymentDialog
+                              row={ledgerRow}
+                              properties={dataset.properties}
+                              units={dataset.units}
+                              tenancies={dataset.tenancies}
+                              commissionMinorGbp={comm}
+                              netMinorGbp={nett}
+                            />
+                            <ConfirmDeleteDialog
+                              entityType="rent_payment"
+                              entityId={p.id}
+                              title={`Delete income from ${tenant?.displayName ?? unit?.unitLabel ?? "Tenant"}?`}
+                              description={`Removes the ${formatMoneyFromGbp(p.amountMinorGbp)} income entry.`}
+                            />
+                          </div>
+                        ) : null}
+                      </div>
+                    ))}
+                    {otherIncomeRows.map((row) => (
+                      <div key={`op:${row.id}`} className="space-y-2 p-4">
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <div className="text-sm font-semibold">
+                              {row.party || "Other Income"}
+                            </div>
+                            <div className="text-xs text-muted-foreground">
+                              {row.unitLabel || "Whole Property"} · {row.propertyName} ·{" "}
+                              {formatDisplayDate(row.entryDate)}
+                            </div>
+                          </div>
+                          <div className="font-mono text-sm font-bold text-emerald-600 dark:text-emerald-400">
+                            {formatMoneyFromGbp(row.amountMinorGbp)}
+                          </div>
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          {row.title}
+                          {row.notes ? ` · ${row.notes}` : ""}
+                        </p>
+                        {canEdit ? (
+                          <div className="flex items-center justify-end gap-2 pt-1">
+                            <EditFinancialEntryDialog
+                              row={row}
+                              properties={dataset.properties}
+                              units={dataset.units}
+                            />
+                            <ConfirmDeleteDialog
+                              entityType="operational_entry"
+                              entityId={row.id}
+                              title={`Delete "${row.title}"?`}
+                              description="Removes this entry from the ledger."
+                            />
+                          </div>
+                        ) : null}
+                      </div>
+                    ))}
+                  </>
+                )}
+              </div>
+
+              {/* Desktop / 720p Slim Table (md+) */}
+              <div className="hidden md:block">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Tenant &amp; Date</TableHead>
+                      <TableHead>Flat &amp; Address</TableHead>
+                      <TableHead className="text-right">Amount</TableHead>
+                      <TableHead className="text-right">Commission</TableHead>
+                      <TableHead className="text-right">Nett</TableHead>
+                      {canEdit ? (
+                        <TableHead className="text-right">Actions</TableHead>
+                      ) : null}
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {incomeItems.length === 0 && otherIncomeRows.length === 0 ? (
+                      <TableRow>
+                        <TableCell
+                          colSpan={canEdit ? 6 : 5}
+                          className="py-8 text-center text-sm text-muted-foreground"
+                        >
+                          No income recorded for {ctx.period.label}.
+                        </TableCell>
+                      </TableRow>
+                    ) : (
+                      <>
+                        {incomeItems.map(({ p, unit, prop, tenant, comm, nett, ledgerRow }) => (
+                          <TableRow key={p.id}>
+                            <TableCell>
+                              <div className="font-medium">
+                                {tenant?.displayName ?? "—"}
+                              </div>
+                              <div className="text-xs text-muted-foreground">
+                                {formatDisplayDate(p.paymentDate)}
+                                {p.notes || p.referenceNo
+                                  ? ` · ${p.notes || p.referenceNo}`
+                                  : ""}
+                              </div>
                             </TableCell>
                             <TableCell>
-                              <div className="text-xs font-medium">
+                              <div className="font-medium">
                                 {unit?.unitLabel ?? "—"}
                               </div>
-                              <div className="text-[11px] text-muted-foreground">
+                              <div className="text-xs text-muted-foreground">
                                 {prop?.name ?? ""}
                               </div>
                             </TableCell>
-                            <TableCell className="text-right font-mono text-xs tabular-nums">
+                            <TableCell className="text-right font-mono tabular-nums">
                               {formatMoneyFromGbp(p.amountMinorGbp)}
                             </TableCell>
-                            <TableCell className="text-right font-mono text-xs text-amber-600 tabular-nums dark:text-amber-400">
+                            <TableCell className="text-right font-mono text-amber-600 tabular-nums dark:text-amber-400">
                               {comm > 0 ? formatMoneyFromGbp(comm) : "—"}
                             </TableCell>
-                            <TableCell className="text-right font-mono text-xs font-semibold text-emerald-600 tabular-nums dark:text-emerald-400">
+                            <TableCell className="text-right font-mono font-semibold text-emerald-600 tabular-nums dark:text-emerald-400">
                               {formatMoneyFromGbp(nett)}
-                            </TableCell>
-                            <TableCell className="max-w-xs truncate text-xs text-muted-foreground">
-                              {p.notes || p.referenceNo || "—"}
                             </TableCell>
                             {canEdit ? (
                               <TableCell className="text-right">
-                                <div className="inline-flex items-center justify-end gap-1">
+                                <div className="inline-flex items-center justify-end gap-2">
                                   <EditRentPaymentDialog
                                     row={ledgerRow}
                                     properties={dataset.properties}
@@ -390,61 +486,60 @@ export default async function FinancialLedgerPage({
                               </TableCell>
                             ) : null}
                           </TableRow>
-                        )
-                      })}
+                        ))}
 
-                      {otherIncomeRows.map((row) => (
-                        <TableRow key={`op:${row.id}`}>
-                          <TableCell className="font-mono text-xs whitespace-nowrap">
-                            {formatDisplayDate(row.entryDate)}
-                          </TableCell>
-                          <TableCell className="text-xs font-medium">
-                            {row.party || "Other Income"}
-                          </TableCell>
-                          <TableCell>
-                            <div className="text-xs font-medium">
-                              {row.unitLabel || "Whole Property"}
-                            </div>
-                            <div className="text-[11px] text-muted-foreground">
-                              {row.propertyName}
-                            </div>
-                          </TableCell>
-                          <TableCell className="text-right font-mono text-xs tabular-nums">
-                            {formatMoneyFromGbp(row.amountMinorGbp)}
-                          </TableCell>
-                          <TableCell className="text-right font-mono text-xs text-muted-foreground">
-                            —
-                          </TableCell>
-                          <TableCell className="text-right font-mono text-xs font-semibold text-emerald-600 tabular-nums dark:text-emerald-400">
-                            {formatMoneyFromGbp(row.amountMinorGbp)}
-                          </TableCell>
-                          <TableCell className="max-w-xs truncate text-xs text-muted-foreground">
-                            {row.title}
-                            {row.notes ? ` · ${row.notes}` : ""}
-                          </TableCell>
-                          {canEdit ? (
-                            <TableCell className="text-right">
-                              <div className="inline-flex items-center justify-end gap-1">
-                                <EditFinancialEntryDialog
-                                  row={row}
-                                  properties={dataset.properties}
-                                  units={dataset.units}
-                                />
-                                <ConfirmDeleteDialog
-                                  entityType="operational_entry"
-                                  entityId={row.id}
-                                  title={`Delete "${row.title}"?`}
-                                  description="Removes this entry from the ledger."
-                                />
+                        {otherIncomeRows.map((row) => (
+                          <TableRow key={`op:${row.id}`}>
+                            <TableCell>
+                              <div className="font-medium">
+                                {row.party || "Other Income"}
+                              </div>
+                              <div className="text-xs text-muted-foreground">
+                                {formatDisplayDate(row.entryDate)} · {row.title}
+                                {row.notes ? ` (${row.notes})` : ""}
                               </div>
                             </TableCell>
-                          ) : null}
-                        </TableRow>
-                      ))}
-                    </>
-                  )}
-                </TableBody>
-              </Table>
+                            <TableCell>
+                              <div className="font-medium">
+                                {row.unitLabel || "Whole Property"}
+                              </div>
+                              <div className="text-xs text-muted-foreground">
+                                {row.propertyName}
+                              </div>
+                            </TableCell>
+                            <TableCell className="text-right font-mono tabular-nums">
+                              {formatMoneyFromGbp(row.amountMinorGbp)}
+                            </TableCell>
+                            <TableCell className="text-right font-mono text-muted-foreground">
+                              —
+                            </TableCell>
+                            <TableCell className="text-right font-mono font-semibold text-emerald-600 tabular-nums dark:text-emerald-400">
+                              {formatMoneyFromGbp(row.amountMinorGbp)}
+                            </TableCell>
+                            {canEdit ? (
+                              <TableCell className="text-right">
+                                <div className="inline-flex items-center justify-end gap-2">
+                                  <EditFinancialEntryDialog
+                                    row={row}
+                                    properties={dataset.properties}
+                                    units={dataset.units}
+                                  />
+                                  <ConfirmDeleteDialog
+                                    entityType="operational_entry"
+                                    entityId={row.id}
+                                    title={`Delete "${row.title}"?`}
+                                    description="Removes this entry from the ledger."
+                                  />
+                                </div>
+                              </TableCell>
+                            ) : null}
+                          </TableRow>
+                        ))}
+                      </>
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
@@ -452,68 +547,114 @@ export default async function FinancialLedgerPage({
         <TabsContent value="expenses">
           <Card>
             <CardHeader className="border-b">
-              <CardTitle className="text-sm">Expenses (Exps)</CardTitle>
+              <CardTitle className="text-base">Expenses (Exps)</CardTitle>
               <CardDescription className="text-xs">
                 Flat, Address, Amount, Description &amp; Notes
               </CardDescription>
             </CardHeader>
             <CardContent className="p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Date</TableHead>
-                    <TableHead>Flat</TableHead>
-                    <TableHead>Address</TableHead>
-                    <TableHead>Description</TableHead>
-                    <TableHead className="text-right">Amount</TableHead>
-                    <TableHead>Notes</TableHead>
-                    {canEdit ? (
-                      <TableHead className="text-right">Actions</TableHead>
-                    ) : null}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {expenseRows.length === 0 ? (
-                    <TableRow>
-                      <TableCell
-                        colSpan={canEdit ? 7 : 6}
-                        className="py-8 text-center text-xs text-muted-foreground"
-                      >
-                        No expenses recorded for {ctx.period.label}.
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    expenseRows.map((row) => (
-                        <TableRow key={`${row.sourceTable}:${row.id}`}>
-                          <TableCell className="font-mono text-xs whitespace-nowrap">
+              {/* Mobile Cards (< md) */}
+              <div className="divide-y divide-border md:hidden">
+                {expenseRows.length === 0 ? (
+                  <p className="py-8 text-center text-sm text-muted-foreground">
+                    No expenses recorded for {ctx.period.label}.
+                  </p>
+                ) : (
+                  expenseRows.map((row) => (
+                    <div key={`m:${row.sourceTable}:${row.id}`} className="space-y-2 p-4">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <div className="text-sm font-semibold">{row.title}</div>
+                          <div className="text-xs text-muted-foreground">
+                            {row.unitLabel || "Whole Property"} · {row.propertyName} ·{" "}
                             {formatDisplayDate(row.entryDate)}
+                          </div>
+                        </div>
+                        <div className="font-mono text-sm font-bold text-rose-600 dark:text-rose-400">
+                          {formatMoneyFromGbp(row.amountMinorGbp)}
+                        </div>
+                      </div>
+                      {row.notes ? (
+                        <p className="text-xs text-muted-foreground">{row.notes}</p>
+                      ) : null}
+                      {canEdit ? (
+                        <div className="flex items-center justify-end gap-2 pt-1">
+                          <EditFinancialEntryDialog
+                            row={row}
+                            properties={dataset.properties}
+                            units={dataset.units}
+                          />
+                          <ConfirmDeleteDialog
+                            entityType="operational_entry"
+                            entityId={row.id}
+                            title={`Delete "${row.title}"?`}
+                            description="Removes this entry from the ledger."
+                          />
+                        </div>
+                      ) : null}
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {/* Desktop / 720p Slim Table (md+) */}
+              <div className="hidden md:block">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Flat &amp; Address</TableHead>
+                      <TableHead>Description &amp; Notes</TableHead>
+                      <TableHead className="text-right">Amount</TableHead>
+                      {canEdit ? (
+                        <TableHead className="text-right">Actions</TableHead>
+                      ) : null}
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {expenseRows.length === 0 ? (
+                      <TableRow>
+                        <TableCell
+                          colSpan={canEdit ? 4 : 3}
+                          className="py-8 text-center text-sm text-muted-foreground"
+                        >
+                          No expenses recorded for {ctx.period.label}.
+                        </TableCell>
+                      </TableRow>
+                    ) : (
+                      expenseRows.map((row) => (
+                        <TableRow key={`${row.sourceTable}:${row.id}`}>
+                          <TableCell>
+                            <div className="font-medium">
+                              {row.unitLabel || "Whole Property"}
+                            </div>
+                            <div className="text-xs text-muted-foreground">
+                              {row.propertyName} · {formatDisplayDate(row.entryDate)}
+                            </div>
                           </TableCell>
-                          <TableCell className="text-xs font-medium">
-                            {row.unitLabel || "Whole Property"}
-                          </TableCell>
-                          <TableCell className="text-xs text-muted-foreground">
-                            {row.propertyName}
-                          </TableCell>
-                          <TableCell className="text-xs font-medium">
-                            {row.title}
-                            {row.kind === "tax" ? (
-                              <Badge
-                                variant="outline"
-                                className="ml-1.5 font-mono text-[9px] uppercase"
-                              >
-                                Tax
-                              </Badge>
+                          <TableCell>
+                            <div className="font-medium">
+                              {row.title}
+                              {row.kind === "tax" ? (
+                                <Badge
+                                  variant="outline"
+                                  className="ml-1.5 font-mono text-[10px] uppercase"
+                                >
+                                  Tax
+                                </Badge>
+                              ) : null}
+                            </div>
+                            {row.notes ? (
+                              <div className="text-xs text-muted-foreground">
+                                {row.notes}
+                              </div>
                             ) : null}
                           </TableCell>
-                          <TableCell className="text-right font-mono text-xs font-semibold text-rose-600 tabular-nums dark:text-rose-400">
+                          <TableCell className="text-right font-mono font-semibold text-rose-600 tabular-nums dark:text-rose-400">
                             {formatMoneyFromGbp(row.amountMinorGbp)}
-                          </TableCell>
-                          <TableCell className="max-w-xs truncate text-xs text-muted-foreground">
-                            {row.notes || "—"}
                           </TableCell>
                           {canEdit ? (
                             <TableCell className="text-right">
-                              <div className="inline-flex items-center justify-end gap-1">
+                              <div className="inline-flex items-center justify-end gap-2">
                                 <EditFinancialEntryDialog
                                   row={row}
                                   properties={dataset.properties}
@@ -529,10 +670,11 @@ export default async function FinancialLedgerPage({
                             </TableCell>
                           ) : null}
                         </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
+                      ))
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>

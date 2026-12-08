@@ -8,7 +8,6 @@ import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { ScrollArea } from "@/components/ui/scroll-area"
 import { AppSelect } from "@/features/arpms/components/app-select"
 import { useConsoleNavigation } from "@/features/arpms/components/navigation-transition"
 import { A4SheetSkeleton } from "@/features/arpms/components/page-skeletons"
@@ -607,11 +606,7 @@ export function ArpmsReportToolbar({
         )}
       </div>
 
-      <ScrollArea
-        orientation="horizontal"
-        className="a4-stage print-reset-layout bg-muted/40 print:bg-white"
-        contentClassName="flex justify-center py-4 print:block print:p-0"
-      >
+      <div className="a4-stage print-reset-layout flex justify-center overflow-x-auto bg-muted/40 py-4 print:block print:overflow-visible print:bg-white print:p-0">
         <div
           className="print-reset-layout a4-zoom-frame"
           style={{
@@ -620,7 +615,7 @@ export function ArpmsReportToolbar({
         >
           {isNavigating ? <A4SheetSkeleton /> : children}
         </div>
-      </ScrollArea>
+      </div>
     </div>
   )
 }
