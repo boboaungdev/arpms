@@ -58,6 +58,7 @@ export const createComplianceRecordSchema = z.object({
     "deposit_protection",
     "hmo_license",
     "property_report",
+    "fire_cert",
     "emergency_lighting",
   ]),
   title: z.string().trim().min(2, "Title is required.").max(140),

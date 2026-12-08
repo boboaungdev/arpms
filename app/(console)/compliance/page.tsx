@@ -45,6 +45,7 @@ const CERT_LABELS: Record<ComplianceCertType, string> = {
   fire_insurance: "Fire Insurance",
   buildings_insurance: "Buildings Insurance",
   property_report: "Property Report",
+  fire_cert: "Fire Cert",
   emergency_lighting: "Emergency Lighting Cert",
   deposit_protection: "Deposit Protection",
   hmo_license: "HMO License",
@@ -120,6 +121,11 @@ export default async function CompliancePage({
                   <span className="font-mono">{c.record.referenceNumber}</span>
                   <span>Expires: {formatDisplayDate(c.record.expiryDate)}</span>
                 </div>
+                {c.record.notes ? (
+                  <p className="text-xs text-muted-foreground">
+                    {c.record.notes}
+                  </p>
+                ) : null}
                 {canEdit ? (
                   <div className="flex justify-end pt-1">
                     <ComplianceRowActions
@@ -180,6 +186,11 @@ export default async function CompliancePage({
                         {CERT_LABELS[c.record.certType]} ·{" "}
                         <span className="font-mono">{c.record.referenceNumber}</span>
                       </div>
+                      {c.record.notes ? (
+                        <div className="text-xs text-muted-foreground">
+                          {c.record.notes}
+                        </div>
+                      ) : null}
                     </TableCell>
                     <TableCell className="font-mono text-xs">
                       {formatDisplayDate(c.record.expiryDate)}

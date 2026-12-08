@@ -49,6 +49,7 @@ const CERT_TYPE_OPTIONS = [
   { value: "buildings_insurance", label: "Insurance (Buildings)" },
   { value: "fire_insurance", label: "Insurance (Fire)" },
   { value: "property_report", label: "Property Report" },
+  { value: "fire_cert", label: "Fire Cert" },
   { value: "emergency_lighting", label: "Emergency Lighting Cert" },
   { value: "deposit_protection", label: "Deposit Protection" },
   { value: "hmo_license", label: "HMO License" },

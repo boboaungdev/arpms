@@ -133,6 +133,11 @@ export default async function PropertiesPage({
                         <div className="text-xs text-muted-foreground">
                           {p.street}, {p.city} {p.postcode}
                         </div>
+                        {p.notes ? (
+                          <div className="text-xs text-muted-foreground">
+                            Notes: {p.notes}
+                          </div>
+                        ) : null}
                       </div>
                       <Link
                         href={buildConsoleHref("/compliance", {
@@ -232,6 +237,11 @@ export default async function PropertiesPage({
                           <div className="text-xs text-muted-foreground">
                             {p.street}, {p.city} {p.postcode}
                           </div>
+                          {p.notes ? (
+                            <div className="text-xs text-muted-foreground">
+                              {p.notes}
+                            </div>
+                          ) : null}
                         </TableCell>
                         <TableCell>
                           <div className="flex flex-wrap gap-1">

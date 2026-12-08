@@ -377,6 +377,11 @@ export default async function ArpmsOverviewPage({
                             {unit?.unitLabel ?? ""} · {prop?.name ?? ""} ·{" "}
                             {formatDisplayDate(p.paymentDate)}
                           </div>
+                          {p.notes ? (
+                            <div className="text-[11px] text-muted-foreground">
+                              {p.notes}
+                            </div>
+                          ) : null}
                         </TableCell>
                         <TableCell className="text-right font-mono text-xs tabular-nums">
                           {formatMoneyFromGbp(p.amountMinorGbp)}

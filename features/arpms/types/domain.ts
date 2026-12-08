@@ -23,6 +23,7 @@ export type ComplianceCertType =
   | "deposit_protection"
   | "hmo_license"
   | "property_report"
+  | "fire_cert"
   | "emergency_lighting"
 
 export type OperationalEntryKind =

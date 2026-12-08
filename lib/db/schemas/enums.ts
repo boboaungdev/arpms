@@ -46,6 +46,7 @@ export const complianceCertTypeEnum = pgEnum("compliance_cert_type", [
   "deposit_protection",
   "hmo_license",
   "property_report",
+  "fire_cert",
   "emergency_lighting",
 ])
 

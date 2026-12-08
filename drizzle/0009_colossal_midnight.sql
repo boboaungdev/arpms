@@ -1,0 +1,1 @@
+ALTER TYPE "public"."compliance_cert_type" ADD VALUE 'fire_cert' BEFORE 'emergency_lighting';

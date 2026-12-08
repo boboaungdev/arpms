@@ -64,6 +64,13 @@
       "when": 1796745358421,
       "tag": "0008_famous_invaders",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796752695350,
+      "tag": "0009_colossal_midnight",
+      "breakpoints": true
     }
   ]
 }
