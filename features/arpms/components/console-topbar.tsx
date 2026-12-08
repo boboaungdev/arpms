@@ -11,6 +11,8 @@ import {
   FileSpreadsheet,
   Menu,
   Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
   Printer,
   Sun,
 } from "lucide-react"
@@ -66,7 +68,7 @@ export function ConsoleTopbar({
 }) {
   const canEdit = canEditPortfolio(currentUser.role)
   const canPrint = canPrintReports(currentUser.role)
-  const { push } = useConsoleNavigation()
+  const { push, sidebarOpen, toggleSidebar } = useConsoleNavigation()
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const { resolvedTheme, setTheme } = useTheme()
@@ -179,6 +181,26 @@ export function ConsoleTopbar({
             />
           </SheetContent>
         </Sheet>
+
+        {/* Desktop Sidebar Show / Hide Toggle */}
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={toggleSidebar}
+          title={sidebarOpen ? "Hide sidebar menu" : "Show sidebar menu"}
+          aria-label={sidebarOpen ? "Hide sidebar menu" : "Show sidebar menu"}
+          className="hidden h-8 gap-1.5 lg:inline-flex"
+        >
+          {sidebarOpen ? (
+            <PanelLeftClose className="size-4" />
+          ) : (
+            <PanelLeftOpen className="size-4" />
+          )}
+          <span className="hidden xl:inline">
+            {sidebarOpen ? "Hide Menu" : "Show Menu"}
+          </span>
+        </Button>
 
         {/* Period Mode Selector */}
         <AppSelect

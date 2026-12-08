@@ -181,7 +181,7 @@ export default async function ArpmsOverviewPage({
       </div>
 
       {/* Simple 6-Metric Summary Strip */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6">
         <Card size="sm">
           <CardHeader className="pb-1">
             <CardDescription className="text-[11px] uppercase tracking-wider">

@@ -6,12 +6,35 @@ import { cn } from "cn"
 
 type NavigationTransitionContextValue = {
   isNavigating: boolean
+  sidebarOpen: boolean
+  toggleSidebar: () => void
   push: (href: string) => void
   refresh: () => void
 }
 
 const NavigationTransitionContext =
   React.createContext<NavigationTransitionContextValue | null>(null)
+
+function subscribeSidebar(callback: () => void) {
+  window.addEventListener("storage", callback)
+  window.addEventListener("arpms-sidebar-change", callback)
+  return () => {
+    window.removeEventListener("storage", callback)
+    window.removeEventListener("arpms-sidebar-change", callback)
+  }
+}
+
+function getSidebarSnapshot(): boolean {
+  try {
+    return window.localStorage.getItem("arpms_sidebar_open") !== "0"
+  } catch {
+    return true
+  }
+}
+
+function getSidebarServerSnapshot(): boolean {
+  return true
+}
 
 export function NavigationTransitionProvider({
   children,
@@ -20,6 +43,21 @@ export function NavigationTransitionProvider({
 }) {
   const router = useRouter()
   const [isPending, startTransition] = React.useTransition()
+  const sidebarOpen = React.useSyncExternalStore(
+    subscribeSidebar,
+    getSidebarSnapshot,
+    getSidebarServerSnapshot
+  )
+
+  const toggleSidebar = React.useCallback(() => {
+    const next = !getSidebarSnapshot()
+    try {
+      window.localStorage.setItem("arpms_sidebar_open", next ? "1" : "0")
+    } catch {
+      // ignore storage errors
+    }
+    window.dispatchEvent(new Event("arpms-sidebar-change"))
+  }, [])
 
   const push = React.useCallback(
     (href: string) => {
@@ -37,8 +75,8 @@ export function NavigationTransitionProvider({
   }, [router])
 
   const value = React.useMemo(
-    () => ({ isNavigating: isPending, push, refresh }),
-    [isPending, push, refresh]
+    () => ({ isNavigating: isPending, sidebarOpen, toggleSidebar, push, refresh }),
+    [isPending, sidebarOpen, toggleSidebar, push, refresh]
   )
 
   return (
@@ -62,6 +100,8 @@ export function useConsoleNavigation(): NavigationTransitionContextValue {
   if (ctx) return ctx
   return {
     isNavigating: false,
+    sidebarOpen: true,
+    toggleSidebar: () => {},
     push: (href: string) => router.push(href),
     refresh: () => router.refresh(),
   }
@@ -77,7 +117,7 @@ export function ConsoleMainStage({
   return (
     <main
       aria-busy={isNavigating}
-      className="print-reset-layout relative flex-1 p-4 md:p-6"
+      className="print-reset-layout relative min-w-0 flex-1 p-3 sm:p-4 md:p-6"
     >
       {isNavigating ? (
         <div className="no-print pointer-events-none fixed right-4 bottom-4 z-40 flex items-center gap-2 border border-border bg-card/95 px-3 py-1.5 font-mono text-[11px] text-muted-foreground shadow-sm backdrop-blur">
@@ -87,7 +127,7 @@ export function ConsoleMainStage({
       ) : null}
       <div
         className={cn(
-          "print-reset-layout transition-opacity duration-150",
+          "print-reset-layout mx-auto w-full min-w-0 transition-opacity duration-150",
           isNavigating ? "opacity-60" : "opacity-100"
         )}
       >

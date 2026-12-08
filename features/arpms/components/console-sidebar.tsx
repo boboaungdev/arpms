@@ -22,6 +22,7 @@ import {
 
 import { cn } from "cn"
 import { ScrollArea } from "@/components/ui/scroll-area"
+import { useConsoleNavigation } from "@/features/arpms/components/navigation-transition"
 import type { CompanyProfile } from "@/features/arpms/types/domain"
 import type { PropertyTreeNode } from "@/features/arpms/types/portfolio"
 import { logoutAction } from "@/features/auth/actions/auth.actions"
@@ -321,6 +322,12 @@ export function ConsoleSidebar({
   currentUser: AuthUserDto
   companyProfile?: CompanyProfile
 }) {
+  const { sidebarOpen } = useConsoleNavigation()
+
+  if (!sidebarOpen) {
+    return null
+  }
+
   return (
     <aside className="no-print hidden w-68 shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground lg:sticky lg:top-0 lg:flex lg:h-dvh lg:self-start">
       <ConsoleNavContent
