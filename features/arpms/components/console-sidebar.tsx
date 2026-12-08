@@ -415,7 +415,7 @@ export function ConsoleSidebar({
   }
 
   return (
-    <aside className="no-print hidden w-68 shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground lg:sticky lg:top-0 lg:flex lg:h-dvh lg:self-start">
+    <aside className="no-print hidden w-60 shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground lg:sticky lg:top-0 lg:flex lg:h-dvh lg:self-start xl:w-64">
       <ConsoleNavContent
         propertyTree={propertyTree}
         currentUser={currentUser}

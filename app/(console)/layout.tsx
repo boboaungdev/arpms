@@ -1,6 +1,5 @@
 import { Suspense } from "react"
 
-import { ScrollArea } from "@/components/ui/scroll-area"
 import { ActionToastProvider } from "@/features/arpms/components/action-toast"
 import { ConsoleSidebar } from "@/features/arpms/components/console-sidebar"
 import { ConsoleTopbar } from "@/features/arpms/components/console-topbar"
@@ -69,7 +68,7 @@ export default async function ConsoleLayout({
     <ActionToastProvider>
       <NavigationTransitionProvider>
         <div
-          className={`print-reset-layout flex h-dvh overflow-hidden bg-background text-foreground ${
+          className={`print-reset-layout flex min-h-dvh w-full bg-background text-foreground ${
             canPrint ? "" : "arpms-no-print"
           }`}
         >
@@ -77,17 +76,13 @@ export default async function ConsoleLayout({
             <ConsoleSidebarLoader currentUser={session.user} />
           </Suspense>
 
-          <ScrollArea
-            className="print-reset-layout min-w-0 flex-1"
-            viewportClassName="print-reset-layout"
-            contentClassName="print-reset-layout flex min-h-full w-full flex-col"
-          >
+          <div className="print-reset-layout flex min-w-0 flex-1 flex-col">
             <Suspense fallback={<ConsoleTopbarSkeleton />}>
               <ConsoleTopbarLoader currentUser={session.user} />
             </Suspense>
 
             <ConsoleMainStage>{children}</ConsoleMainStage>
-          </ScrollArea>
+          </div>
         </div>
       </NavigationTransitionProvider>
     </ActionToastProvider>
