@@ -175,6 +175,46 @@ function PropertyFormInner({
         </div>
       </div>
 
+      <div className="grid gap-3 sm:grid-cols-3">
+        <div className="space-y-1.5">
+          <Label htmlFor="prop-lender">Mortgage Lender</Label>
+          <Input
+            id="prop-lender"
+            name="mortgageLender"
+            defaultValue={property?.mortgageLender ?? ""}
+            maxLength={120}
+            placeholder="e.g. Barclays"
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="prop-mortgage-amt">Mortgage Amount (£)</Label>
+          <Input
+            id="prop-mortgage-amt"
+            name="mortgageAmountMajor"
+            type="number"
+            step="0.01"
+            min="0"
+            defaultValue={
+              property?.mortgageAmountMinorGbp
+                ? formatMajorInput(property.mortgageAmountMinorGbp)
+                : ""
+            }
+            placeholder="0.00"
+            className="font-mono"
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="prop-mortgage-term">Term</Label>
+          <Input
+            id="prop-mortgage-term"
+            name="mortgageTerm"
+            defaultValue={property?.mortgageTerm ?? ""}
+            maxLength={80}
+            placeholder="e.g. 25 yrs"
+          />
+        </div>
+      </div>
+
       <div className="space-y-1.5">
         <Label htmlFor="prop-notes">Notes</Label>
         <Textarea

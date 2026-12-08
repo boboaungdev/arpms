@@ -44,6 +44,7 @@ interface RecordPaymentDialogProps {
   tenancies: Tenancy[]
   defaultUnitId?: string
   defaultDate?: string
+  triggerLabel?: string
   trigger?: React.ReactElement
 }
 
@@ -119,7 +120,7 @@ export function RecordPaymentDialog(props: RecordPaymentDialogProps) {
           render={
             <Button size="sm" className="gap-1.5">
               <Plus className="size-3.5" />
-              Record Rent Payment
+              {props.triggerLabel ?? "Record Rent Payment"}
             </Button>
           }
         />
@@ -161,12 +162,16 @@ export function EditRentPaymentDialog({
   properties,
   units,
   tenancies = [],
+  commissionMinorGbp,
+  netMinorGbp,
   trigger,
 }: {
   row: BusinessLedgerRow
   properties?: Property[]
   units: RentalUnit[]
   tenancies?: Tenancy[]
+  commissionMinorGbp?: number
+  netMinorGbp?: number
   trigger?: React.ReactElement
 }) {
   const [open, setOpen] = React.useState(false)
@@ -208,6 +213,8 @@ export function EditRentPaymentDialog({
             key={formKey}
             mode="edit"
             existingRow={row}
+            commissionMinorGbp={commissionMinorGbp}
+            netMinorGbp={netMinorGbp}
             properties={properties}
             units={units}
             tenancies={tenancies}
@@ -223,6 +230,8 @@ function RentPaymentForm({
   mode,
   taxYearId,
   existingRow,
+  commissionMinorGbp,
+  netMinorGbp,
   properties,
   units,
   tenancies,
@@ -233,6 +242,8 @@ function RentPaymentForm({
   mode: "create" | "edit"
   taxYearId?: string
   existingRow?: BusinessLedgerRow
+  commissionMinorGbp?: number
+  netMinorGbp?: number
   properties?: Property[]
   units: RentalUnit[]
   tenancies: Tenancy[]
@@ -250,11 +261,24 @@ function RentPaymentForm({
   const [paymentDate, setPaymentDate] = React.useState(
     existingRow?.entryDate || defaultDate || getReferenceTodayIso()
   )
-  const [amountVal, setAmountVal] = React.useState(() =>
-    existingRow
-      ? formatMajorInput(existingRow.amountMinorGbp)
-      : formatMajorInput(getMonthlyMinorForUnit(initialUnit, tenancies))
-  )
+  const initialAmtStr = existingRow
+    ? formatMajorInput(existingRow.amountMinorGbp)
+    : formatMajorInput(getMonthlyMinorForUnit(initialUnit, tenancies))
+  const initialCommStr = formatMajorInput(commissionMinorGbp ?? 0)
+  const [amountVal, setAmountVal] = React.useState(initialAmtStr)
+  const [commissionVal, setCommissionVal] = React.useState(initialCommStr)
+  const [netVal, setNetVal] = React.useState(() => {
+    if (netMinorGbp !== undefined) return formatMajorInput(netMinorGbp)
+    const amt = Number(initialAmtStr) || 0
+    const comm = Number(initialCommStr) || 0
+    return Math.max(0, amt - comm).toFixed(2)
+  })
+
+  function recomputeNet(nextAmtStr: string, nextCommStr: string) {
+    const amt = Number(nextAmtStr) || 0
+    const comm = Number(nextCommStr) || 0
+    setNetVal(Math.max(0, amt - comm).toFixed(2))
+  }
 
   const selectedUnit = units.find((u) => u.id === selectedUnitId) ?? units[0]
   const activeTenancy = tenancies.find(
@@ -268,9 +292,11 @@ function RentPaymentForm({
     setSelectedUnitId(nextUnitId)
     if (mode === "create") {
       const nextUnit = units.find((u) => u.id === nextUnitId)
-      setAmountVal(
-        formatMajorInput(getMonthlyMinorForUnit(nextUnit, tenancies))
+      const nextAmt = formatMajorInput(
+        getMonthlyMinorForUnit(nextUnit, tenancies)
       )
+      setAmountVal(nextAmt)
+      recomputeNet(nextAmt, commissionVal)
     }
   }
 
@@ -349,7 +375,7 @@ function RentPaymentForm({
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="pay-amount">Amount Received (GBP £)</Label>
+          <Label htmlFor="pay-amount">Amount (£)</Label>
           <Input
             id="pay-amount"
             name="amountMajor"
@@ -357,9 +383,45 @@ function RentPaymentForm({
             step="0.01"
             min="0.01"
             value={amountVal}
-            onChange={(e) => setAmountVal(e.target.value)}
+            onChange={(e) => {
+              setAmountVal(e.target.value)
+              recomputeNet(e.target.value, commissionVal)
+            }}
             required
             className="font-mono text-sm font-semibold"
+          />
+        </div>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <Label htmlFor="pay-commission">Commission (£)</Label>
+          <Input
+            id="pay-commission"
+            name="commissionMajor"
+            type="number"
+            step="0.01"
+            min="0"
+            value={commissionVal}
+            onChange={(e) => {
+              setCommissionVal(e.target.value)
+              recomputeNet(amountVal, e.target.value)
+            }}
+            className="font-mono text-sm"
+          />
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="pay-net">Nett (£)</Label>
+          <Input
+            id="pay-net"
+            name="netMajor"
+            type="number"
+            step="0.01"
+            min="0"
+            value={netVal}
+            onChange={(e) => setNetVal(e.target.value)}
+            className="font-mono text-sm font-semibold text-emerald-700 dark:text-emerald-400"
           />
         </div>
       </div>

@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { ShieldCheck, Users } from "lucide-react"
+import { Users } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -22,7 +22,6 @@ import {
   resolveArpmsContext,
   type ArpmsSearchParams,
 } from "@/features/arpms/services/context.service"
-import { buildPortfolioOverview } from "@/features/arpms/services/portfolio.service"
 import { requireSession } from "@/features/auth/services/session.service"
 import { canEditPortfolio } from "@/features/auth/types/auth.types"
 import { formatDisplayDate } from "@/lib/format/date"
@@ -41,21 +40,29 @@ export default async function TenanciesPage({
   ])
   const canEdit = canEditPortfolio(session.user.role)
 
-  const [dataset, overview] = await Promise.all([
-    getPortfolioDataset(ctx.taxYear.id),
-    buildPortfolioOverview({
-      taxYear: ctx.taxYear,
-      scope: ctx.scope,
-    }),
-  ])
+  const dataset = await getPortfolioDataset(ctx.taxYear.id)
+  const unitIdSet = new Set(ctx.scope.unitIds)
+  const unitMap = new Map(dataset.units.map((u) => [u.id, u]))
+  const propMap = new Map(dataset.properties.map((p) => [p.id, p]))
 
-  const allTenancyRows = overview.unitSnapshots.flatMap((snap) =>
-    snap.tenancySummaries.map((ts) => ({ snap, ts }))
+  const scopedTenancies = dataset.tenancies
+    .filter((t) => unitIdSet.has(t.unitId))
+    .sort((a, b) => {
+      if (a.status === "ended" && b.status !== "ended") return 1
+      if (a.status !== "ended" && b.status === "ended") return -1
+      return b.startDate.localeCompare(a.startDate)
+    })
+
+  const activeTenancies = scopedTenancies.filter((t) => t.status !== "ended")
+  const totalRentMonthlyMinor = activeTenancies.reduce(
+    (s, t) =>
+      s + (t.agreedPcmMinorGbp ?? Math.round((t.weeklyRentMinorGbp * 52) / 12)),
+    0
   )
-
-  const totalDepositsMinor = allTenancyRows
-    .filter((r) => r.ts.tenancy.status !== "ended")
-    .reduce((s, r) => s + r.ts.tenancy.depositMinorGbp, 0)
+  const totalDepositsMinor = activeTenancies.reduce(
+    (s, t) => s + t.depositMinorGbp,
+    0
+  )
 
   const currentQuery: Record<string, string | undefined> = {
     fy: ctx.taxYear.id,
@@ -67,12 +74,9 @@ export default async function TenanciesPage({
     <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-lg font-semibold tracking-tight">
-            Tenants, Leases &amp; Deposits / Bonds
-          </h1>
+          <h1 className="text-lg font-semibold tracking-tight">Tenants</h1>
           <p className="text-xs text-muted-foreground">
-            Track co-tenants, move-in/move-out dates, opening balances, payment
-            cadences, and protected deposits/bonds without resetting balances on edits.
+            Name, Flat &amp; Address, Rent, Deposit, and Notes.
           </p>
         </div>
 
@@ -84,24 +88,15 @@ export default async function TenanciesPage({
         ) : null}
       </div>
 
+      {/* Simple 3-Card Summary */}
       <div className="grid gap-3 sm:grid-cols-3">
         <Card size="sm">
           <CardContent className="space-y-1 py-1">
             <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-              Active / Notice Tenancies
+              Active Tenants
             </div>
             <div className="font-mono text-xl font-semibold">
-              {
-                allTenancyRows.filter((r) => r.ts.tenancy.status !== "ended")
-                  .length
-              }
-            </div>
-            <div className="text-[11px] text-muted-foreground">
-              {
-                allTenancyRows.filter((r) => r.ts.tenancy.status === "ended")
-                  .length
-              }{" "}
-              historical ended tenancies preserved
+              {activeTenancies.length}
             </div>
           </CardContent>
         </Card>
@@ -109,172 +104,134 @@ export default async function TenanciesPage({
         <Card size="sm">
           <CardContent className="space-y-1 py-1">
             <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-              Active Deposits / Bonds Held
+              Total Monthly Rent
+            </div>
+            <div className="font-mono text-xl font-semibold text-emerald-600 tabular-nums dark:text-emerald-400">
+              {formatMoneyFromGbp(totalRentMonthlyMinor)}
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card size="sm">
+          <CardContent className="space-y-1 py-1">
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+              Total Deposits Held
             </div>
             <div className="font-mono text-xl font-semibold text-sky-600 tabular-nums dark:text-sky-400">
               {formatMoneyFromGbp(totalDepositsMinor)}
-            </div>
-            <div className="text-[11px] text-muted-foreground">
-              Protected across active &amp; notice tenancies
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card size="sm">
-          <CardContent className="space-y-1 py-1">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-              Agency Held Funds / Claims
-            </div>
-            <div className="font-mono text-xl font-semibold tabular-nums">
-              {formatMoneyFromGbp(overview.totals.heldClaimsMinorGbp)}
-            </div>
-            <div className="text-[11px] text-muted-foreground">
-              Total logged claims &amp; agency-held balances
             </div>
           </CardContent>
         </Card>
       </div>
 
+      {/* Simple Tenant List */}
       <Card>
         <CardHeader className="border-b">
           <CardTitle className="flex items-center gap-2 text-sm">
             <Users className="size-4" />
-            All Tenancies ({allTenancyRows.length}) — {ctx.taxYear.label}
+            Tenant Directory ({scopedTenancies.length})
           </CardTitle>
         </CardHeader>
         <CardContent className="p-0">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Unit</TableHead>
-                <TableHead>Tenant(s)</TableHead>
+                <TableHead>Name</TableHead>
+                <TableHead>Flat &amp; Address</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead>Dates</TableHead>
-                <TableHead className="text-right">Monthly Rent (PCM)</TableHead>
-                <TableHead className="text-right">Opening Balance</TableHead>
-                <TableHead className="text-right">Closing Balance</TableHead>
-                <TableHead className="text-right">Bond / Deposit</TableHead>
-                <TableHead>Logged By</TableHead>
+                <TableHead className="text-right">Rent</TableHead>
+                <TableHead className="text-right">Deposit</TableHead>
+                <TableHead>Notes</TableHead>
                 {canEdit ? (
-                  <TableHead className="text-right">Edit</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
                 ) : null}
               </TableRow>
             </TableHeader>
             <TableBody>
-              {allTenancyRows.map(({ snap, ts }) => (
-                <TableRow
-                  key={ts.tenancy.id}
-                  className={
-                    ts.tenancy.status === "ended" ? "opacity-75" : undefined
-                  }
-                >
-                  <TableCell>
-                    <Link
-                      href={buildConsoleHref(
-                        `/units/${snap.unit.id}`,
-                        currentQuery
-                      )}
-                      className="font-medium hover:underline"
-                    >
-                      {snap.unit.displayName}
-                    </Link>
-                  </TableCell>
-                  <TableCell>
-                    <div className="font-medium">{ts.tenancy.displayName}</div>
-                    <div className="max-w-xs truncate text-[11px] text-muted-foreground">
-                      {ts.tenancy.notes ||
-                        ts.tenancy.paymentSource.replace("_", " ")}
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <Badge
-                      variant={
-                        ts.tenancy.status === "ended"
-                          ? "secondary"
-                          : ts.tenancy.status === "notice_given"
-                            ? "destructive"
-                            : "outline"
-                      }
-                      className="text-[10px]"
-                    >
-                      {ts.tenancy.status.replace("_", " ")}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="font-mono text-xs text-muted-foreground">
-                    <div>{formatDisplayDate(ts.tenancy.startDate)}</div>
-                    {ts.tenancy.endDate ? (
-                      <div>→ {formatDisplayDate(ts.tenancy.endDate)}</div>
-                    ) : ts.tenancy.noticeLeaveDate ? (
-                      <div className="text-sky-600 dark:text-sky-400">
-                        Notice {formatDisplayDate(ts.tenancy.noticeLeaveDate)}
-                      </div>
-                    ) : (
-                      <div>→ Active</div>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-right font-mono text-xs tabular-nums">
-                    <div>
-                      {formatMoneyFromGbp(
-                        ts.tenancy.agreedPcmMinorGbp ??
-                          Math.round((ts.tenancy.weeklyRentMinorGbp * 52) / 12)
-                      )}
-                      /mo
-                    </div>
-                    <div className="text-[10px] text-muted-foreground">
-                      {ts.tenancy.billingCadence === "pcm"
-                        ? "Calendar Monthly (PCM)"
-                        : ts.tenancy.billingCadence === "four_weekly"
-                          ? "4-Weekly"
-                          : "Weekly"}
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-right font-mono text-xs tabular-nums">
-                    {formatMoneyFromGbp(ts.openingBalanceMinorGbp, {
-                      signed: true,
-                    })}
-                  </TableCell>
+              {scopedTenancies.length === 0 ? (
+                <TableRow>
                   <TableCell
-                    className={`text-right font-mono text-xs font-semibold tabular-nums ${
-                      ts.closingBalanceMinorGbp < 0
-                        ? "text-rose-600 dark:text-rose-400"
-                        : "text-sky-600 dark:text-sky-400"
-                    }`}
+                    colSpan={canEdit ? 7 : 6}
+                    className="py-8 text-center text-xs text-muted-foreground"
                   >
-                    {formatMoneyFromGbp(ts.closingBalanceMinorGbp, {
-                      signed: true,
-                    })}
+                    No tenants yet. Click &ldquo;Move In Tenant&rdquo; to add
+                    one.
                   </TableCell>
-                  <TableCell className="text-right font-mono text-xs tabular-nums">
-                    {ts.tenancy.depositMinorGbp > 0 ? (
-                      <div className="inline-flex items-center gap-1">
-                        <ShieldCheck className="size-3 text-emerald-600" />
-                        <span>
-                          {formatMoneyFromGbp(ts.tenancy.depositMinorGbp)}
-                        </span>
-                      </div>
-                    ) : (
-                      <span className="text-muted-foreground">—</span>
-                    )}
-                  </TableCell>
-                  <TableCell className="font-mono text-[11px] text-muted-foreground">
-                    {ts.tenancy.updatedBy || ts.tenancy.createdBy || "system"}
-                  </TableCell>
-                  {canEdit ? (
-                    <TableCell className="text-right">
-                      <div className="inline-flex items-center justify-end gap-1">
-                        <EditTenancyDialog tenancy={ts.tenancy} />
-                        <ConfirmDeleteDialog
-                          entityType="tenancy"
-                          entityId={ts.tenancy.id}
-                          title={`Remove ${ts.tenancy.displayName}?`}
-                          description={`Removes the tenancy record for "${ts.tenancy.displayName}" (${snap.unit.displayName}) and reverts linked weekly charges to vacant.`}
-                          confirmLabel="Remove Tenancy"
-                        />
-                      </div>
-                    </TableCell>
-                  ) : null}
                 </TableRow>
-              ))}
+              ) : (
+                scopedTenancies.map((t) => {
+                  const unit = unitMap.get(t.unitId)
+                  const prop = unit ? propMap.get(unit.propertyId) : undefined
+                  const rentMinor =
+                    t.agreedPcmMinorGbp ??
+                    Math.round((t.weeklyRentMinorGbp * 52) / 12)
+                  return (
+                    <TableRow key={t.id}>
+                      <TableCell>
+                        <div className="text-xs font-medium">{t.displayName}</div>
+                        <div className="font-mono text-[11px] text-muted-foreground">
+                          From {formatDisplayDate(t.startDate)}
+                          {t.endDate ? ` → ${formatDisplayDate(t.endDate)}` : ""}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        {unit ? (
+                          <Link
+                            href={buildConsoleHref(
+                              `/units/${unit.id}`,
+                              currentQuery
+                            )}
+                            className="text-xs font-medium hover:underline"
+                          >
+                            {unit.unitLabel}
+                          </Link>
+                        ) : (
+                          "—"
+                        )}
+                        <div className="text-[11px] text-muted-foreground">
+                          {prop?.name ?? ""}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Badge
+                          variant={
+                            t.status === "ended"
+                              ? "secondary"
+                              : t.status === "notice_given"
+                                ? "outline"
+                                : "default"
+                          }
+                          className="text-[10px] capitalize"
+                        >
+                          {t.status.replace("_", " ")}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-right font-mono text-xs font-medium tabular-nums">
+                        {formatMoneyFromGbp(rentMinor)}
+                      </TableCell>
+                      <TableCell className="text-right font-mono text-xs tabular-nums">
+                        {formatMoneyFromGbp(t.depositMinorGbp)}
+                      </TableCell>
+                      <TableCell className="max-w-xs truncate text-xs text-muted-foreground">
+                        {t.notes || "—"}
+                      </TableCell>
+                      {canEdit ? (
+                        <TableCell className="text-right">
+                          <div className="inline-flex items-center justify-end gap-1">
+                            <EditTenancyDialog tenancy={t} />
+                            <ConfirmDeleteDialog
+                              entityType="tenancy"
+                              entityId={t.id}
+                              title={`Delete tenant "${t.displayName}"?`}
+                              description="Removes this tenancy record."
+                            />
+                          </div>
+                        </TableCell>
+                      ) : null}
+                    </TableRow>
+                  )
+                })
+              )}
             </TableBody>
           </Table>
         </CardContent>

@@ -33,14 +33,14 @@ import { formatMoneyFromGbp } from "@/lib/format/money"
 import { buildConsoleHref, pickConsoleNavQuery } from "@/lib/format/url"
 
 export const CONSOLE_NAV_ITEMS = [
-  { href: "/", label: "Business Overview", icon: LayoutGrid, adminOnly: false },
-  { href: "/ledger", label: "Income, Expense & Tax", icon: Receipt, adminOnly: false },
-  { href: "/properties", label: "Properties & Units", icon: Home, adminOnly: false },
-  { href: "/tenancies", label: "Tenants & Deposits", icon: Users, adminOnly: false },
-  { href: "/compliance", label: "Compliance & Claims", icon: ShieldCheck, adminOnly: false },
-  { href: "/reports", label: "A4 Print Studio", icon: FileSpreadsheet, adminOnly: false },
+  { href: "/", label: "Overview", icon: LayoutGrid, adminOnly: false },
+  { href: "/properties", label: "Properties & Flats", icon: Home, adminOnly: false },
+  { href: "/tenancies", label: "Tenants", icon: Users, adminOnly: false },
+  { href: "/compliance", label: "Certificates", icon: ShieldCheck, adminOnly: false },
+  { href: "/ledger", label: "Income & Expenses", icon: Receipt, adminOnly: false },
+  { href: "/reports", label: "Print A4", icon: FileSpreadsheet, adminOnly: false },
   { href: "/audit", label: "Audit Log", icon: History, adminOnly: true },
-  { href: "/settings", label: "Settings & Access", icon: Settings, adminOnly: false },
+  { href: "/settings", label: "Settings", icon: Settings, adminOnly: false },
 ]
 
 function SidebarLinkIndicator() {

@@ -1,11 +1,11 @@
 import Link from "next/link"
 import {
-  AlertTriangle,
   ArrowRight,
   Building2,
-  CalendarClock,
   FileSpreadsheet,
+  Receipt,
   ShieldAlert,
+  Users,
 } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
@@ -25,22 +25,16 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import {
-  BusinessPnlKpiStrip,
-  MonthlyPnlCharts,
-} from "@/features/arpms/components/business-pnl-overview"
 import { FinancialEntryDialog } from "@/features/arpms/components/financial-entry-dialog"
 import { RecordPaymentDialog } from "@/features/arpms/components/record-payment-dialog"
 import { getPortfolioDataset } from "@/features/arpms/repositories/settings.repository"
+import { listComplianceViews } from "@/features/arpms/services/compliance.service"
 import {
   pickParam,
   resolveArpmsContext,
   type ArpmsSearchParams,
 } from "@/features/arpms/services/context.service"
 import { buildBusinessPnlSummary } from "@/features/arpms/services/pnl.service"
-import { buildPortfolioOverview } from "@/features/arpms/services/portfolio.service"
-import { buildMonthlyReport } from "@/features/arpms/services/reports.service"
-import { CATEGORY_LABELS } from "@/features/arpms/types/categories"
 import { requireSession } from "@/features/auth/services/session.service"
 import {
   canEditPortfolio,
@@ -63,23 +57,53 @@ export default async function ArpmsOverviewPage({
   const canEdit = canEditPortfolio(session.user.role)
   const canPrint = canPrintReports(session.user.role)
 
-  const [dataset, model, pnl, monthlyRoll] = await Promise.all([
+  const [dataset, pnl, compliance] = await Promise.all([
     getPortfolioDataset(ctx.taxYear.id),
-    buildPortfolioOverview({
-      taxYear: ctx.taxYear,
-      scope: ctx.scope,
-    }),
     buildBusinessPnlSummary({
       taxYear: ctx.taxYear,
       period: ctx.period,
       scope: ctx.scope,
     }),
-    buildMonthlyReport(ctx.taxYear, ctx.month, ctx.scope.unitIds),
+    listComplianceViews(ctx.taxYear, ctx.scope.unitIds),
   ])
 
-  const unpaidMonthlyUnits = monthlyRoll.rows.filter(
-    (r) => !r.isVacantInMonth && r.collectedMinorGbp < r.occupiedExpectedMinorGbp
+  const unitIdSet = new Set(ctx.scope.unitIds)
+  const propMap = new Map(dataset.properties.map((p) => [p.id, p]))
+  const unitMap = new Map(dataset.units.map((u) => [u.id, u]))
+  const tenancyMap = new Map(dataset.tenancies.map((t) => [t.id, t]))
+
+  const periodPayments = dataset.allRentPayments
+    .filter((p) => unitIdSet.has(p.unitId))
+    .filter(
+      (p) =>
+        ctx.period.mode === "all" ||
+        (p.paymentDate >= ctx.period.startDate &&
+          p.paymentDate <= ctx.period.endDate)
+    )
+    .sort((a, b) => b.paymentDate.localeCompare(a.paymentDate))
+
+  const totalCommissionMinor = periodPayments.reduce(
+    (sum, p) => sum + (p.commissionMinorGbp ?? 0),
+    0
   )
+  const totalIncomeMinor = pnl.totals.grossIncomeMinorGbp
+  const totalNettIncomeMinor = Math.max(
+    0,
+    totalIncomeMinor - totalCommissionMinor
+  )
+  const totalExpenseMinor = pnl.totals.expenseMinorGbp
+  const netBalanceMinor =
+    totalNettIncomeMinor - totalExpenseMinor - pnl.totals.effectiveTaxMinorGbp
+
+  const recentExpenses = pnl.transactions
+    .filter((t) => t.kind === "expense")
+    .slice(0, 8)
+  const recentIncome = periodPayments.slice(0, 8)
+  const dueCerts = compliance.filter((c) => c.status !== "valid").slice(0, 8)
+
+  const activeTenantsCount = dataset.tenancies.filter(
+    (t) => t.status !== "ended" && unitIdSet.has(t.unitId)
+  ).length
 
   const currentQuery: Record<string, string | undefined> = {
     fy: ctx.taxYear.id,
@@ -94,35 +118,41 @@ export default async function ArpmsOverviewPage({
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      {/* Simple Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-lg font-semibold tracking-tight">
-              {model.scope.scopeLabel}
+              {ctx.scope.scopeLabel}
             </h1>
             <Badge variant="outline" className="font-mono text-[11px]">
               {ctx.period.label}
             </Badge>
-            <Badge variant="secondary" className="font-mono text-[11px]">
-              GBP (£)
-            </Badge>
           </div>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            {model.scope.scopeSubtitle} ·{" "}
-            {ctx.period.mode === "all"
-              ? "All Recorded Dates"
-              : `Period ${formatDisplayDate(ctx.period.startDate)} → ${formatDisplayDate(ctx.period.endDate)}`}
+            {dataset.properties.length} properties · {dataset.units.length} flats ·{" "}
+            {activeTenantsCount} active tenants
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {canEdit ? (
-            <FinancialEntryDialog
-              properties={dataset.properties}
-              units={dataset.units}
-              defaultKind="income"
-              triggerLabel="Add Income / Expense / Tax"
-            />
+            <>
+              <RecordPaymentDialog
+                properties={dataset.properties}
+                units={dataset.units}
+                tenancies={dataset.tenancies}
+                taxYearId={ctx.taxYear.id}
+                triggerLabel="Add Income"
+              />
+              <FinancialEntryDialog
+                properties={dataset.properties}
+                units={dataset.units}
+                defaultKind="expense"
+                triggerLabel="Add Expense"
+                triggerVariant="outline"
+              />
+            </>
           ) : null}
           <Button
             size="sm"
@@ -137,284 +167,206 @@ export default async function ArpmsOverviewPage({
             }
           >
             <FileSpreadsheet className="size-3.5" />
-            {canPrint
-              ? "Print A4 Profit & Loss (P&L)"
-              : "View Profit & Loss (P&L)"}
+            {canPrint ? "Print A4" : "View Report"}
           </Button>
         </div>
       </div>
 
-      {model.complianceAlerts.length > 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs">
-          <div className="flex items-center gap-2">
-            <ShieldAlert className="size-4 shrink-0 text-amber-600 dark:text-amber-400" />
-            <span>
-              <strong>{model.complianceAlerts.length} compliance alert(s):</strong>{" "}
-              {model.complianceAlerts
-                .slice(0, 2)
-                .map(
-                  (a) =>
-                    `${a.unit?.displayName ?? a.property.name} — ${a.record.title}`
-                )
-                .join(" · ")}
-            </span>
-          </div>
-          <Link
-            href={buildConsoleHref("/compliance", currentQuery)}
-            className="font-medium text-amber-700 underline-offset-4 hover:underline dark:text-amber-300"
-          >
-            Review Compliance →
-          </Link>
-        </div>
-      ) : null}
-
-      {unpaidMonthlyUnits.length > 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 border border-sky-500/35 bg-sky-500/10 px-3 py-2 text-xs">
-          <div className="flex flex-wrap items-center gap-2">
-            <CalendarClock className="size-4 shrink-0 text-sky-600 dark:text-sky-400" />
-            <span>
-              <strong>
-                Rent Reminder ({monthlyRoll.monthLabel}):{" "}
-                {unpaidMonthlyUnits.length} occupied unit(s) still due
-              </strong>{" "}
-              —{" "}
-              {unpaidMonthlyUnits
-                .slice(0, 3)
-                .map((u) => `${u.unit.displayName} (${u.tenantDisplay})`)
-                .join(", ")}
-              {unpaidMonthlyUnits.length > 3
-                ? ` + ${unpaidMonthlyUnits.length - 3} more`
-                : ""}
-            </span>
-          </div>
-          <Link
-            href={buildConsoleHref("/ledger", currentQuery, { tab: "monthly" })}
-            className="font-medium text-sky-700 underline-offset-4 hover:underline dark:text-sky-300"
-          >
-            Open Monthly Rent Roll →
-          </Link>
-        </div>
-      ) : null}
-
-      {/* Core Business P&L KPIs: Income, Expenses, Tax, Net Profit */}
-      <BusinessPnlKpiStrip pnl={pnl} />
-
-      {/* Compact Operational & Occupancy Strip */}
-      <div className="grid gap-2.5 sm:grid-cols-3">
-        <div className="flex items-center justify-between border border-border bg-card px-3.5 py-2.5 text-xs">
-          <div className="flex items-center gap-2 text-muted-foreground">
-            <Building2 className="size-3.5" />
-            <span>Portfolio Occupancy</span>
-          </div>
-          <span className="font-mono font-semibold tabular-nums">
-            {model.totals.occupiedUnitCount} / {model.totals.unitCount} units (
-            {model.totals.occupancyRatePct}%)
-          </span>
-        </div>
-
-        <div className="flex items-center justify-between border border-border bg-card px-3.5 py-2.5 text-xs">
-          <span className="text-muted-foreground">Overdue Rent (Arrears)</span>
-          <span
-            className={`font-mono font-semibold tabular-nums ${
-              model.totals.activeArrearsMinorGbp > 0
-                ? "text-rose-600 dark:text-rose-400"
-                : "text-emerald-600 dark:text-emerald-400"
-            }`}
-          >
-            {model.totals.activeArrearsMinorGbp > 0
-              ? `-${formatMoneyFromGbp(model.totals.activeArrearsMinorGbp)}`
-              : "£0.00"}
-          </span>
-        </div>
-
-        <div className="flex items-center justify-between border border-border bg-card px-3.5 py-2.5 text-xs">
-          <span className="text-muted-foreground">Vacancy Loss (Void)</span>
-          <span className="font-mono font-semibold text-amber-600 tabular-nums dark:text-amber-400">
-            {formatMoneyFromGbp(model.totals.voidLossMinorGbp)} ({model.totals.vacantUnitCount} vacant)
-          </span>
-        </div>
-      </div>
-
-      {/* Monthly P&L Chart + Expense & Tax Category Breakdown */}
-      <MonthlyPnlCharts pnl={pnl} />
-
-      {/* Property Business P&L Rollup */}
-      <Card>
-        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 border-b">
-          <div>
-            <CardTitle className="text-sm">
-              Property Profit &amp; Loss (P&amp;L) Rollup ({ctx.period.shortLabel})
-            </CardTitle>
-            <CardDescription className="text-xs">
-              Income, expenses, tax, and net profit by property — click any
-              property to filter dashboard scope
+      {/* Simple 5-Metric Summary Strip */}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <Card size="sm">
+          <CardHeader className="pb-1">
+            <CardDescription className="text-[11px] uppercase tracking-wider">
+              Income (Gross)
             </CardDescription>
-          </div>
-          <Button
-            size="xs"
-            variant="outline"
-            nativeButton={false}
-            render={<Link href={buildConsoleHref("/properties", currentQuery)} />}
-          >
-            Properties &amp; Units
-            <ArrowRight className="size-3" />
-          </Button>
-        </CardHeader>
-        <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Property</TableHead>
-                <TableHead className="text-center">Occupancy</TableHead>
-                <TableHead className="text-right">Income</TableHead>
-                <TableHead className="text-right">Expenses</TableHead>
-                <TableHead className="text-right">Tax</TableHead>
-                <TableHead className="text-right">Net Profit</TableHead>
-                <TableHead className="text-right">Margin</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {pnl.propertyPnl.map((row) => (
-                <TableRow key={row.property.id}>
-                  <TableCell>
-                    <Link
-                      href={buildConsoleHref("/", currentQuery, {
-                        scope: `property:${row.property.id}`,
-                      })}
-                      className="font-medium hover:underline"
-                    >
-                      {row.property.name}
-                    </Link>
-                    <div className="font-mono text-[10px] text-muted-foreground">
-                      {row.property.code} · {row.unitCount} unit(s)
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-center font-mono text-xs">
-                    <Badge
-                      variant={
-                        row.occupiedCount < row.unitCount
-                          ? "secondary"
-                          : "outline"
-                      }
-                      className="font-mono text-[10px]"
-                    >
-                      {row.occupiedCount}/{row.unitCount}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-right font-mono text-xs font-medium text-emerald-600 tabular-nums dark:text-emerald-400">
-                    {formatMoneyFromGbp(row.incomeMinorGbp)}
-                  </TableCell>
-                  <TableCell className="text-right font-mono text-xs text-rose-600 tabular-nums dark:text-rose-400">
-                    {row.expenseMinorGbp > 0
-                      ? `-${formatMoneyFromGbp(row.expenseMinorGbp)}`
-                      : "—"}
-                  </TableCell>
-                  <TableCell className="text-right font-mono text-xs text-amber-600 tabular-nums dark:text-amber-400">
-                    {row.taxMinorGbp > 0
-                      ? `-${formatMoneyFromGbp(row.taxMinorGbp)}`
-                      : "—"}
-                  </TableCell>
-                  <TableCell
-                    className={`text-right font-mono text-xs font-semibold tabular-nums ${
-                      row.netProfitMinorGbp >= 0
-                        ? "text-emerald-600 dark:text-emerald-400"
-                        : "text-rose-600 dark:text-rose-400"
-                    }`}
-                  >
-                    {formatMoneyFromGbp(row.netProfitMinorGbp, { signed: true })}
-                  </TableCell>
-                  <TableCell className="text-right font-mono text-xs tabular-nums">
-                    {row.incomeMinorGbp > 0 ? `${row.marginPct}%` : "—"}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+            <CardTitle className="font-mono text-xl font-bold text-emerald-600 tabular-nums dark:text-emerald-400">
+              {formatMoneyFromGbp(totalIncomeMinor)}
+            </CardTitle>
+          </CardHeader>
+        </Card>
 
-      {/* Bottom 2-column Activity & Arrears */}
-      <div className="grid gap-4 lg:grid-cols-12">
-        <Card className="lg:col-span-7">
-          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 border-b">
+        <Card size="sm">
+          <CardHeader className="pb-1">
+            <CardDescription className="text-[11px] uppercase tracking-wider">
+              Commission
+            </CardDescription>
+            <CardTitle className="font-mono text-xl font-bold text-amber-600 tabular-nums dark:text-amber-400">
+              {formatMoneyFromGbp(totalCommissionMinor)}
+            </CardTitle>
+          </CardHeader>
+        </Card>
+
+        <Card size="sm">
+          <CardHeader className="pb-1">
+            <CardDescription className="text-[11px] uppercase tracking-wider">
+              Nett Income
+            </CardDescription>
+            <CardTitle className="font-mono text-xl font-bold text-emerald-700 tabular-nums dark:text-emerald-300">
+              {formatMoneyFromGbp(totalNettIncomeMinor)}
+            </CardTitle>
+          </CardHeader>
+        </Card>
+
+        <Card size="sm">
+          <CardHeader className="pb-1">
+            <CardDescription className="text-[11px] uppercase tracking-wider">
+              Expenses
+            </CardDescription>
+            <CardTitle className="font-mono text-xl font-bold text-rose-600 tabular-nums dark:text-rose-400">
+              {formatMoneyFromGbp(totalExpenseMinor)}
+            </CardTitle>
+          </CardHeader>
+        </Card>
+
+        <Card size="sm">
+          <CardHeader className="pb-1">
+            <CardDescription className="text-[11px] uppercase tracking-wider">
+              Nett After Expenses
+            </CardDescription>
+            <CardTitle
+              className={`font-mono text-xl font-bold tabular-nums ${
+                netBalanceMinor >= 0
+                  ? "text-emerald-600 dark:text-emerald-400"
+                  : "text-rose-600 dark:text-rose-400"
+              }`}
+            >
+              {formatMoneyFromGbp(netBalanceMinor, { signed: true })}
+            </CardTitle>
+          </CardHeader>
+        </Card>
+      </div>
+
+      {/* Quick Navigation Cards */}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Link
+          href={buildConsoleHref("/properties", currentQuery)}
+          className="flex items-center justify-between border border-border bg-card p-3 transition-colors hover:bg-muted/50"
+        >
+          <div className="flex items-center gap-2.5">
+            <Building2 className="size-4 text-muted-foreground" />
             <div>
-              <CardTitle className="text-sm">
-                Recent Cashbook Entries ({ctx.period.shortLabel})
-              </CardTitle>
+              <div className="text-xs font-semibold">Properties &amp; Flats</div>
+              <div className="text-[11px] text-muted-foreground">
+                Address, Flats, Mortgage
+              </div>
+            </div>
+          </div>
+          <ArrowRight className="size-3.5 text-muted-foreground" />
+        </Link>
+
+        <Link
+          href={buildConsoleHref("/tenancies", currentQuery)}
+          className="flex items-center justify-between border border-border bg-card p-3 transition-colors hover:bg-muted/50"
+        >
+          <div className="flex items-center gap-2.5">
+            <Users className="size-4 text-muted-foreground" />
+            <div>
+              <div className="text-xs font-semibold">Tenants</div>
+              <div className="text-[11px] text-muted-foreground">
+                Name, Flat, Rent, Deposit
+              </div>
+            </div>
+          </div>
+          <ArrowRight className="size-3.5 text-muted-foreground" />
+        </Link>
+
+        <Link
+          href={buildConsoleHref("/compliance", currentQuery)}
+          className="flex items-center justify-between border border-border bg-card p-3 transition-colors hover:bg-muted/50"
+        >
+          <div className="flex items-center gap-2.5">
+            <ShieldAlert className="size-4 text-muted-foreground" />
+            <div>
+              <div className="text-xs font-semibold">Certificates</div>
+              <div className="text-[11px] text-muted-foreground">
+                {dueCerts.length > 0
+                  ? `${dueCerts.length} expiring / expired`
+                  : "All certificates valid"}
+              </div>
+            </div>
+          </div>
+          <ArrowRight className="size-3.5 text-muted-foreground" />
+        </Link>
+
+        <Link
+          href={buildConsoleHref("/ledger", currentQuery)}
+          className="flex items-center justify-between border border-border bg-card p-3 transition-colors hover:bg-muted/50"
+        >
+          <div className="flex items-center gap-2.5">
+            <Receipt className="size-4 text-muted-foreground" />
+            <div>
+              <div className="text-xs font-semibold">Income &amp; Expenses</div>
+              <div className="text-[11px] text-muted-foreground">
+                Amount, Commission, Nett
+              </div>
+            </div>
+          </div>
+          <ArrowRight className="size-3.5 text-muted-foreground" />
+        </Link>
+      </div>
+
+      {/* Simple Income & Expenses Side-by-Side */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between border-b pb-3">
+            <div>
+              <CardTitle className="text-sm">Recent Income</CardTitle>
               <CardDescription className="text-xs">
-                Latest income, expenses, and tax logged by team members
+                Tenant, Amount, Commission &amp; Nett ({ctx.period.label})
               </CardDescription>
             </div>
             <Button
               size="xs"
               variant="outline"
               nativeButton={false}
-              render={<Link href={buildConsoleHref("/ledger", currentQuery)} />}
+              render={<Link href={buildConsoleHref("/ledger", currentQuery, { tab: "income" })} />}
             >
-              Open Full Cashbook
-              <ArrowRight className="size-3" />
+              View All
             </Button>
           </CardHeader>
           <CardContent className="p-0">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Entry &amp; Property</TableHead>
-                  <TableHead>By</TableHead>
+                  <TableHead>Tenant / Flat</TableHead>
                   <TableHead className="text-right">Amount</TableHead>
+                  <TableHead className="text-right">Comm.</TableHead>
+                  <TableHead className="text-right">Nett</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {pnl.transactions.length === 0 ? (
+                {recentIncome.length === 0 ? (
                   <TableRow>
-                    <TableCell
-                      colSpan={4}
-                      className="py-8 text-center text-xs text-muted-foreground"
-                    >
-                      No income, expenses, or tax recorded in {ctx.period.label}{" "}
-                      yet.
+                    <TableCell colSpan={4} className="py-6 text-center text-xs text-muted-foreground">
+                      No income recorded for {ctx.period.label}.
                     </TableCell>
                   </TableRow>
                 ) : (
-                  pnl.transactions.slice(0, 8).map((tx) => {
-                    const isInc = tx.kind === "income"
-                    const isTax = tx.kind === "tax"
+                  recentIncome.map((p) => {
+                    const unit = unitMap.get(p.unitId)
+                    const prop = unit ? propMap.get(unit.propertyId) : undefined
+                    const tenant = p.tenancyId ? tenancyMap.get(p.tenancyId) : undefined
+                    const comm = p.commissionMinorGbp ?? 0
+                    const nett = p.netMinorGbp ?? Math.max(0, p.amountMinorGbp - comm)
                     return (
-                      <TableRow key={`${tx.sourceTable}:${tx.id}`}>
-                        <TableCell className="font-mono text-[11px] whitespace-nowrap">
-                          {formatDisplayDate(tx.entryDate)}
-                        </TableCell>
-                        <TableCell className="max-w-[240px] whitespace-normal">
-                          <div className="text-xs font-medium">{tx.title}</div>
-                          <div className="text-[10px] text-muted-foreground">
-                            {tx.propertyName}
-                            {tx.unitLabel ? ` · ${tx.unitLabel}` : ""} ·{" "}
-                            {CATEGORY_LABELS[tx.category] ?? tx.category}
+                      <TableRow key={p.id}>
+                        <TableCell>
+                          <div className="text-xs font-medium">
+                            {tenant?.displayName ?? unit?.unitLabel ?? "Tenant"}
+                          </div>
+                          <div className="text-[11px] text-muted-foreground">
+                            {unit?.unitLabel ?? ""} · {prop?.name ?? ""} ·{" "}
+                            {formatDisplayDate(p.paymentDate)}
                           </div>
                         </TableCell>
-                        <TableCell>
-                          <Badge
-                            variant="secondary"
-                            className="font-mono text-[10px]"
-                          >
-                            {tx.createdBy}
-                          </Badge>
+                        <TableCell className="text-right font-mono text-xs tabular-nums">
+                          {formatMoneyFromGbp(p.amountMinorGbp)}
                         </TableCell>
-                        <TableCell
-                          className={`text-right font-mono text-xs font-semibold tabular-nums ${
-                            isInc
-                              ? "text-emerald-600 dark:text-emerald-400"
-                              : isTax
-                                ? "text-amber-600 dark:text-amber-400"
-                                : "text-rose-600 dark:text-rose-400"
-                          }`}
-                        >
-                          {tx.kind === "note"
-                            ? "—"
-                            : isInc
-                              ? `+${formatMoneyFromGbp(tx.amountMinorGbp)}`
-                              : `-${formatMoneyFromGbp(tx.amountMinorGbp)}`}
+                        <TableCell className="text-right font-mono text-xs text-amber-600 tabular-nums dark:text-amber-400">
+                          {comm > 0 ? formatMoneyFromGbp(comm) : "—"}
+                        </TableCell>
+                        <TableCell className="text-right font-mono text-xs font-semibold text-emerald-600 tabular-nums dark:text-emerald-400">
+                          {formatMoneyFromGbp(nett)}
                         </TableCell>
                       </TableRow>
                     )
@@ -425,71 +377,61 @@ export default async function ArpmsOverviewPage({
           </CardContent>
         </Card>
 
-        <Card className="lg:col-span-5">
-          <CardHeader className="border-b">
-            <CardTitle className="flex items-center gap-2 text-sm">
-              <AlertTriangle className="size-4 text-rose-600" />
-              Overdue Rent (Arrears)
-            </CardTitle>
-            <CardDescription className="text-xs">
-              Active tenant overdue balances (excluding vacant units)
-            </CardDescription>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between border-b pb-3">
+            <div>
+              <CardTitle className="text-sm">Recent Expenses</CardTitle>
+              <CardDescription className="text-xs">
+                Flat, Address, Description &amp; Amount ({ctx.period.label})
+              </CardDescription>
+            </div>
+            <Button
+              size="xs"
+              variant="outline"
+              nativeButton={false}
+              render={<Link href={buildConsoleHref("/ledger", currentQuery, { tab: "expenses" })} />}
+            >
+              View All
+            </Button>
           </CardHeader>
           <CardContent className="p-0">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Unit &amp; Tenant</TableHead>
-                  <TableHead className="text-right">Overdue (Arrears)</TableHead>
-                  {canEdit ? <TableHead className="text-right">Pay</TableHead> : null}
+                  <TableHead>Flat &amp; Address</TableHead>
+                  <TableHead>Description</TableHead>
+                  <TableHead className="text-right">Amount</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {model.arrearsWatchlist.length === 0 ? (
+                {recentExpenses.length === 0 ? (
                   <TableRow>
-                    <TableCell
-                      colSpan={canEdit ? 3 : 2}
-                      className="py-8 text-center text-xs text-muted-foreground"
-                    >
-                      No active tenancy arrears in this scope.
+                    <TableCell colSpan={3} className="py-6 text-center text-xs text-muted-foreground">
+                      No expenses recorded for {ctx.period.label}.
                     </TableCell>
                   </TableRow>
                 ) : (
-                  model.arrearsWatchlist.slice(0, 7).map((snap) => (
-                    <TableRow key={snap.unit.id}>
+                  recentExpenses.map((e) => (
+                    <TableRow key={`${e.sourceTable}:${e.id}`}>
                       <TableCell>
-                        <Link
-                          href={buildConsoleHref(
-                            `/units/${snap.unit.id}`,
-                            currentQuery
-                          )}
-                          className="text-xs font-medium hover:underline"
-                        >
-                          {snap.unit.displayName}
-                        </Link>
-                        <div className="text-[10px] text-muted-foreground">
-                          {snap.currentTenantDisplay}
+                        <div className="text-xs font-medium">
+                          {e.unitLabel || "Whole Property"}
+                        </div>
+                        <div className="text-[11px] text-muted-foreground">
+                          {e.propertyName} · {formatDisplayDate(e.entryDate)}
                         </div>
                       </TableCell>
-                      <TableCell className="text-right font-mono text-xs font-semibold text-rose-600 tabular-nums dark:text-rose-400">
-                        -{formatMoneyFromGbp(snap.activeArrearsMinorGbp)}
+                      <TableCell>
+                        <div className="text-xs">{e.title}</div>
+                        {e.notes ? (
+                          <div className="text-[11px] text-muted-foreground">
+                            {e.notes}
+                          </div>
+                        ) : null}
                       </TableCell>
-                      {canEdit ? (
-                        <TableCell className="text-right">
-                          <RecordPaymentDialog
-                            taxYearId={ctx.taxYear.id}
-                            properties={dataset.properties}
-                            units={dataset.units}
-                            tenancies={dataset.tenancies}
-                            defaultUnitId={snap.unit.id}
-                            trigger={
-                              <Button size="xs" variant="outline">
-                                Pay
-                              </Button>
-                            }
-                          />
-                        </TableCell>
-                      ) : null}
+                      <TableCell className="text-right font-mono text-xs font-semibold text-rose-600 tabular-nums dark:text-rose-400">
+                        {formatMoneyFromGbp(e.amountMinorGbp)}
+                      </TableCell>
                     </TableRow>
                   ))
                 )}
@@ -498,6 +440,61 @@ export default async function ArpmsOverviewPage({
           </CardContent>
         </Card>
       </div>
+
+      {/* Expiring Certificates (only shown if any are due/expired) */}
+      {dueCerts.length > 0 ? (
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between border-b pb-3">
+            <div>
+              <CardTitle className="text-sm">Certificates Needing Attention</CardTitle>
+              <CardDescription className="text-xs">
+                Expired or expiring within 45 days
+              </CardDescription>
+            </div>
+            <Button
+              size="xs"
+              variant="outline"
+              nativeButton={false}
+              render={<Link href={buildConsoleHref("/compliance", currentQuery)} />}
+            >
+              Manage Certificates
+            </Button>
+          </CardHeader>
+          <CardContent className="p-0">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Property / Flat</TableHead>
+                  <TableHead>Certificate</TableHead>
+                  <TableHead>Expires</TableHead>
+                  <TableHead>Status</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {dueCerts.map((c) => (
+                  <TableRow key={c.record.id}>
+                    <TableCell className="text-xs font-medium">
+                      {c.unit ? c.unit.displayName : c.property.name}
+                    </TableCell>
+                    <TableCell className="text-xs">{c.record.title}</TableCell>
+                    <TableCell className="font-mono text-xs">
+                      {formatDisplayDate(c.record.expiryDate)}
+                    </TableCell>
+                    <TableCell>
+                      <Badge
+                        variant={c.status === "expired" ? "destructive" : "secondary"}
+                        className="font-mono text-[10px] uppercase"
+                      >
+                        {c.status.replace("_", " ")}
+                      </Badge>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+      ) : null}
     </div>
   )
 }

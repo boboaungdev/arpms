@@ -22,6 +22,8 @@ export type ComplianceCertType =
   | "buildings_insurance"
   | "deposit_protection"
   | "hmo_license"
+  | "property_report"
+  | "emergency_lighting"
 
 export type OperationalEntryKind =
   | "income"
@@ -63,6 +65,9 @@ export interface Property {
   street: string
   city: string
   postcode: string
+  mortgageLender?: string
+  mortgageAmountMinorGbp?: number
+  mortgageTerm?: string
   notes: string
   createdBy?: string
   updatedBy?: string
@@ -140,6 +145,8 @@ export interface RentPayment {
   weekCommencing: string // YYYY-MM-DD Thursday bucket
   paymentDate: string // YYYY-MM-DD actual date received
   amountMinorGbp: number // Always non-negative integer pence
+  commissionMinorGbp?: number // Optional commission/fee in pence
+  netMinorGbp?: number // Nett amount (amount - commission) in pence
   paymentMethod: PaymentMethod
   payerType: PaymentPayerType
   referenceNo: string

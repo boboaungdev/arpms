@@ -61,6 +61,8 @@ export const rentPayments = pgTable("rent_payments", {
   weekCommencing: text("week_commencing").notNull(),
   paymentDate: text("payment_date").notNull(),
   amountMinorGbp: integer("amount_minor_gbp").notNull(),
+  commissionMinorGbp: integer("commission_minor_gbp").notNull().default(0),
+  netMinorGbp: integer("net_minor_gbp").notNull().default(0),
   paymentMethod: paymentMethodEnum("payment_method")
     .notNull()
     .default("bank_transfer"),

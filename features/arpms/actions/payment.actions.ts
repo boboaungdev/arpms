@@ -31,6 +31,16 @@ export async function recordRentPaymentAction(
     paymentDate: cleanStr(formData.get("paymentDate")),
     weekCommencing: cleanStr(formData.get("weekCommencing")) || undefined,
     amountMajor: formData.get("amountMajor"),
+    commissionMajor:
+      formData.get("commissionMajor") !== null &&
+      String(formData.get("commissionMajor")).trim() !== ""
+        ? formData.get("commissionMajor")
+        : 0,
+    netMajor:
+      formData.get("netMajor") !== null &&
+      String(formData.get("netMajor")).trim() !== ""
+        ? formData.get("netMajor")
+        : undefined,
     paymentMethod: cleanStr(formData.get("paymentMethod")) || "bank_transfer",
     payerType: cleanStr(formData.get("payerType")) || "tenant",
     referenceNo: cleanStr(formData.get("referenceNo")) || undefined,
@@ -61,6 +71,16 @@ export async function updateRentPaymentAction(
     paymentDate: cleanStr(formData.get("paymentDate")),
     weekCommencing: cleanStr(formData.get("weekCommencing")) || undefined,
     amountMajor: formData.get("amountMajor"),
+    commissionMajor:
+      formData.get("commissionMajor") !== null &&
+      String(formData.get("commissionMajor")).trim() !== ""
+        ? formData.get("commissionMajor")
+        : 0,
+    netMajor:
+      formData.get("netMajor") !== null &&
+      String(formData.get("netMajor")).trim() !== ""
+        ? formData.get("netMajor")
+        : undefined,
     paymentMethod: cleanStr(formData.get("paymentMethod")) || "bank_transfer",
     payerType: cleanStr(formData.get("payerType")) || "tenant",
     referenceNo: cleanStr(formData.get("referenceNo")) || undefined,

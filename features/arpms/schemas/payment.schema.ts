@@ -12,6 +12,18 @@ export const recordRentPaymentSchema = z.object({
     .finite("Invalid payment amount.")
     .positive("Payment amount must be greater than 0.")
     .max(10_000_000, "Amount exceeds safe limit."),
+  commissionMajor: z.coerce
+    .number()
+    .finite("Invalid commission amount.")
+    .min(0, "Commission cannot be negative.")
+    .max(10_000_000, "Amount exceeds safe limit.")
+    .default(0),
+  netMajor: z.coerce
+    .number()
+    .finite("Invalid nett amount.")
+    .min(0, "Nett amount cannot be negative.")
+    .max(10_000_000, "Amount exceeds safe limit.")
+    .optional(),
   paymentMethod: z.enum([
     "bank_transfer",
     "standing_order",

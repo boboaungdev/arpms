@@ -36,6 +36,13 @@ export async function createPropertyAction(
     street: cleanStr(formData.get("street")),
     city: cleanStr(formData.get("city")),
     postcode: cleanStr(formData.get("postcode")),
+    mortgageLender: cleanStr(formData.get("mortgageLender")) || undefined,
+    mortgageAmountMajor:
+      formData.get("mortgageAmountMajor") !== null &&
+      String(formData.get("mortgageAmountMajor")).trim() !== ""
+        ? formData.get("mortgageAmountMajor")
+        : undefined,
+    mortgageTerm: cleanStr(formData.get("mortgageTerm")) || undefined,
     notes: cleanStr(formData.get("notes")) || undefined,
   })
 
@@ -64,6 +71,13 @@ export async function updatePropertyAction(
     street: cleanStr(formData.get("street")),
     city: cleanStr(formData.get("city")),
     postcode: cleanStr(formData.get("postcode")),
+    mortgageLender: cleanStr(formData.get("mortgageLender")) || undefined,
+    mortgageAmountMajor:
+      formData.get("mortgageAmountMajor") !== null &&
+      String(formData.get("mortgageAmountMajor")).trim() !== ""
+        ? formData.get("mortgageAmountMajor")
+        : undefined,
+    mortgageTerm: cleanStr(formData.get("mortgageTerm")) || undefined,
     notes: cleanStr(formData.get("notes")) || undefined,
   })
 

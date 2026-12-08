@@ -5,6 +5,14 @@ export const createPropertySchema = z.object({
   street: z.string().trim().min(2, "Street address is required.").max(200),
   city: z.string().trim().min(2, "City is required.").max(80),
   postcode: z.string().trim().min(2, "Postcode is required.").max(24),
+  mortgageLender: z.string().trim().max(120).optional(),
+  mortgageAmountMajor: z.coerce
+    .number()
+    .finite("Invalid mortgage amount.")
+    .min(0, "Mortgage amount cannot be negative.")
+    .max(50_000_000, "Amount exceeds safe limit.")
+    .optional(),
+  mortgageTerm: z.string().trim().max(80).optional(),
   notes: z.string().trim().max(2000).optional(),
 })
 

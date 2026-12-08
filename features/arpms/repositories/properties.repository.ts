@@ -16,6 +16,9 @@ function mapDbProperty(row: typeof properties.$inferSelect): Property {
     street: row.street,
     city: row.city,
     postcode: row.postcode,
+    mortgageLender: row.mortgageLender,
+    mortgageAmountMinorGbp: row.mortgageAmountMinorGbp,
+    mortgageTerm: row.mortgageTerm,
     notes: row.notes,
     createdBy: row.createdBy,
     updatedBy: row.updatedBy ?? undefined,
@@ -65,6 +68,9 @@ export async function insertProperty(prop: Property): Promise<Property> {
       street: prop.street,
       city: prop.city,
       postcode: prop.postcode,
+      mortgageLender: prop.mortgageLender ?? "",
+      mortgageAmountMinorGbp: prop.mortgageAmountMinorGbp ?? 0,
+      mortgageTerm: prop.mortgageTerm ?? "",
       notes: prop.notes,
       createdBy: prop.createdBy ?? "system",
       updatedBy: prop.updatedBy ?? prop.createdBy ?? "system",
@@ -84,6 +90,15 @@ export async function updatePropertyFields(
   if (patch.street !== undefined) updateData.street = patch.street
   if (patch.city !== undefined) updateData.city = patch.city
   if (patch.postcode !== undefined) updateData.postcode = patch.postcode
+  if (patch.mortgageLender !== undefined) {
+    updateData.mortgageLender = patch.mortgageLender
+  }
+  if (patch.mortgageAmountMinorGbp !== undefined) {
+    updateData.mortgageAmountMinorGbp = patch.mortgageAmountMinorGbp
+  }
+  if (patch.mortgageTerm !== undefined) {
+    updateData.mortgageTerm = patch.mortgageTerm
+  }
   if (patch.notes !== undefined) updateData.notes = patch.notes
   if (patch.updatedBy !== undefined) updateData.updatedBy = patch.updatedBy
   if (Object.keys(updateData).length === 0) return null

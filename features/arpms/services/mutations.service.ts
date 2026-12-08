@@ -131,6 +131,11 @@ export async function recordRentPaymentService(
   const resolvedTaxYear = matchedByDate ?? matchedByInput ?? allTaxYears[0]
 
   const amountMinorGbp = parseMajorToMinor(input.amountMajor)
+  const commissionMinorGbp = parseMajorToMinor(input.commissionMajor ?? 0)
+  const netMinorGbp =
+    input.netMajor !== undefined
+      ? parseMajorToMinor(input.netMajor)
+      : Math.max(0, amountMinorGbp - commissionMinorGbp)
 
   const wcomm =
     input.weekCommencing && isValidIsoDate(input.weekCommencing)
@@ -156,6 +161,8 @@ export async function recordRentPaymentService(
     weekCommencing: wcomm,
     paymentDate: input.paymentDate,
     amountMinorGbp,
+    commissionMinorGbp,
+    netMinorGbp,
     paymentMethod: input.paymentMethod,
     payerType: input.payerType,
     referenceNo,
@@ -211,6 +218,11 @@ export async function updateRentPaymentService(
     allTaxYears[0]
 
   const amountMinorGbp = parseMajorToMinor(input.amountMajor)
+  const commissionMinorGbp = parseMajorToMinor(input.commissionMajor ?? 0)
+  const netMinorGbp =
+    input.netMajor !== undefined
+      ? parseMajorToMinor(input.netMajor)
+      : Math.max(0, amountMinorGbp - commissionMinorGbp)
   const wcomm =
     input.weekCommencing && isValidIsoDate(input.weekCommencing)
       ? input.weekCommencing
@@ -233,6 +245,8 @@ export async function updateRentPaymentService(
     weekCommencing: wcomm,
     paymentDate: input.paymentDate,
     amountMinorGbp,
+    commissionMinorGbp,
+    netMinorGbp,
     paymentMethod: input.paymentMethod,
     payerType: input.payerType,
     referenceNo: input.referenceNo ?? existing.referenceNo,
@@ -305,6 +319,9 @@ export async function createPropertyService(
     street: input.street,
     city: input.city,
     postcode: input.postcode,
+    mortgageLender: input.mortgageLender ?? "",
+    mortgageAmountMinorGbp: parseMajorToMinor(input.mortgageAmountMajor ?? 0),
+    mortgageTerm: input.mortgageTerm ?? "",
     notes: input.notes ?? "",
     createdBy: actor.username,
     updatedBy: actor.username,
@@ -339,6 +356,12 @@ export async function updatePropertyService(
     street: input.street,
     city: input.city,
     postcode: input.postcode,
+    mortgageLender: input.mortgageLender ?? "",
+    mortgageAmountMinorGbp:
+      input.mortgageAmountMajor !== undefined
+        ? parseMajorToMinor(input.mortgageAmountMajor)
+        : existing.mortgageAmountMinorGbp ?? 0,
+    mortgageTerm: input.mortgageTerm ?? "",
     notes: input.notes ?? "",
     updatedBy: actor.username,
   })

@@ -33,6 +33,11 @@ function mapDbCharge(
 }
 
 function mapDbPayment(row: typeof rentPayments.$inferSelect): RentPayment {
+  const commissionMinorGbp = row.commissionMinorGbp ?? 0
+  const netMinorGbp =
+    row.netMinorGbp && row.netMinorGbp !== 0
+      ? row.netMinorGbp
+      : Math.max(0, row.amountMinorGbp - commissionMinorGbp)
   return {
     id: row.id,
     taxYearId: row.taxYearId,
@@ -41,6 +46,8 @@ function mapDbPayment(row: typeof rentPayments.$inferSelect): RentPayment {
     weekCommencing: row.weekCommencing,
     paymentDate: row.paymentDate,
     amountMinorGbp: row.amountMinorGbp,
+    commissionMinorGbp,
+    netMinorGbp,
     paymentMethod: row.paymentMethod,
     payerType: row.payerType,
     referenceNo: row.referenceNo,
@@ -210,6 +217,10 @@ export async function insertRentPayment(
       weekCommencing: payment.weekCommencing,
       paymentDate: payment.paymentDate,
       amountMinorGbp: payment.amountMinorGbp,
+      commissionMinorGbp: payment.commissionMinorGbp ?? 0,
+      netMinorGbp:
+        payment.netMinorGbp ??
+        Math.max(0, payment.amountMinorGbp - (payment.commissionMinorGbp ?? 0)),
       paymentMethod: payment.paymentMethod,
       payerType: payment.payerType,
       referenceNo: payment.referenceNo,
@@ -241,6 +252,8 @@ export async function updateRentPaymentFields(
     weekCommencing: string
     paymentDate: string
     amountMinorGbp: number
+    commissionMinorGbp?: number
+    netMinorGbp?: number
     paymentMethod: RentPayment["paymentMethod"]
     payerType: RentPayment["payerType"]
     referenceNo: string
@@ -259,6 +272,10 @@ export async function updateRentPaymentFields(
       weekCommencing: patch.weekCommencing,
       paymentDate: patch.paymentDate,
       amountMinorGbp: patch.amountMinorGbp,
+      commissionMinorGbp: patch.commissionMinorGbp ?? 0,
+      netMinorGbp:
+        patch.netMinorGbp ??
+        Math.max(0, patch.amountMinorGbp - (patch.commissionMinorGbp ?? 0)),
       paymentMethod: patch.paymentMethod,
       payerType: patch.payerType,
       referenceNo: patch.referenceNo,

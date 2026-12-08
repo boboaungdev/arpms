@@ -10,6 +10,11 @@ export const properties = pgTable("properties", {
   street: text("street").notNull(),
   city: text("city").notNull(),
   postcode: text("postcode").notNull(),
+  mortgageLender: text("mortgage_lender").notNull().default(""),
+  mortgageAmountMinorGbp: integer("mortgage_amount_minor_gbp")
+    .notNull()
+    .default(0),
+  mortgageTerm: text("mortgage_term").notNull().default(""),
   notes: text("notes").notNull().default(""),
   createdBy: text("created_by").notNull().default("system"),
   updatedBy: text("updated_by"),

@@ -43,16 +43,15 @@ import { getReferenceTodayIso } from "@/lib/format/date"
 import { formatMajorInput } from "@/lib/format/money"
 
 const CERT_TYPE_OPTIONS = [
-  { value: "epc", label: "Energy Performance Certificate (EPC)" },
-  { value: "gas_safety", label: "Gas Safety Certificate (CP12)" },
-  { value: "eicr", label: "Electrical Safety Certificate (EICR)" },
-  { value: "fire_insurance", label: "Fire Insurance" },
-  { value: "buildings_insurance", label: "Buildings Insurance" },
-  { value: "deposit_protection", label: "Deposit Protection Certificate" },
-  {
-    value: "hmo_license",
-    label: "Houses in Multiple Occupation (HMO) License",
-  },
+  { value: "epc", label: "EPC (Property)" },
+  { value: "eicr", label: "EICR / Electrical Safety" },
+  { value: "gas_safety", label: "Gas Cert (CP12)" },
+  { value: "buildings_insurance", label: "Insurance (Buildings)" },
+  { value: "fire_insurance", label: "Insurance (Fire)" },
+  { value: "property_report", label: "Property Report" },
+  { value: "emergency_lighting", label: "Emergency Lighting Cert" },
+  { value: "deposit_protection", label: "Deposit Protection" },
+  { value: "hmo_license", label: "HMO License" },
 ]
 
 function ComplianceFormInner({
