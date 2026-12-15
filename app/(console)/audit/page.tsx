@@ -16,11 +16,8 @@ import type {
 import { requireAdminSession } from "@/features/auth/services/session.service"
 import { listAuthUsersService } from "@/features/auth/services/user-management.service"
 import { isOwnerRole } from "@/features/auth/types/auth.types"
+import { formatDisplayDateTimeSeconds } from "@/lib/format/date"
 import { buildConsoleHref } from "@/lib/format/url"
-
-function formatUtcDateTime(iso: string): string {
-  return iso.slice(0, 19).replace("T", " ")
-}
 
 function actionBadgeClass(action: AuditAction): string {
   if (action === "delete" || action === "vacate") {
@@ -128,7 +125,7 @@ export default async function AuditLogPage({
                     {log.action.replace("_", " ")}
                   </span>
                   <span className="font-mono text-sm font-bold text-slate-600">
-                    {formatUtcDateTime(log.createdAt)}
+                    {formatDisplayDateTimeSeconds(log.createdAt)}
                   </span>
                 </div>
                 <div className="text-base font-bold text-slate-900">
@@ -149,7 +146,7 @@ export default async function AuditLogPage({
             <thead>
               <tr className="border-b-2 border-slate-300 bg-slate-50">
                 <th className="p-2.5 text-xs font-bold uppercase text-slate-900 lg:p-3 lg:text-sm">
-                  TIME (UTC)
+                  DATE &amp; TIME
                 </th>
                 <th className="p-2.5 text-xs font-bold uppercase text-slate-900 lg:p-3 lg:text-sm">
                   USER
@@ -179,7 +176,7 @@ export default async function AuditLogPage({
                 pagedLogs.map((log) => (
                   <tr key={log.id} className="hover:bg-slate-50">
                     <td className="p-2.5 font-mono text-xs font-bold whitespace-nowrap text-slate-700 lg:p-3 lg:text-sm">
-                      {formatUtcDateTime(log.createdAt)}
+                      {formatDisplayDateTimeSeconds(log.createdAt)}
                     </td>
                     <td className="p-2.5 lg:p-3">
                       <div className="font-mono text-sm font-bold text-slate-900 lg:text-base">

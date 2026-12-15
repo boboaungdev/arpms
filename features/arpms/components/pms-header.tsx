@@ -5,6 +5,7 @@ import Link from "next/link"
 import { Home, LogOut, User } from "lucide-react"
 
 import { APP_CONSTANTS } from "@/constants/app"
+import { PmsLiveClock } from "@/features/arpms/components/pms-live-clock"
 import { logoutAction } from "@/features/auth/actions/auth.actions"
 import type { AuthUserDto } from "@/features/auth/types/auth.types"
 
@@ -39,6 +40,8 @@ export function PmsHeader({
         </Link>
 
         <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
+          <PmsLiveClock />
+
           <Link
             href="/"
             prefetch

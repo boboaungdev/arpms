@@ -24,7 +24,10 @@ import {
 } from "@/features/arpms/services/context.service"
 import { CATEGORY_LABELS } from "@/features/arpms/types/categories"
 import { requireSession } from "@/features/auth/services/session.service"
-import { formatDisplayDate } from "@/lib/format/date"
+import {
+  formatDisplayDate,
+  formatDisplayTime24,
+} from "@/lib/format/date"
 import { formatMoneyFromGbp } from "@/lib/format/money"
 import { buildConsoleHref } from "@/lib/format/url"
 
@@ -330,7 +333,10 @@ export default async function RecordsListPage({
                         {row.kind}
                       </span>
                       <span className="font-mono text-sm font-bold text-slate-600">
-                        {formatDisplayDate(row.entryDate)}
+                        {formatDisplayDate(row.entryDate)}{" "}
+                        <span className="font-semibold text-slate-500">
+                          ({formatDisplayTime24(row.createdAt)})
+                        </span>
                       </span>
                     </div>
                     <div className="mt-1 text-lg font-bold text-slate-900">
@@ -426,8 +432,13 @@ export default async function RecordsListPage({
               ) : (
                 pagedRows.map((row) => (
                   <tr key={`${row.kind}-${row.id}`} className="hover:bg-slate-50">
-                    <td className="p-2.5 font-mono text-sm font-bold whitespace-nowrap text-slate-900 lg:p-3 lg:text-base">
-                      {formatDisplayDate(row.entryDate)}
+                    <td className="p-2.5 font-mono whitespace-nowrap lg:p-3">
+                      <div className="text-sm font-bold text-slate-900 lg:text-base">
+                        {formatDisplayDate(row.entryDate)}
+                      </div>
+                      <div className="text-xs font-semibold text-slate-500">
+                        {formatDisplayTime24(row.createdAt)}
+                      </div>
                     </td>
                     <td className="p-2.5 lg:p-3">
                       <span

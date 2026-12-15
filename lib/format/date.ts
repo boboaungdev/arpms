@@ -266,6 +266,26 @@ export function formatShortDate(isoDate: string): string {
   return format(parseISO(isoDate), "dd/MM")
 }
 
+function toValidDate(value: string | Date): Date | null {
+  const d = value instanceof Date ? value : new Date(value)
+  return Number.isNaN(d.getTime()) ? null : d
+}
+
+export function formatDisplayDateTime(value: string | Date): string {
+  const d = toValidDate(value)
+  return d ? format(d, "dd/MM/yyyy HH:mm") : String(value)
+}
+
+export function formatDisplayDateTimeSeconds(value: string | Date): string {
+  const d = toValidDate(value)
+  return d ? format(d, "dd/MM/yyyy HH:mm:ss") : String(value)
+}
+
+export function formatDisplayTime24(value: string | Date): string {
+  const d = toValidDate(value)
+  return d ? format(d, "HH:mm") : ""
+}
+
 export function formatMonthYear(yearMonth: string): string {
   if (!/^\d{4}-\d{2}$/.test(yearMonth)) return yearMonth
   return format(parseISO(`${yearMonth}-01`), "MMMM yyyy")

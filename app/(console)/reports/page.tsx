@@ -13,7 +13,10 @@ import {
 import { CATEGORY_LABELS } from "@/features/arpms/types/categories"
 import { requireSession } from "@/features/auth/services/session.service"
 import { canPrintReports } from "@/features/auth/types/auth.types"
-import { formatDisplayDate, getReferenceTodayIso } from "@/lib/format/date"
+import {
+  formatDisplayDate,
+  formatDisplayDateTime,
+} from "@/lib/format/date"
 import { formatMoneyFromGbp } from "@/lib/format/money"
 
 interface PrintStatementRow {
@@ -207,7 +210,7 @@ export default async function ReportsPage({
       : `${formatDisplayDate(ctx.period.startDate)} to ${formatDisplayDate(ctx.period.endDate)}`
 
   const flatScopeText = selectedUnit ? selectedUnit.displayName : "All Flats"
-  const printedDateText = formatDisplayDate(getReferenceTodayIso())
+  const printedDateText = formatDisplayDateTime(new Date())
 
   return (
     <ArpmsReportToolbar
