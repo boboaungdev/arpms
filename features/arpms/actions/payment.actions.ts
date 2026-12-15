@@ -1,6 +1,6 @@
 "use server"
 
-import { revalidatePath } from "next/cache"
+import { invalidateArpmsCaches } from "@/features/arpms/services/cache.service"
 
 import {
   deleteRentPaymentSchema,
@@ -55,7 +55,7 @@ export async function recordRentPaymentAction(
   }
 
   const res = await recordRentPaymentService(parsed.data, auth.user)
-  if (res.ok) revalidatePath("/", "layout")
+  if (res.ok) invalidateArpmsCaches({ portfolio: true, audit: true })
   return res
 }
 
@@ -95,7 +95,7 @@ export async function updateRentPaymentAction(
   }
 
   const res = await updateRentPaymentService(parsed.data, auth.user)
-  if (res.ok) revalidatePath("/", "layout")
+  if (res.ok) invalidateArpmsCaches({ portfolio: true, audit: true })
   return res
 }
 
@@ -110,6 +110,6 @@ export async function deleteRentPaymentAction(
   }
 
   const res = await deleteRentPaymentService(parsed.data.paymentId, auth.user)
-  if (res.ok) revalidatePath("/", "layout")
+  if (res.ok) invalidateArpmsCaches({ portfolio: true, audit: true })
   return res
 }

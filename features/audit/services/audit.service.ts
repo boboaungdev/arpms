@@ -1,3 +1,6 @@
+import { unstable_cache } from "next/cache"
+
+import { ARPMS_CACHE_TAGS } from "@/features/arpms/services/cache.service"
 import {
   findAuditLogs,
   insertAuditLog,
@@ -36,8 +39,34 @@ export async function recordAuditLog(params: RecordAuditParams): Promise<void> {
   })
 }
 
+const fetchAuditLogsCached = unstable_cache(
+  async (
+    actorUsername: string,
+    entityType: string,
+    action: string,
+    query: string,
+    limit: number
+  ): Promise<AuditLogDto[]> => {
+    return findAuditLogs({
+      actorUsername: actorUsername || undefined,
+      entityType: (entityType || undefined) as AuditEntityType | undefined,
+      action: (action || undefined) as AuditAction | undefined,
+      query: query || undefined,
+      limit,
+    })
+  },
+  ["arpms-audit-logs"],
+  { tags: [ARPMS_CACHE_TAGS.AUDIT], revalidate: 120 }
+)
+
 export async function listAuditLogsService(
   filter?: AuditLogFilter
 ): Promise<AuditLogDto[]> {
-  return findAuditLogs(filter)
+  return fetchAuditLogsCached(
+    filter?.actorUsername ?? "",
+    filter?.entityType ?? "",
+    filter?.action ?? "",
+    filter?.query ?? "",
+    filter?.limit ?? 120
+  )
 }

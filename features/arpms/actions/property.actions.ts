@@ -1,6 +1,6 @@
 "use server"
 
-import { revalidatePath } from "next/cache"
+import { invalidateArpmsCaches } from "@/features/arpms/services/cache.service"
 
 import {
   createPropertySchema,
@@ -54,7 +54,7 @@ export async function createPropertyAction(
   }
 
   const res = await createPropertyService(parsed.data, auth.user)
-  if (res.ok) revalidatePath("/", "layout")
+  if (res.ok) invalidateArpmsCaches({ portfolio: true, audit: true })
   return res
 }
 
@@ -89,7 +89,7 @@ export async function updatePropertyAction(
   }
 
   const res = await updatePropertyService(parsed.data, auth.user)
-  if (res.ok) revalidatePath("/", "layout")
+  if (res.ok) invalidateArpmsCaches({ portfolio: true, audit: true })
   return res
 }
 
@@ -107,7 +107,7 @@ export async function deletePropertyAction(
   }
 
   const res = await deletePropertyService(parsed.data.propertyId, auth.user)
-  if (res.ok) revalidatePath("/", "layout")
+  if (res.ok) invalidateArpmsCaches({ portfolio: true, audit: true })
   return res
 }
 
@@ -143,7 +143,7 @@ export async function createUnitAction(
   }
 
   const res = await createUnitService(parsed.data, auth.user)
-  if (res.ok) revalidatePath("/", "layout")
+  if (res.ok) invalidateArpmsCaches({ portfolio: true, audit: true })
   return res
 }
 
@@ -180,7 +180,7 @@ export async function updateUnitAction(
   }
 
   const res = await updateUnitService(parsed.data, auth.user)
-  if (res.ok) revalidatePath("/", "layout")
+  if (res.ok) invalidateArpmsCaches({ portfolio: true, audit: true })
   return res
 }
 
@@ -196,6 +196,6 @@ export async function deleteUnitAction(unitId: string): Promise<ActionResult> {
   }
 
   const res = await deleteUnitService(parsed.data.unitId, auth.user)
-  if (res.ok) revalidatePath("/", "layout")
+  if (res.ok) invalidateArpmsCaches({ portfolio: true, audit: true })
   return res
 }

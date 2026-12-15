@@ -1,11 +1,9 @@
-import { Suspense } from "react"
 import Image from "next/image"
 
 import {
   ArpmsReportToolbar,
   type PrintRecordType,
 } from "@/features/arpms/components/a4-reports"
-import { ReportsSkeleton } from "@/features/arpms/components/page-skeletons"
 import { getPortfolioDataset } from "@/features/arpms/repositories/settings.repository"
 import {
   pickParam,
@@ -212,15 +210,14 @@ export default async function ReportsPage({
   const printedDateText = formatDisplayDate(getReferenceTodayIso())
 
   return (
-    <Suspense fallback={<ReportsSkeleton />}>
-      <ArpmsReportToolbar
-        recordType={recordType}
-        period={ctx.period}
-        properties={dataset.properties}
-        units={dataset.units}
-        selectedUnitId={selectedUnitId}
-        canPrint={canPrint}
-      >
+    <ArpmsReportToolbar
+      recordType={recordType}
+      period={ctx.period}
+      properties={dataset.properties}
+      units={dataset.units}
+      selectedUnitId={selectedUnitId}
+      canPrint={canPrint}
+    >
         <article className="a4-sheet flex flex-col justify-between bg-white text-xs leading-normal text-neutral-950">
           <div className="space-y-5">
             {/* Simple Classic Letterhead Header */}
@@ -618,9 +615,8 @@ export default async function ReportsPage({
                 <span className="inline-block w-44 border-b border-neutral-700" />
               </div>
             </div>
-          </footer>
-        </article>
-      </ArpmsReportToolbar>
-    </Suspense>
+        </footer>
+      </article>
+    </ArpmsReportToolbar>
   )
 }

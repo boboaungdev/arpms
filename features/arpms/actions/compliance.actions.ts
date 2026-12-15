@@ -1,6 +1,6 @@
 "use server"
 
-import { revalidatePath } from "next/cache"
+import { invalidateArpmsCaches } from "@/features/arpms/services/cache.service"
 
 import {
   createComplianceRecordSchema,
@@ -56,7 +56,7 @@ export async function createComplianceRecordAction(
   }
 
   const res = await createComplianceRecordService(parsed.data, auth.user)
-  if (res.ok) revalidatePath("/", "layout")
+  if (res.ok) invalidateArpmsCaches({ portfolio: true, audit: true })
   return res
 }
 
@@ -90,7 +90,7 @@ export async function updateComplianceRecordAction(
   }
 
   const res = await updateComplianceRecordService(parsed.data, auth.user)
-  if (res.ok) revalidatePath("/", "layout")
+  if (res.ok) invalidateArpmsCaches({ portfolio: true, audit: true })
   return res
 }
 
@@ -117,7 +117,7 @@ export async function markComplianceRenewedAction(
     parsed.data.newExpiryDate,
     auth.user
   )
-  if (res.ok) revalidatePath("/", "layout")
+  if (res.ok) invalidateArpmsCaches({ portfolio: true, audit: true })
   return res
 }
 
@@ -134,7 +134,7 @@ export async function deleteComplianceRecordAction(
     parsed.data.recordId,
     auth.user
   )
-  if (res.ok) revalidatePath("/", "layout")
+  if (res.ok) invalidateArpmsCaches({ portfolio: true, audit: true })
   return res
 }
 
@@ -166,7 +166,7 @@ export async function createOperationalEntryAction(
   }
 
   const res = await createOperationalEntryService(parsed.data, auth.user)
-  if (res.ok) revalidatePath("/", "layout")
+  if (res.ok) invalidateArpmsCaches({ portfolio: true, audit: true })
   return res
 }
 
@@ -199,7 +199,7 @@ export async function updateOperationalEntryAction(
   }
 
   const res = await updateOperationalEntryService(parsed.data, auth.user)
-  if (res.ok) revalidatePath("/", "layout")
+  if (res.ok) invalidateArpmsCaches({ portfolio: true, audit: true })
   return res
 }
 
@@ -216,6 +216,6 @@ export async function deleteOperationalEntryAction(
     parsed.data.entryId,
     auth.user
   )
-  if (res.ok) revalidatePath("/", "layout")
+  if (res.ok) invalidateArpmsCaches({ portfolio: true, audit: true })
   return res
 }

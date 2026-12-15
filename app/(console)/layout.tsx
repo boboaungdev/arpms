@@ -1,11 +1,8 @@
-import { Suspense } from "react"
-
 import { ActionToastProvider } from "@/features/arpms/components/action-toast"
 import {
   ConsoleMainStage,
   NavigationTransitionProvider,
 } from "@/features/arpms/components/navigation-transition"
-import { ConsoleTopbarSkeleton } from "@/features/arpms/components/page-skeletons"
 import { PmsHeader } from "@/features/arpms/components/pms-header"
 import { getPortfolioDataset } from "@/features/arpms/repositories/settings.repository"
 import { requireSession } from "@/features/auth/services/session.service"
@@ -34,9 +31,7 @@ export default async function ConsoleLayout({
     <ActionToastProvider>
       <NavigationTransitionProvider>
         <div className="print-reset-layout flex min-h-dvh w-full flex-col overflow-x-clip bg-slate-100 text-slate-900">
-          <Suspense fallback={<ConsoleTopbarSkeleton />}>
-            <PmsHeaderLoader currentUser={session.user} />
-          </Suspense>
+          <PmsHeaderLoader currentUser={session.user} />
 
           <div className="print-reset-layout mx-auto w-full max-w-6xl flex-1">
             <ConsoleMainStage>{children}</ConsoleMainStage>

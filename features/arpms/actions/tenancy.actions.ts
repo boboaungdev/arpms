@@ -1,6 +1,6 @@
 "use server"
 
-import { revalidatePath } from "next/cache"
+import { invalidateArpmsCaches } from "@/features/arpms/services/cache.service"
 
 import {
   deleteTenancySchema,
@@ -58,7 +58,7 @@ export async function moveInTenancyAction(
   }
 
   const res = await moveInTenancyService(parsed.data, auth.user)
-  if (res.ok) revalidatePath("/", "layout")
+  if (res.ok) invalidateArpmsCaches({ portfolio: true, audit: true })
   return res
 }
 
@@ -111,7 +111,7 @@ export async function updateTenancyAction(
   }
 
   const res = await updateTenancyService(parsed.data, auth.user)
-  if (res.ok) revalidatePath("/", "layout")
+  if (res.ok) invalidateArpmsCaches({ portfolio: true, audit: true })
   return res
 }
 
@@ -134,7 +134,7 @@ export async function vacateUnitAction(
     parsed.data.leaveDateIso,
     auth.user
   )
-  if (res.ok) revalidatePath("/", "layout")
+  if (res.ok) invalidateArpmsCaches({ portfolio: true, audit: true })
   return res
 }
 
@@ -152,6 +152,6 @@ export async function deleteTenancyAction(
   }
 
   const res = await deleteTenancyService(parsed.data.tenancyId, auth.user)
-  if (res.ok) revalidatePath("/", "layout")
+  if (res.ok) invalidateArpmsCaches({ portfolio: true, audit: true })
   return res
 }

@@ -1,6 +1,6 @@
 "use server"
 
-import { revalidatePath } from "next/cache"
+import { invalidateArpmsCaches } from "@/features/arpms/services/cache.service"
 
 import {
   adminUpdatePasswordSchema,
@@ -50,7 +50,7 @@ export async function createUserAction(
   }
 
   const res = await createUserService(auth.user, parsed.data)
-  if (res.ok) revalidatePath("/settings")
+  if (res.ok) invalidateArpmsCaches({ audit: true, path: "/settings" })
   return res
 }
 
@@ -70,7 +70,7 @@ export async function updateUserRoleAction(
   }
 
   const res = await updateUserRoleService(auth.user, parsed.data)
-  if (res.ok) revalidatePath("/", "layout")
+  if (res.ok) invalidateArpmsCaches({ audit: true })
   return res
 }
 
@@ -94,7 +94,7 @@ export async function adminUpdateUsernameAction(
   }
 
   const res = await adminUpdateUsernameService(auth.user, parsed.data)
-  if (res.ok) revalidatePath("/", "layout")
+  if (res.ok) invalidateArpmsCaches({ audit: true })
   return res
 }
 
@@ -121,7 +121,7 @@ export async function adminUpdatePasswordAction(
   }
 
   const res = await adminUpdatePasswordService(auth.user, parsed.data)
-  if (res.ok) revalidatePath("/settings")
+  if (res.ok) invalidateArpmsCaches({ audit: true, path: "/settings" })
   return res
 }
 
@@ -140,7 +140,7 @@ export async function revokeUserSessionAction(
   }
 
   const res = await revokeUserSessionService(auth.user, parsed.data)
-  if (res.ok) revalidatePath("/settings")
+  if (res.ok) invalidateArpmsCaches({ audit: true, path: "/settings" })
   return res
 }
 
@@ -159,6 +159,6 @@ export async function deleteUserAction(
   }
 
   const res = await deleteUserService(auth.user, parsed.data)
-  if (res.ok) revalidatePath("/settings")
+  if (res.ok) invalidateArpmsCaches({ audit: true, path: "/settings" })
   return res
 }

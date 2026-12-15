@@ -1,6 +1,6 @@
 "use server"
 
-import { revalidatePath } from "next/cache"
+import { invalidateArpmsCaches } from "@/features/arpms/services/cache.service"
 
 import {
   importCsvDirectorySchema,
@@ -28,7 +28,7 @@ export async function runNextWeekAutomationAction(
   const auth = await requireAdminActionSession()
   if (!auth.ok) return { ok: false, message: auth.message }
   const res = await generateNextWeekCycle(taxYearId, auth.user)
-  revalidatePath("/", "layout")
+  invalidateArpmsCaches({ portfolio: true, audit: true })
   return {
     ok: true,
     message:
@@ -44,7 +44,7 @@ export async function catchUpWeek52AutomationAction(
   const auth = await requireAdminActionSession()
   if (!auth.ok) return { ok: false, message: auth.message }
   const res = await catchUpTaxYearWeeks(taxYearId, 52, auth.user)
-  revalidatePath("/", "layout")
+  invalidateArpmsCaches({ portfolio: true, audit: true })
   return {
     ok: true,
     message:
@@ -74,7 +74,7 @@ export async function rolloverNewTaxYearAction(
     parsed.data.initialWeeks,
     auth.user
   )
-  revalidatePath("/", "layout")
+  invalidateArpmsCaches({ portfolio: true, audit: true })
   return {
     ok: true,
     message: `Created/updated ${res.label} with ${res.generatedCharges} automated weekly charges and carried forward closing tenancy balances.`,
@@ -109,7 +109,7 @@ export async function importCsvDirectoryAction(
     parsedInput.data.taxYearId,
     auth.user
   )
-  revalidatePath("/", "layout")
+  invalidateArpmsCaches({ portfolio: true, audit: true })
   return {
     ok: true,
     message: `Imported ${parsedCsv.rows.length} rows (${res.createdProperties} new properties, ${res.createdUnits} new units, ${res.updatedUnits} updated).`,
@@ -135,7 +135,7 @@ export async function updateBusinessTaxSettingsAction(
   }
 
   const res = await updateBusinessTaxSettingsService(parsed.data, auth.user)
-  if (res.ok) revalidatePath("/", "layout")
+  if (res.ok) invalidateArpmsCaches({ portfolio: true, audit: true })
   return res
 }
 
@@ -165,6 +165,6 @@ export async function updateCompanyProfileAction(
   }
 
   const res = await updateCompanyProfileService(parsed.data, auth.user)
-  if (res.ok) revalidatePath("/", "layout")
+  if (res.ok) invalidateArpmsCaches({ portfolio: true, audit: true })
   return res
 }

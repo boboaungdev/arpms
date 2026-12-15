@@ -1,7 +1,8 @@
 "use server"
 
-import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
+
+import { invalidateArpmsCaches } from "@/features/arpms/services/cache.service"
 
 import {
   changePasswordSchema,
@@ -41,13 +42,13 @@ export async function loginAction(
   const res = await loginWithCredentialsService(parsed.data)
   if (!res.ok) return res
 
-  revalidatePath("/", "layout")
+  invalidateArpmsCaches({ audit: true })
   redirect("/")
 }
 
 export async function logoutAction(): Promise<void> {
   await logoutService()
-  revalidatePath("/", "layout")
+  invalidateArpmsCaches({ audit: true })
   redirect("/login")
 }
 
@@ -74,7 +75,7 @@ export async function changePasswordAction(
   }
 
   const res = await changePasswordService(auth.user.id, parsed.data)
-  if (res.ok) revalidatePath("/settings")
+  if (res.ok) invalidateArpmsCaches({ audit: true, path: "/settings" })
   return res
 }
 
@@ -100,6 +101,6 @@ export async function changeUsernameAction(
   }
 
   const res = await changeOwnUsernameService(auth.user.id, parsed.data)
-  if (res.ok) revalidatePath("/", "layout")
+  if (res.ok) invalidateArpmsCaches({ audit: true })
   return res
 }

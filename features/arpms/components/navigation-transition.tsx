@@ -43,6 +43,16 @@ export function NavigationTransitionProvider({
 }) {
   const router = useRouter()
   const [isPending, startTransition] = React.useTransition()
+  const [delayedPending, setDelayedPending] = React.useState(false)
+
+  React.useEffect(() => {
+    const timer = isPending
+      ? setTimeout(() => setDelayedPending(true), 150)
+      : setTimeout(() => setDelayedPending(false), 0)
+    return () => clearTimeout(timer)
+  }, [isPending])
+
+  const showBar = isPending && delayedPending
   const sidebarOpen = React.useSyncExternalStore(
     subscribeSidebar,
     getSidebarSnapshot,
@@ -81,12 +91,12 @@ export function NavigationTransitionProvider({
 
   return (
     <NavigationTransitionContext.Provider value={value}>
-      {isPending ? (
+      {showBar ? (
         <div
           aria-hidden="true"
-          className="no-print pointer-events-none fixed inset-x-0 top-0 z-50 h-0.5 overflow-hidden bg-primary/15"
+          className="no-print pointer-events-none fixed inset-x-0 top-0 z-50 h-0.5 overflow-hidden bg-blue-700/15"
         >
-          <div className="arpms-indeterminate-bar h-full w-1/3 bg-primary" />
+          <div className="arpms-indeterminate-bar h-full w-1/3 bg-blue-700" />
         </div>
       ) : null}
       {children}

@@ -1,5 +1,8 @@
 import { cache } from "react"
+import { unstable_cache } from "next/cache"
 import { eq } from "drizzle-orm"
+
+import { ARPMS_CACHE_TAGS } from "@/features/arpms/services/cache.service"
 
 import type {
   AutomationRule,
@@ -129,30 +132,38 @@ function mapCompanyProfileRow(
   }
 }
 
+const fetchCompanyProfileCached = unstable_cache(
+  async (): Promise<CompanyProfile> => {
+    const db = getDb()
+    const [existing] = await db
+      .select()
+      .from(companyProfiles)
+      .where(eq(companyProfiles.id, DEFAULT_COMPANY_PROFILE.id))
+
+    if (existing) return mapCompanyProfileRow(existing)
+
+    await db
+      .insert(companyProfiles)
+      .values({
+        ...DEFAULT_COMPANY_PROFILE,
+        updatedBy: null,
+        updatedAt: null,
+      })
+      .onConflictDoNothing({ target: companyProfiles.id })
+
+    const [created] = await db
+      .select()
+      .from(companyProfiles)
+      .where(eq(companyProfiles.id, DEFAULT_COMPANY_PROFILE.id))
+
+    return created ? mapCompanyProfileRow(created) : DEFAULT_COMPANY_PROFILE
+  },
+  ["arpms-company-profile"],
+  { tags: [ARPMS_CACHE_TAGS.PORTFOLIO], revalidate: 300 }
+)
+
 export const getCompanyProfile = cache(async (): Promise<CompanyProfile> => {
-  const db = getDb()
-  const [existing] = await db
-    .select()
-    .from(companyProfiles)
-    .where(eq(companyProfiles.id, DEFAULT_COMPANY_PROFILE.id))
-
-  if (existing) return mapCompanyProfileRow(existing)
-
-  await db
-    .insert(companyProfiles)
-    .values({
-      ...DEFAULT_COMPANY_PROFILE,
-      updatedBy: null,
-      updatedAt: null,
-    })
-    .onConflictDoNothing({ target: companyProfiles.id })
-
-  const [created] = await db
-    .select()
-    .from(companyProfiles)
-    .where(eq(companyProfiles.id, DEFAULT_COMPANY_PROFILE.id))
-
-  return created ? mapCompanyProfileRow(created) : DEFAULT_COMPANY_PROFILE
+  return fetchCompanyProfileCached()
 })
 
 export async function updateCompanyProfileFields(patch: {
@@ -189,57 +200,71 @@ export async function updateCompanyProfileFields(patch: {
   return updated ? mapCompanyProfileRow(updated) : DEFAULT_COMPANY_PROFILE
 }
 
-const getCachedTaxYears = cache(findAllTaxYears)
+const fetchTaxYearsCached = unstable_cache(
+  async () => findAllTaxYears(),
+  ["arpms-tax-years"],
+  { tags: [ARPMS_CACHE_TAGS.PORTFOLIO], revalidate: 300 }
+)
+
+const getCachedTaxYears = cache(fetchTaxYearsCached)
+
+const fetchPortfolioDatasetCached = unstable_cache(
+  async (activeTaxYearId: string) => {
+    const taxYears = await fetchTaxYearsCached()
+    const activeTaxYear =
+      (activeTaxYearId
+        ? taxYears.find((y) => y.id === activeTaxYearId)
+        : undefined) ?? pickActiveTaxYear(taxYears)
+
+    const [
+      properties,
+      units,
+      tenancies,
+      weeklyCharges,
+      allRentPayments,
+      complianceRecords,
+      operationalEntries,
+      automationRule,
+      companyProfile,
+    ] = await Promise.all([
+      findAllProperties(),
+      findAllUnits(),
+      findAllTenancies(),
+      activeTaxYear
+        ? findWeeklyChargesByTaxYear(activeTaxYear.id)
+        : Promise.resolve([]),
+      findAllRentPayments(),
+      findAllComplianceRecords(),
+      findAllOperationalEntries(),
+      getAutomationRule(),
+      fetchCompanyProfileCached(),
+    ])
+
+    const rentPayments = activeTaxYear
+      ? allRentPayments.filter((p) => p.taxYearId === activeTaxYear.id)
+      : []
+
+    return {
+      taxYears,
+      activeTaxYear,
+      properties,
+      units,
+      tenancies,
+      weeklyCharges,
+      rentPayments,
+      allRentPayments,
+      complianceRecords,
+      operationalEntries,
+      automationRule,
+      companyProfile,
+    }
+  },
+  ["arpms-portfolio-dataset"],
+  { tags: [ARPMS_CACHE_TAGS.PORTFOLIO], revalidate: 300 }
+)
 
 const loadDatasetForTaxYearId = cache(async (activeTaxYearId: string) => {
-  const taxYears = await getCachedTaxYears()
-  const activeTaxYear =
-    (activeTaxYearId
-      ? taxYears.find((y) => y.id === activeTaxYearId)
-      : undefined) ?? pickActiveTaxYear(taxYears)
-
-  const [
-    properties,
-    units,
-    tenancies,
-    weeklyCharges,
-    allRentPayments,
-    complianceRecords,
-    operationalEntries,
-    automationRule,
-    companyProfile,
-  ] = await Promise.all([
-    findAllProperties(),
-    findAllUnits(),
-    findAllTenancies(),
-    activeTaxYear
-      ? findWeeklyChargesByTaxYear(activeTaxYear.id)
-      : Promise.resolve([]),
-    findAllRentPayments(),
-    findAllComplianceRecords(),
-    findAllOperationalEntries(),
-    getAutomationRule(),
-    getCompanyProfile(),
-  ])
-
-  const rentPayments = activeTaxYear
-    ? allRentPayments.filter((p) => p.taxYearId === activeTaxYear.id)
-    : []
-
-  return {
-    taxYears,
-    activeTaxYear,
-    properties,
-    units,
-    tenancies,
-    weeklyCharges,
-    rentPayments,
-    allRentPayments,
-    complianceRecords,
-    operationalEntries,
-    automationRule,
-    companyProfile,
-  }
+  return fetchPortfolioDatasetCached(activeTaxYearId)
 })
 
 export const getPortfolioDataset = cache(async (taxYearId?: string) => {

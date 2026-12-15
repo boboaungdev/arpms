@@ -18,7 +18,7 @@ export function PmsHeader({
   return (
     <header className="no-print sticky top-0 z-30 border-b-2 border-slate-300 bg-white px-3 py-2.5 shadow-xs sm:px-6 sm:py-3">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2.5 sm:gap-3">
-        <Link href="/" className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+        <Link href="/" prefetch className="flex min-w-0 items-center gap-2.5 sm:gap-3">
           <Image
             src="/logo.png"
             alt={companyName}
@@ -41,6 +41,7 @@ export function PmsHeader({
         <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
           <Link
             href="/"
+            prefetch
             className="inline-flex h-10 items-center gap-1.5 bg-blue-700 px-3.5 text-sm font-bold text-white transition-colors hover:bg-blue-800 sm:h-11 sm:gap-2 sm:px-5 sm:text-base"
           >
             <Home className="size-4 sm:size-5" />
@@ -49,6 +50,7 @@ export function PmsHeader({
 
           <Link
             href="/settings"
+            prefetch
             className="inline-flex h-10 items-center gap-1.5 border-2 border-slate-300 bg-slate-100 px-3 font-mono text-sm font-bold text-slate-800 hover:bg-slate-200 sm:h-11 sm:gap-2 sm:px-4 sm:text-base"
           >
             <User className="size-4" />

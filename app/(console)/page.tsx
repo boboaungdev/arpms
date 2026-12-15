@@ -85,6 +85,7 @@ export default async function PmsHomePage() {
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
         <Link
           href="/ledger/add-income"
+          prefetch
           className="flex min-h-32 flex-col justify-between bg-emerald-700 p-5 text-white shadow-sm transition-colors hover:bg-emerald-800 sm:min-h-36 sm:p-6"
         >
           <PlusCircle className="size-8 sm:size-9" />
@@ -95,6 +96,7 @@ export default async function PmsHomePage() {
 
         <Link
           href="/ledger/add-expense"
+          prefetch
           className="flex min-h-32 flex-col justify-between bg-red-700 p-5 text-white shadow-sm transition-colors hover:bg-red-800 sm:min-h-36 sm:p-6"
         >
           <MinusCircle className="size-8 sm:size-9" />
@@ -105,6 +107,7 @@ export default async function PmsHomePage() {
 
         <Link
           href="/ledger"
+          prefetch
           className="flex min-h-32 flex-col justify-between bg-blue-700 p-5 text-white shadow-sm transition-colors hover:bg-blue-800 sm:min-h-36 sm:p-6"
         >
           <Receipt className="size-8 sm:size-9" />
@@ -120,6 +123,7 @@ export default async function PmsHomePage() {
 
         <Link
           href="/properties"
+          prefetch
           className="flex min-h-32 flex-col justify-between bg-amber-600 p-5 text-white shadow-sm transition-colors hover:bg-amber-700 sm:min-h-36 sm:p-6"
         >
           <Building2 className="size-8 sm:size-9" />
@@ -135,6 +139,7 @@ export default async function PmsHomePage() {
 
         <Link
           href="/reports?type=all&mode=all"
+          prefetch
           className="flex min-h-32 flex-col justify-between bg-slate-800 p-5 text-white shadow-sm transition-colors hover:bg-slate-900 sm:min-h-36 sm:p-6"
         >
           <Printer className="size-8 sm:size-9" />
@@ -145,6 +150,7 @@ export default async function PmsHomePage() {
 
         <Link
           href="/audit"
+          prefetch
           className="flex min-h-32 flex-col justify-between bg-indigo-700 p-5 text-white shadow-sm transition-colors hover:bg-indigo-800 sm:min-h-36 sm:p-6"
         >
           <ClipboardList className="size-8 sm:size-9" />
@@ -155,6 +161,7 @@ export default async function PmsHomePage() {
 
         <Link
           href="/settings"
+          prefetch
           className={`flex min-h-32 flex-col justify-between bg-zinc-700 p-5 text-white shadow-sm transition-colors hover:bg-zinc-800 sm:min-h-36 sm:p-6 ${
             isOwner ? "" : "sm:col-span-2 lg:col-span-3"
           }`}
@@ -168,6 +175,7 @@ export default async function PmsHomePage() {
         {isOwner ? (
           <Link
             href="/settings#users"
+            prefetch
             className="flex min-h-32 flex-col justify-between bg-purple-700 p-5 text-white shadow-sm transition-colors hover:bg-purple-800 sm:min-h-36 sm:p-6 lg:col-span-2"
           >
             <Users className="size-8 sm:size-9" />
