@@ -2,9 +2,10 @@
 
 import * as React from "react"
 import { usePathname, useSearchParams } from "next/navigation"
-import { Search, X } from "lucide-react"
+import { Activity, Layers, Search, User, X } from "lucide-react"
 
 import { useConsoleNavigation } from "@/features/arpms/components/navigation-transition"
+import { PmsFieldLabel } from "@/features/arpms/components/pms-field-label"
 import { buildConsoleHref } from "@/lib/format/url"
 
 export function AuditLogFilters({
@@ -46,12 +47,14 @@ export function AuditLogFilters({
           className="flex flex-col gap-2 sm:col-span-2 sm:flex-row sm:items-end lg:col-span-5"
         >
           <div className="min-w-0 flex-1">
-            <label
+            <PmsFieldLabel
               htmlFor="audit-search"
-              className="block text-xs font-bold uppercase text-slate-700"
+              icon={Search}
+              iconClassName="text-blue-700"
+              className="flex items-center gap-1.5 text-xs font-bold uppercase text-slate-700"
             >
               Search
-            </label>
+            </PmsFieldLabel>
             <div className="relative mt-1">
               <Search className="pointer-events-none absolute top-3.5 left-3 size-4 text-slate-500" />
               <input
@@ -65,19 +68,22 @@ export function AuditLogFilters({
           </div>
           <button
             type="submit"
-            className="h-11 shrink-0 bg-blue-700 px-5 text-base font-bold text-white hover:bg-blue-800"
+            className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 bg-blue-700 px-5 text-base font-bold text-white hover:bg-blue-800"
           >
-            SEARCH
+            <Search className="size-4" />
+            <span>SEARCH</span>
           </button>
         </form>
 
         <div className="lg:col-span-2">
-          <label
+          <PmsFieldLabel
             htmlFor="audit-actor"
-            className="block text-xs font-bold uppercase text-slate-700"
+            icon={User}
+            iconClassName="text-indigo-700"
+            className="flex items-center gap-1.5 text-xs font-bold uppercase text-slate-700"
           >
             User
-          </label>
+          </PmsFieldLabel>
           <select
             id="audit-actor"
             value={activeActor}
@@ -94,12 +100,14 @@ export function AuditLogFilters({
         </div>
 
         <div className="lg:col-span-2">
-          <label
+          <PmsFieldLabel
             htmlFor="audit-entity"
-            className="block text-xs font-bold uppercase text-slate-700"
+            icon={Layers}
+            iconClassName="text-indigo-700"
+            className="flex items-center gap-1.5 text-xs font-bold uppercase text-slate-700"
           >
             Section
-          </label>
+          </PmsFieldLabel>
           <select
             id="audit-entity"
             value={activeEntity}
@@ -119,12 +127,14 @@ export function AuditLogFilters({
 
         <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-3">
           <div className="min-w-0 flex-1">
-            <label
+            <PmsFieldLabel
               htmlFor="audit-action"
-              className="block text-xs font-bold uppercase text-slate-700"
+              icon={Activity}
+              iconClassName="text-indigo-700"
+              className="flex items-center gap-1.5 text-xs font-bold uppercase text-slate-700"
             >
               Action
-            </label>
+            </PmsFieldLabel>
             <select
               id="audit-action"
               value={activeAction}

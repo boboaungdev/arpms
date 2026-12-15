@@ -1,5 +1,12 @@
 import Link from "next/link"
-import { ArrowLeft, Edit3 } from "lucide-react"
+import {
+  ArrowLeft,
+  Building2,
+  DoorOpen,
+  Edit3,
+  PlusCircle,
+  UserPlus,
+} from "lucide-react"
 
 import {
   Table,
@@ -87,20 +94,23 @@ export default async function SetupPropertiesPage({
         <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center">
           <Link
             href="/properties?add=property"
-            className="inline-flex h-11 items-center justify-center bg-amber-600 px-4 text-sm font-bold text-white hover:bg-amber-700 sm:px-5 sm:text-base"
+            className="inline-flex h-11 items-center justify-center gap-1.5 bg-amber-600 px-4 text-sm font-bold text-white hover:bg-amber-700 sm:px-5 sm:text-base"
           >
+            <PlusCircle className="size-5" />
             + ADD PROPERTY
           </Link>
           <Link
             href="/properties?add=unit"
-            className="inline-flex h-11 items-center justify-center bg-blue-700 px-4 text-sm font-bold text-white hover:bg-blue-800 sm:px-5 sm:text-base"
+            className="inline-flex h-11 items-center justify-center gap-1.5 bg-blue-700 px-4 text-sm font-bold text-white hover:bg-blue-800 sm:px-5 sm:text-base"
           >
+            <DoorOpen className="size-5" />
             + ADD FLAT
           </Link>
           <Link
             href="/properties?add=tenant"
-            className="inline-flex h-11 items-center justify-center bg-emerald-700 px-4 text-sm font-bold text-white hover:bg-emerald-800 sm:px-5 sm:text-base"
+            className="inline-flex h-11 items-center justify-center gap-1.5 bg-emerald-700 px-4 text-sm font-bold text-white hover:bg-emerald-800 sm:px-5 sm:text-base"
           >
+            <UserPlus className="size-5" />
             + ADD TENANT
           </Link>
         </div>
@@ -125,7 +135,8 @@ export default async function SetupPropertiesPage({
 
       {/* Properties Table */}
       <div className="border-2 border-slate-300 bg-white">
-        <div className="border-b-2 border-slate-300 bg-slate-100 px-4 py-3 text-lg font-bold text-slate-900">
+        <div className="flex items-center gap-2 border-b-2 border-slate-300 bg-slate-100 px-4 py-3 text-lg font-bold text-slate-900">
+          <Building2 className="size-5 text-amber-600" />
           PROPERTIES ({dataset.properties.length})
         </div>
 
@@ -264,7 +275,8 @@ export default async function SetupPropertiesPage({
 
       {/* Flats & Tenants Table */}
       <div className="border-2 border-slate-300 bg-white">
-        <div className="border-b-2 border-slate-300 bg-slate-100 px-4 py-3 text-lg font-bold text-slate-900">
+        <div className="flex items-center gap-2 border-b-2 border-slate-300 bg-slate-100 px-4 py-3 text-lg font-bold text-slate-900">
+          <DoorOpen className="size-5 text-blue-700" />
           FLATS &amp; TENANTS ({dataset.units.length})
         </div>
 

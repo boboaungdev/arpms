@@ -3,8 +3,21 @@
 import * as React from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { Check, X } from "lucide-react"
+import {
+  Banknote,
+  Building2,
+  Check,
+  DoorOpen,
+  FileText,
+  Hash,
+  MapPin,
+  ShieldCheck,
+  User,
+  UserPlus,
+  X,
+} from "lucide-react"
 
+import { APP_CONSTANTS } from "@/constants/app"
 import {
   createPropertyAction,
   createUnitAction,
@@ -15,9 +28,9 @@ import {
   moveInTenancyAction,
   updateTenancyAction,
 } from "@/features/arpms/actions/tenancy.actions"
-import { APP_CONSTANTS } from "@/constants/app"
 import { useActionToast } from "@/features/arpms/components/action-toast"
 import { GroupedUnitOptions } from "@/features/arpms/components/grouped-unit-options"
+import { PmsFieldLabel } from "@/features/arpms/components/pms-field-label"
 import type { ActionResult } from "@/features/arpms/types/actions"
 import type {
   Property,
@@ -54,8 +67,11 @@ export function PmsPropertyForm({
   return (
     <div className="border-4 border-amber-600 bg-white p-5 sm:p-6">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b-2 border-slate-200 pb-3">
-        <h2 className="text-xl font-bold text-slate-900">
-          {isEdit ? `EDIT PROPERTY: ${property?.name}` : "+ ADD PROPERTY"}
+        <h2 className="flex items-center gap-2 text-xl font-bold text-slate-900">
+          <Building2 className="size-6 text-amber-600" />
+          <span>
+            {isEdit ? `EDIT PROPERTY: ${property?.name}` : "+ ADD PROPERTY"}
+          </span>
         </h2>
         <Link
           href="/properties"
@@ -77,16 +93,18 @@ export function PmsPropertyForm({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label
+              <PmsFieldLabel
                 htmlFor="pms-prop-name"
-                className="block text-sm font-bold uppercase text-slate-700"
+                icon={Building2}
+                iconClassName="text-amber-600"
               >
                 Property Name
-              </label>
+              </PmsFieldLabel>
               <input
                 id="pms-prop-name"
                 name="name"
                 defaultValue={property?.name ?? ""}
+                minLength={2}
                 maxLength={120}
                 placeholder="e.g. 5 Byron Rd"
                 required
@@ -95,16 +113,18 @@ export function PmsPropertyForm({
             </div>
 
             <div>
-              <label
+              <PmsFieldLabel
                 htmlFor="pms-prop-street"
-                className="block text-sm font-bold uppercase text-slate-700"
+                icon={MapPin}
+                iconClassName="text-amber-600"
               >
                 Street Address
-              </label>
+              </PmsFieldLabel>
               <input
                 id="pms-prop-street"
                 name="street"
                 defaultValue={property?.street ?? ""}
+                minLength={2}
                 maxLength={200}
                 placeholder="e.g. 5 Byron Road"
                 required
@@ -115,16 +135,18 @@ export function PmsPropertyForm({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label
+              <PmsFieldLabel
                 htmlFor="pms-prop-city"
-                className="block text-sm font-bold uppercase text-slate-700"
+                icon={MapPin}
+                iconClassName="text-slate-600"
               >
                 City
-              </label>
+              </PmsFieldLabel>
               <input
                 id="pms-prop-city"
                 name="city"
                 defaultValue={property?.city ?? "Blackpool"}
+                minLength={2}
                 maxLength={80}
                 required
                 className="mt-1.5 h-12 w-full border-2 border-slate-400 bg-white px-3 text-base text-slate-900"
@@ -132,16 +154,18 @@ export function PmsPropertyForm({
             </div>
 
             <div>
-              <label
+              <PmsFieldLabel
                 htmlFor="pms-prop-post"
-                className="block text-sm font-bold uppercase text-slate-700"
+                icon={Hash}
+                iconClassName="text-slate-600"
               >
                 Postcode
-              </label>
+              </PmsFieldLabel>
               <input
                 id="pms-prop-post"
                 name="postcode"
                 defaultValue={property?.postcode ?? ""}
+                minLength={2}
                 maxLength={24}
                 placeholder="e.g. M1 4BY"
                 required
@@ -151,12 +175,13 @@ export function PmsPropertyForm({
           </div>
 
           <div>
-            <label
+            <PmsFieldLabel
               htmlFor="pms-prop-notes"
-              className="block text-sm font-bold uppercase text-slate-700"
+              icon={FileText}
+              iconClassName="text-slate-600"
             >
               Notes
-            </label>
+            </PmsFieldLabel>
             <input
               id="pms-prop-notes"
               name="notes"
@@ -173,19 +198,20 @@ export function PmsPropertyForm({
             </div>
           ) : null}
 
-          <div className="flex flex-wrap gap-3 pt-2">
+          <div className="flex flex-col gap-3 pt-2 sm:flex-row">
             <button
               type="submit"
               disabled={pending}
-              className="inline-flex h-13 flex-1 items-center justify-center gap-2 bg-amber-600 px-6 text-lg font-bold text-white hover:bg-amber-700 disabled:opacity-60"
+              className="inline-flex h-13 w-full items-center justify-center gap-2 bg-amber-600 px-6 text-lg font-bold text-white hover:bg-amber-700 disabled:opacity-60 sm:flex-1"
             >
               <Check className="size-5" />
               {pending ? "SAVING..." : "SAVE PROPERTY"}
             </button>
             <Link
               href="/properties"
-              className="inline-flex h-13 items-center justify-center bg-slate-200 px-6 text-lg font-bold text-slate-900 hover:bg-slate-300"
+              className="inline-flex h-13 w-full items-center justify-center gap-1.5 bg-slate-200 px-6 text-lg font-bold text-slate-900 hover:bg-slate-300 sm:w-auto"
             >
+              <X className="size-5" />
               CANCEL
             </Link>
           </div>
@@ -224,8 +250,11 @@ export function PmsFlatForm({
   return (
     <div className="border-4 border-blue-700 bg-white p-5 sm:p-6">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b-2 border-slate-200 pb-3">
-        <h2 className="text-xl font-bold text-slate-900">
-          {isEdit ? `EDIT FLAT: ${unit?.displayName}` : "+ ADD FLAT"}
+        <h2 className="flex items-center gap-2 text-xl font-bold text-slate-900">
+          <DoorOpen className="size-6 text-blue-700" />
+          <span>
+            {isEdit ? `EDIT FLAT: ${unit?.displayName}` : "+ ADD FLAT"}
+          </span>
         </h2>
         <Link
           href="/properties"
@@ -248,19 +277,23 @@ export function PmsFlatForm({
 
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
-              <label
+              <PmsFieldLabel
                 htmlFor="pms-flat-prop"
-                className="block text-sm font-bold uppercase text-slate-700"
+                icon={Building2}
+                iconClassName="text-blue-700"
               >
                 Property
-              </label>
+              </PmsFieldLabel>
               <select
                 id="pms-flat-prop"
                 name="propertyId"
-                defaultValue={unit?.propertyId ?? properties[0]?.id}
+                defaultValue={unit?.propertyId ?? ""}
                 required
                 className="mt-1.5 h-12 w-full border-2 border-slate-400 bg-white px-3 text-base font-bold text-slate-900"
               >
+                <option value="" disabled>
+                  -- Choose Property --
+                </option>
                 {properties.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name}
@@ -270,12 +303,13 @@ export function PmsFlatForm({
             </div>
 
             <div>
-              <label
+              <PmsFieldLabel
                 htmlFor="pms-flat-label"
-                className="block text-sm font-bold uppercase text-slate-700"
+                icon={DoorOpen}
+                iconClassName="text-blue-700"
               >
                 Flat Name
-              </label>
+              </PmsFieldLabel>
               <input
                 id="pms-flat-label"
                 name="unitLabel"
@@ -288,12 +322,13 @@ export function PmsFlatForm({
             </div>
 
             <div>
-              <label
+              <PmsFieldLabel
                 htmlFor="pms-flat-rent"
-                className="block text-sm font-bold uppercase text-slate-700"
+                icon={Banknote}
+                iconClassName="text-emerald-700"
               >
-                Monthly Rent (£)
-              </label>
+                Monthly Rent ({APP_CONSTANTS.CURRENCY_SYMBOL})
+              </PmsFieldLabel>
               <input
                 id="pms-flat-rent"
                 name="monthlyRentMajor"
@@ -305,8 +340,9 @@ export function PmsFlatForm({
                     ? formatMajorInput(
                         Math.round((unit.weeklyRentMinorGbp * 52) / 12)
                       )
-                    : "400.00"
+                    : ""
                 }
+                placeholder="0.00"
                 required
                 className="mt-1.5 h-12 w-full border-2 border-slate-400 bg-white px-3 font-mono text-lg font-bold text-slate-900"
               />
@@ -314,12 +350,13 @@ export function PmsFlatForm({
           </div>
 
           <div>
-            <label
+            <PmsFieldLabel
               htmlFor="pms-flat-notes"
-              className="block text-sm font-bold uppercase text-slate-700"
+              icon={FileText}
+              iconClassName="text-slate-600"
             >
               Notes
-            </label>
+            </PmsFieldLabel>
             <input
               id="pms-flat-notes"
               name="notes"
@@ -336,19 +373,20 @@ export function PmsFlatForm({
             </div>
           ) : null}
 
-          <div className="flex flex-wrap gap-3 pt-2">
+          <div className="flex flex-col gap-3 pt-2 sm:flex-row">
             <button
               type="submit"
               disabled={pending}
-              className="inline-flex h-13 flex-1 items-center justify-center gap-2 bg-blue-700 px-6 text-lg font-bold text-white hover:bg-blue-800 disabled:opacity-60"
+              className="inline-flex h-13 w-full items-center justify-center gap-2 bg-blue-700 px-6 text-lg font-bold text-white hover:bg-blue-800 disabled:opacity-60 sm:flex-1"
             >
               <Check className="size-5" />
               {pending ? "SAVING..." : "SAVE FLAT"}
             </button>
             <Link
               href="/properties"
-              className="inline-flex h-13 items-center justify-center bg-slate-200 px-6 text-lg font-bold text-slate-900 hover:bg-slate-300"
+              className="inline-flex h-13 w-full items-center justify-center gap-1.5 bg-slate-200 px-6 text-lg font-bold text-slate-900 hover:bg-slate-300 sm:w-auto"
             >
+              <X className="size-5" />
               CANCEL
             </Link>
           </div>
@@ -391,15 +429,16 @@ export function PmsTenantForm({
         tenancy.agreedPcmMinorGbp ??
           Math.round((tenancy.weeklyRentMinorGbp * 52) / 12)
       )
-    : units[0]
-      ? formatMajorInput(Math.round((units[0].weeklyRentMinorGbp * 52) / 12))
-      : "400.00"
+    : ""
 
   return (
     <div className="border-4 border-emerald-700 bg-white p-5 sm:p-6">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b-2 border-slate-200 pb-3">
-        <h2 className="text-xl font-bold text-slate-900">
-          {isEdit ? `EDIT TENANT: ${tenancy?.displayName}` : "+ ADD TENANT"}
+        <h2 className="flex items-center gap-2 text-xl font-bold text-slate-900">
+          <UserPlus className="size-6 text-emerald-700" />
+          <span>
+            {isEdit ? `EDIT TENANT: ${tenancy?.displayName}` : "+ ADD TENANT"}
+          </span>
         </h2>
         <Link
           href="/properties"
@@ -439,31 +478,36 @@ export function PmsTenantForm({
           >
             {!tenancy ? (
               <div>
-                <label
+                <PmsFieldLabel
                   htmlFor="pms-ten-unit"
-                  className="block text-sm font-bold uppercase text-slate-700"
+                  icon={DoorOpen}
+                  iconClassName="text-emerald-700"
                 >
                   Flat
-                </label>
+                </PmsFieldLabel>
                 <select
                   id="pms-ten-unit"
                   name="unitId"
-                  defaultValue={units[0]?.id}
+                  defaultValue=""
                   required
                   className="mt-1.5 h-12 w-full border-2 border-slate-400 bg-white px-3 text-base font-bold text-slate-900"
                 >
+                  <option value="" disabled>
+                    -- Choose Flat --
+                  </option>
                   <GroupedUnitOptions properties={properties} units={units} />
                 </select>
               </div>
             ) : null}
 
             <div>
-              <label
+              <PmsFieldLabel
                 htmlFor="pms-ten-name"
-                className="block text-sm font-bold uppercase text-slate-700"
+                icon={User}
+                iconClassName="text-emerald-700"
               >
                 Tenant Name
-              </label>
+              </PmsFieldLabel>
               <input
                 id="pms-ten-name"
                 name="tenantNamesRaw"
@@ -477,12 +521,13 @@ export function PmsTenantForm({
             </div>
 
             <div>
-              <label
+              <PmsFieldLabel
                 htmlFor="pms-ten-rent"
-                className="block text-sm font-bold uppercase text-slate-700"
+                icon={Banknote}
+                iconClassName="text-emerald-700"
               >
                 Monthly Rent ({APP_CONSTANTS.CURRENCY_SYMBOL})
-              </label>
+              </PmsFieldLabel>
               <input
                 id="pms-ten-rent"
                 name="monthlyRentMajor"
@@ -490,18 +535,20 @@ export function PmsTenantForm({
                 step="0.01"
                 min="0.01"
                 defaultValue={defaultRentMajor}
+                placeholder="0.00"
                 required
                 className="mt-1.5 h-12 w-full border-2 border-slate-400 bg-white px-3 font-mono text-lg font-bold text-slate-900"
               />
             </div>
 
             <div>
-              <label
+              <PmsFieldLabel
                 htmlFor="pms-ten-deposit"
-                className="block text-sm font-bold uppercase text-slate-700"
+                icon={ShieldCheck}
+                iconClassName="text-blue-700"
               >
                 Deposit ({APP_CONSTANTS.CURRENCY_SYMBOL})
-              </label>
+              </PmsFieldLabel>
               <input
                 id="pms-ten-deposit"
                 name="depositMajor"
@@ -509,21 +556,22 @@ export function PmsTenantForm({
                 step="0.01"
                 min="0"
                 defaultValue={
-                  tenancy ? formatMajorInput(tenancy.depositMinorGbp) : "0.00"
+                  tenancy ? formatMajorInput(tenancy.depositMinorGbp) : ""
                 }
-                required
+                placeholder="0.00"
                 className="mt-1.5 h-12 w-full border-2 border-slate-400 bg-white px-3 font-mono text-lg font-bold text-blue-700"
               />
             </div>
           </div>
 
           <div>
-            <label
+            <PmsFieldLabel
               htmlFor="pms-ten-notes"
-              className="block text-sm font-bold uppercase text-slate-700"
+              icon={FileText}
+              iconClassName="text-slate-600"
             >
               Notes
-            </label>
+            </PmsFieldLabel>
             <input
               id="pms-ten-notes"
               name="notes"
@@ -551,8 +599,9 @@ export function PmsTenantForm({
             </button>
             <Link
               href="/properties"
-              className="inline-flex h-13 w-full items-center justify-center bg-slate-200 px-6 text-lg font-bold text-slate-900 hover:bg-slate-300 sm:w-auto"
+              className="inline-flex h-13 w-full items-center justify-center gap-1.5 bg-slate-200 px-6 text-lg font-bold text-slate-900 hover:bg-slate-300 sm:w-auto"
             >
+              <X className="size-5" />
               CANCEL
             </Link>
           </div>

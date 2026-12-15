@@ -3,7 +3,19 @@
 import * as React from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { AlertTriangle, Check, X } from "lucide-react"
+import {
+  AlertTriangle,
+  Banknote,
+  Calendar,
+  Check,
+  DoorOpen,
+  FileText,
+  Percent,
+  PlusCircle,
+  User,
+  Wallet,
+  X,
+} from "lucide-react"
 
 import { APP_CONSTANTS } from "@/constants/app"
 import {
@@ -12,6 +24,7 @@ import {
 } from "@/features/arpms/actions/payment.actions"
 import { useActionToast } from "@/features/arpms/components/action-toast"
 import { GroupedUnitOptions } from "@/features/arpms/components/grouped-unit-options"
+import { PmsFieldLabel } from "@/features/arpms/components/pms-field-label"
 import type { ActionResult } from "@/features/arpms/types/actions"
 import type {
   Property,
@@ -21,22 +34,6 @@ import type {
 } from "@/features/arpms/types/domain"
 import { formatMonthYear } from "@/lib/format/date"
 import { formatMajorInput } from "@/lib/format/money"
-
-function getMonthlyMinorForUnit(
-  unit: RentalUnit | undefined,
-  tenancies: Tenancy[]
-): number {
-  if (!unit) return 0
-  const activeTenancy = tenancies.find(
-    (t) =>
-      t.unitId === unit.id &&
-      (t.status === "active" || t.status === "notice_given")
-  )
-  return (
-    activeTenancy?.agreedPcmMinorGbp ??
-    Math.round((unit.weeklyRentMinorGbp * 52) / 12)
-  )
-}
 
 export function PmsIncomeForm({
   mode,
@@ -70,49 +67,41 @@ export function PmsIncomeForm({
   const { showToast } = useActionToast()
 
   const initialUnitId = existingPayment?.unitId ?? defaultUnitId ?? ""
-  const initialUnit = initialUnitId
-    ? units.find((u) => u.id === initialUnitId)
-    : undefined
-
   const [selectedUnitId, setSelectedUnitId] = React.useState(initialUnitId)
   const [paymentDate, setPaymentDate] = React.useState(
     existingPayment?.paymentDate ?? ""
   )
 
-  const initialAmtStr = existingPayment
-    ? formatMajorInput(existingPayment.amountMinorGbp)
-    : initialUnit
-      ? formatMajorInput(getMonthlyMinorForUnit(initialUnit, tenancies))
-      : ""
-
   const [selectedPct, setSelectedPct] = React.useState<number | null>(
     mode === "create" ? APP_CONSTANTS.DEFAULT_COMMISSION_PCT : null
   )
 
-  const initialCommStr =
-    mode === "create"
-      ? initialAmtStr
-        ? (
-            ((Number(initialAmtStr) || 0) *
-              APP_CONSTANTS.DEFAULT_COMMISSION_PCT) /
-            100
-          ).toFixed(2)
-        : ""
-      : formatMajorInput(existingPayment?.commissionMinorGbp ?? 0)
+  const initialAmtStr = existingPayment
+    ? formatMajorInput(existingPayment.amountMinorGbp)
+    : ""
+  const initialCommStr = existingPayment
+    ? formatMajorInput(existingPayment.commissionMinorGbp ?? 0)
+    : ""
+  const initialNetStr = existingPayment
+    ? formatMajorInput(
+        existingPayment.netMinorGbp ??
+          Math.max(
+            0,
+            existingPayment.amountMinorGbp -
+              (existingPayment.commissionMinorGbp ?? 0)
+          )
+      )
+    : ""
 
   const [amountVal, setAmountVal] = React.useState(initialAmtStr)
   const [commissionVal, setCommissionVal] = React.useState(initialCommStr)
-  const [netVal, setNetVal] = React.useState(() => {
-    if (existingPayment?.netMinorGbp !== undefined) {
-      return formatMajorInput(existingPayment.netMinorGbp)
-    }
-    if (!initialAmtStr) return ""
-    const amt = Number(initialAmtStr) || 0
-    const comm = Number(initialCommStr) || 0
-    return Math.max(0, amt - comm).toFixed(2)
-  })
+  const [netVal, setNetVal] = React.useState(initialNetStr)
 
   function recomputeNet(nextAmtStr: string, nextCommStr: string) {
+    if (!nextAmtStr.trim()) {
+      setNetVal("")
+      return
+    }
     const amt = Number(nextAmtStr) || 0
     const comm = Number(nextCommStr) || 0
     setNetVal(Math.max(0, amt - comm).toFixed(2))
@@ -120,6 +109,11 @@ export function PmsIncomeForm({
 
   function applyAmountChange(nextAmtStr: string) {
     setAmountVal(nextAmtStr)
+    if (!nextAmtStr.trim()) {
+      setCommissionVal("")
+      setNetVal("")
+      return
+    }
     if (selectedPct !== null) {
       const amt = Number(nextAmtStr) || 0
       const nextComm = ((amt * selectedPct) / 100).toFixed(2)
@@ -127,16 +121,6 @@ export function PmsIncomeForm({
       recomputeNet(nextAmtStr, nextComm)
     } else {
       recomputeNet(nextAmtStr, commissionVal)
-    }
-  }
-
-  function handleUnitChange(nextUnitId: string) {
-    setSelectedUnitId(nextUnitId)
-    if (mode === "create") {
-      const nextUnit = units.find((u) => u.id === nextUnitId)
-      applyAmountChange(
-        formatMajorInput(getMonthlyMinorForUnit(nextUnit, tenancies))
-      )
     }
   }
 
@@ -160,8 +144,32 @@ export function PmsIncomeForm({
           .reduce((s, p) => s + p.amountMinorGbp, 0)
       : 0
 
+  const parsedAmt = Number(amountVal)
+  const parsedComm = commissionVal.trim() === "" ? 0 : Number(commissionVal)
+  const parsedNet =
+    netVal.trim() === "" ? Math.max(0, parsedAmt - parsedComm) : Number(netVal)
+
+  const validationError = !selectedUnitId
+    ? "Please choose a flat."
+    : !/^\d{4}-\d{2}-\d{2}$/.test(paymentDate)
+      ? "Please choose a valid date."
+      : !Number.isFinite(parsedAmt) || parsedAmt <= 0
+        ? "Enter an amount greater than 0."
+        : !Number.isFinite(parsedComm) || parsedComm < 0
+          ? "Commission cannot be negative."
+          : parsedComm > parsedAmt
+            ? "Commission cannot exceed amount."
+            : !Number.isFinite(parsedNet) || parsedNet < 0
+              ? "Nett cannot be negative."
+              : null
+
+  const isFormValid = validationError === null
+
   const [state, formAction, pending] = React.useActionState(
     async (prev: ActionResult | null, fd: FormData) => {
+      if (validationError) {
+        return { ok: false, message: validationError }
+      }
       const res =
         mode === "edit"
           ? await updateRentPaymentAction(prev, fd)
@@ -179,8 +187,9 @@ export function PmsIncomeForm({
   return (
     <div className="border-4 border-emerald-700 bg-white p-5 sm:p-6">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b-2 border-slate-200 pb-3">
-        <h2 className="text-xl font-bold text-slate-900">
-          {mode === "edit" ? "EDIT INCOME" : "+ ADD INCOME"}
+        <h2 className="flex items-center gap-2 text-xl font-bold text-slate-900">
+          <PlusCircle className="size-6 text-emerald-700" />
+          <span>{mode === "edit" ? "EDIT INCOME" : "+ ADD INCOME"}</span>
         </h2>
         <Link
           href={cancelHref}
@@ -227,17 +236,18 @@ export function PmsIncomeForm({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label
+              <PmsFieldLabel
                 htmlFor="pms-inc-unit"
-                className="block text-sm font-bold uppercase text-slate-700"
+                icon={DoorOpen}
+                iconClassName="text-emerald-700"
               >
                 Flat &amp; Tenant
-              </label>
+              </PmsFieldLabel>
               <select
                 id="pms-inc-unit"
                 name="unitId"
                 value={selectedUnitId}
-                onChange={(e) => handleUnitChange(e.target.value)}
+                onChange={(e) => setSelectedUnitId(e.target.value)}
                 required
                 className="mt-1.5 h-12 w-full border-2 border-slate-400 bg-white px-3 text-base font-bold text-slate-900"
               >
@@ -255,20 +265,24 @@ export function PmsIncomeForm({
                   }}
                 />
               </select>
-              <div className="mt-1 text-base font-bold text-blue-700">
-                {selectedUnit
-                  ? `Tenant: ${activeTenancy ? activeTenancy.displayName : "Empty"}`
-                  : "Please choose a flat"}
+              <div className="mt-1.5 flex items-center gap-1.5 text-base font-bold text-blue-700">
+                <User className="size-4 shrink-0" />
+                <span>
+                  {selectedUnit
+                    ? `Tenant: ${activeTenancy ? activeTenancy.displayName : "Empty"}`
+                    : "Please choose a flat"}
+                </span>
               </div>
             </div>
 
             <div>
-              <label
+              <PmsFieldLabel
                 htmlFor="pms-inc-date"
-                className="block text-sm font-bold uppercase text-slate-700"
+                icon={Calendar}
+                iconClassName="text-blue-700"
               >
                 Date
-              </label>
+              </PmsFieldLabel>
               <input
                 id="pms-inc-date"
                 name="paymentDate"
@@ -283,12 +297,13 @@ export function PmsIncomeForm({
 
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
-              <label
+              <PmsFieldLabel
                 htmlFor="pms-inc-amt"
-                className="block text-sm font-bold uppercase text-slate-700"
+                icon={Banknote}
+                iconClassName="text-emerald-700"
               >
                 Amount ({APP_CONSTANTS.CURRENCY_SYMBOL})
-              </label>
+              </PmsFieldLabel>
               <input
                 id="pms-inc-amt"
                 name="amountMajor"
@@ -296,6 +311,7 @@ export function PmsIncomeForm({
                 step="0.01"
                 min="0.01"
                 value={amountVal}
+                placeholder="0.00"
                 onChange={(e) => applyAmountChange(e.target.value)}
                 required
                 className="mt-1.5 h-12 w-full border-2 border-slate-400 bg-white px-3 font-mono text-xl font-bold text-slate-900"
@@ -303,12 +319,13 @@ export function PmsIncomeForm({
             </div>
 
             <div>
-              <label
+              <PmsFieldLabel
                 htmlFor="pms-inc-comm"
-                className="block text-sm font-bold uppercase text-slate-700"
+                icon={Percent}
+                iconClassName="text-amber-700"
               >
                 Commission ({APP_CONSTANTS.CURRENCY_SYMBOL})
-              </label>
+              </PmsFieldLabel>
               <input
                 id="pms-inc-comm"
                 name="commissionMajor"
@@ -316,6 +333,7 @@ export function PmsIncomeForm({
                 step="0.01"
                 min="0"
                 value={commissionVal}
+                placeholder="0.00"
                 onChange={(e) => {
                   setSelectedPct(null)
                   setCommissionVal(e.target.value)
@@ -326,12 +344,13 @@ export function PmsIncomeForm({
             </div>
 
             <div>
-              <label
+              <PmsFieldLabel
                 htmlFor="pms-inc-net"
-                className="block text-sm font-bold uppercase text-slate-700"
+                icon={Wallet}
+                iconClassName="text-emerald-700"
               >
                 Nett ({APP_CONSTANTS.CURRENCY_SYMBOL})
-              </label>
+              </PmsFieldLabel>
               <input
                 id="pms-inc-net"
                 name="netMajor"
@@ -339,6 +358,7 @@ export function PmsIncomeForm({
                 step="0.01"
                 min="0"
                 value={netVal}
+                placeholder="0.00"
                 onChange={(e) => setNetVal(e.target.value)}
                 className="mt-1.5 h-12 w-full border-2 border-emerald-600 bg-emerald-50 px-3 font-mono text-xl font-bold text-emerald-800"
               />
@@ -346,8 +366,9 @@ export function PmsIncomeForm({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-bold uppercase text-slate-700">
-              Commission %:
+            <span className="flex items-center gap-1.5 text-sm font-bold uppercase text-slate-700">
+              <Percent className="size-4 text-amber-700" />
+              <span>Commission %:</span>
             </span>
             {APP_CONSTANTS.COMMISSION_PRESET_PCTS.map((pct) => (
               <button
@@ -355,6 +376,7 @@ export function PmsIncomeForm({
                 type="button"
                 onClick={() => {
                   setSelectedPct(pct)
+                  if (!amountVal.trim()) return
                   const amt = Number(amountVal) || 0
                   const nextComm = ((amt * pct) / 100).toFixed(2)
                   setCommissionVal(nextComm)
@@ -372,12 +394,13 @@ export function PmsIncomeForm({
           </div>
 
           <div>
-            <label
+            <PmsFieldLabel
               htmlFor="pms-inc-notes"
-              className="block text-sm font-bold uppercase text-slate-700"
+              icon={FileText}
+              iconClassName="text-slate-600"
             >
               Notes
-            </label>
+            </PmsFieldLabel>
             <input
               id="pms-inc-notes"
               name="notes"
@@ -398,8 +421,8 @@ export function PmsIncomeForm({
           <div className="flex flex-col gap-3 pt-2 sm:flex-row">
             <button
               type="submit"
-              disabled={pending}
-              className="inline-flex h-13 w-full items-center justify-center gap-2 bg-emerald-700 px-6 text-lg font-bold text-white hover:bg-emerald-800 disabled:opacity-60 sm:flex-1"
+              disabled={pending || !isFormValid}
+              className="inline-flex h-13 w-full items-center justify-center gap-2 bg-emerald-700 px-6 text-lg font-bold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-1"
             >
               <Check className="size-5" />
               {pending
@@ -410,8 +433,9 @@ export function PmsIncomeForm({
             </button>
             <Link
               href={cancelHref}
-              className="inline-flex h-13 w-full items-center justify-center bg-slate-200 px-6 text-lg font-bold text-slate-900 hover:bg-slate-300 sm:w-auto"
+              className="inline-flex h-13 w-full items-center justify-center gap-1.5 bg-slate-200 px-6 text-lg font-bold text-slate-900 hover:bg-slate-300 sm:w-auto"
             >
+              <X className="size-5" />
               CANCEL
             </Link>
           </div>

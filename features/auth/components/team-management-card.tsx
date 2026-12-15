@@ -2,9 +2,22 @@
 
 import * as React from "react"
 import { useRouter } from "next/navigation"
-import { KeyRound, LogOut, Trash2, UserPen, UserPlus, Users, X } from "lucide-react"
+import {
+  Check,
+  KeyRound,
+  Lock,
+  LogOut,
+  Shield,
+  Trash2,
+  User,
+  UserPen,
+  UserPlus,
+  Users,
+  X,
+} from "lucide-react"
 
 import { AUTH_CONSTANTS } from "@/constants/auth"
+import { PmsFieldLabel } from "@/features/arpms/components/pms-field-label"
 import {
   adminUpdatePasswordAction,
   adminUpdateUsernameAction,
@@ -291,12 +304,14 @@ function AddUserInlineForm({
 
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
-            <label
+            <PmsFieldLabel
               htmlFor="new-user-name"
-              className="block text-xs font-bold uppercase text-slate-700"
+              icon={User}
+              iconClassName="text-purple-700"
+              className="flex items-center gap-1.5 text-xs font-bold uppercase text-slate-700"
             >
               Username
-            </label>
+            </PmsFieldLabel>
             <input
               id="new-user-name"
               name="username"
@@ -308,12 +323,14 @@ function AddUserInlineForm({
             />
           </div>
           <div>
-            <label
+            <PmsFieldLabel
               htmlFor="new-user-pw"
-              className="block text-xs font-bold uppercase text-slate-700"
+              icon={Lock}
+              iconClassName="text-purple-700"
+              className="flex items-center gap-1.5 text-xs font-bold uppercase text-slate-700"
             >
               Password (min {AUTH_CONSTANTS.MIN_PASSWORD_LENGTH})
-            </label>
+            </PmsFieldLabel>
             <input
               id="new-user-pw"
               name="password"
@@ -325,12 +342,14 @@ function AddUserInlineForm({
             />
           </div>
           <div>
-            <label
+            <PmsFieldLabel
               htmlFor="new-user-role"
-              className="block text-xs font-bold uppercase text-slate-700"
+              icon={Shield}
+              iconClassName="text-purple-700"
+              className="flex items-center gap-1.5 text-xs font-bold uppercase text-slate-700"
             >
               Role
-            </label>
+            </PmsFieldLabel>
             <select
               id="new-user-role"
               name="role"
@@ -350,9 +369,10 @@ function AddUserInlineForm({
         <button
           type="submit"
           disabled={pending}
-          className="h-11 bg-purple-700 px-6 text-base font-bold text-white hover:bg-purple-800"
+          className="inline-flex h-11 items-center gap-2 bg-purple-700 px-6 text-base font-bold text-white hover:bg-purple-800"
         >
-          {pending ? "SAVING..." : "CREATE USER"}
+          <Check className="size-4" />
+          <span>{pending ? "SAVING..." : "CREATE USER"}</span>
         </button>
       </fieldset>
     </form>
@@ -397,12 +417,14 @@ function RenameUserInlineForm({
 
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
           <div className="w-full sm:min-w-56 sm:flex-1">
-            <label
+            <PmsFieldLabel
               htmlFor={`rename-${user.id}`}
-              className="block text-xs font-bold uppercase text-slate-700"
+              icon={UserPen}
+              iconClassName="text-blue-700"
+              className="flex items-center gap-1.5 text-xs font-bold uppercase text-slate-700"
             >
               New Username
-            </label>
+            </PmsFieldLabel>
             <input
               id={`rename-${user.id}`}
               name="newUsername"
@@ -417,9 +439,10 @@ function RenameUserInlineForm({
           <button
             type="submit"
             disabled={pending}
-            className="h-11 bg-blue-700 px-6 text-base font-bold text-white hover:bg-blue-800"
+            className="inline-flex h-11 items-center gap-2 bg-blue-700 px-6 text-base font-bold text-white hover:bg-blue-800"
           >
-            {pending ? "SAVING..." : "SAVE USERNAME"}
+            <Check className="size-4" />
+            <span>{pending ? "SAVING..." : "SAVE USERNAME"}</span>
           </button>
         </div>
 
@@ -469,12 +492,14 @@ function ResetPasswordInlineForm({
 
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
           <div className="w-full sm:min-w-56 sm:flex-1">
-            <label
+            <PmsFieldLabel
               htmlFor={`pw-${user.id}`}
-              className="block text-xs font-bold uppercase text-slate-700"
+              icon={KeyRound}
+              iconClassName="text-amber-700"
+              className="flex items-center gap-1.5 text-xs font-bold uppercase text-slate-700"
             >
               New Password (min {AUTH_CONSTANTS.MIN_PASSWORD_LENGTH})
-            </label>
+            </PmsFieldLabel>
             <input
               id={`pw-${user.id}`}
               name="newPassword"
@@ -488,9 +513,10 @@ function ResetPasswordInlineForm({
           <button
             type="submit"
             disabled={pending}
-            className="h-11 bg-amber-600 px-6 text-base font-bold text-white hover:bg-amber-700"
+            className="inline-flex h-11 items-center gap-2 bg-amber-600 px-6 text-base font-bold text-white hover:bg-amber-700"
           >
-            {pending ? "SAVING..." : "SAVE PASSWORD"}
+            <Check className="size-4" />
+            <span>{pending ? "SAVING..." : "SAVE PASSWORD"}</span>
           </button>
         </div>
 

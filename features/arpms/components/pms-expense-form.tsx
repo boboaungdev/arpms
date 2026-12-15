@@ -3,7 +3,19 @@
 import * as React from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { Check, X } from "lucide-react"
+import {
+  Banknote,
+  Building2,
+  Calendar,
+  Check,
+  ClipboardList,
+  DoorOpen,
+  FileText,
+  MinusCircle,
+  Store,
+  Tag,
+  X,
+} from "lucide-react"
 
 import { APP_CONSTANTS } from "@/constants/app"
 import {
@@ -11,6 +23,7 @@ import {
   updateOperationalEntryAction,
 } from "@/features/arpms/actions/compliance.actions"
 import { useActionToast } from "@/features/arpms/components/action-toast"
+import { PmsFieldLabel } from "@/features/arpms/components/pms-field-label"
 import type { ActionResult } from "@/features/arpms/types/actions"
 import type {
   OperationalEntry,
@@ -67,6 +80,13 @@ export function PmsExpenseForm({
   const [selectedPropertyId, setSelectedPropertyId] =
     React.useState(initialPropertyId)
   const [unitChoice, setUnitChoice] = React.useState(initialUnitChoice)
+  const [entryDate, setEntryDate] = React.useState(
+    existingEntry?.entryDate ?? ""
+  )
+  const [amountVal, setAmountVal] = React.useState(
+    existingEntry ? formatMajorInput(existingEntry.amountMinorGbp) : ""
+  )
+  const [titleVal, setTitleVal] = React.useState(existingEntry?.title ?? "")
 
   const propertyUnits = units.filter((u) => u.propertyId === selectedPropertyId)
 
@@ -78,8 +98,26 @@ export function PmsExpenseForm({
     if (!stillValid) setUnitChoice("")
   }
 
+  const parsedAmt = Number(amountVal)
+  const validationError = !selectedPropertyId
+    ? "Please choose a property address."
+    : !unitChoice
+      ? "Please choose a flat."
+      : !/^\d{4}-\d{2}-\d{2}$/.test(entryDate)
+        ? "Please choose a valid date."
+        : !Number.isFinite(parsedAmt) || parsedAmt <= 0
+          ? "Enter an amount greater than 0."
+          : titleVal.trim().length === 0
+            ? "Please enter a description."
+            : null
+
+  const isFormValid = validationError === null
+
   const [state, formAction, pending] = React.useActionState(
     async (prev: ActionResult | null, fd: FormData) => {
+      if (validationError) {
+        return { ok: false, message: validationError }
+      }
       const res =
         mode === "edit"
           ? await updateOperationalEntryAction(prev, fd)
@@ -97,8 +135,9 @@ export function PmsExpenseForm({
   return (
     <div className="border-4 border-red-700 bg-white p-5 sm:p-6">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b-2 border-slate-200 pb-3">
-        <h2 className="text-xl font-bold text-slate-900">
-          {mode === "edit" ? "EDIT EXPENSE" : "+ ADD EXPENSE"}
+        <h2 className="flex items-center gap-2 text-xl font-bold text-slate-900">
+          <MinusCircle className="size-6 text-red-700" />
+          <span>{mode === "edit" ? "EDIT EXPENSE" : "+ ADD EXPENSE"}</span>
         </h2>
         <Link
           href={cancelHref}
@@ -128,12 +167,13 @@ export function PmsExpenseForm({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label
+              <PmsFieldLabel
                 htmlFor="pms-exp-prop"
-                className="block text-sm font-bold uppercase text-slate-700"
+                icon={Building2}
+                iconClassName="text-red-700"
               >
                 Address (Property)
-              </label>
+              </PmsFieldLabel>
               <select
                 id="pms-exp-prop"
                 name="propertyId"
@@ -154,12 +194,13 @@ export function PmsExpenseForm({
             </div>
 
             <div>
-              <label
+              <PmsFieldLabel
                 htmlFor="pms-exp-unit"
-                className="block text-sm font-bold uppercase text-slate-700"
+                icon={DoorOpen}
+                iconClassName="text-red-700"
               >
                 Flat
-              </label>
+              </PmsFieldLabel>
               <select
                 id="pms-exp-unit"
                 value={unitChoice}
@@ -183,29 +224,32 @@ export function PmsExpenseForm({
 
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
-              <label
+              <PmsFieldLabel
                 htmlFor="pms-exp-date"
-                className="block text-sm font-bold uppercase text-slate-700"
+                icon={Calendar}
+                iconClassName="text-blue-700"
               >
                 Date
-              </label>
+              </PmsFieldLabel>
               <input
                 id="pms-exp-date"
                 name="entryDate"
                 type="date"
-                defaultValue={existingEntry?.entryDate ?? ""}
+                value={entryDate}
+                onChange={(e) => setEntryDate(e.target.value)}
                 required
                 className="mt-1.5 h-12 w-full border-2 border-slate-400 bg-white px-3 font-mono text-lg font-bold text-slate-900"
               />
             </div>
 
             <div>
-              <label
+              <PmsFieldLabel
                 htmlFor="pms-exp-cat"
-                className="block text-sm font-bold uppercase text-slate-700"
+                icon={Tag}
+                iconClassName="text-amber-700"
               >
                 Category
-              </label>
+              </PmsFieldLabel>
               <select
                 id="pms-exp-cat"
                 name="category"
@@ -221,23 +265,21 @@ export function PmsExpenseForm({
             </div>
 
             <div>
-              <label
+              <PmsFieldLabel
                 htmlFor="pms-exp-amt"
-                className="block text-sm font-bold uppercase text-slate-700"
+                icon={Banknote}
+                iconClassName="text-red-700"
               >
                 Amount ({APP_CONSTANTS.CURRENCY_SYMBOL})
-              </label>
+              </PmsFieldLabel>
               <input
                 id="pms-exp-amt"
                 name="amountMajor"
                 type="number"
                 step="0.01"
                 min="0.01"
-                defaultValue={
-                  existingEntry
-                    ? formatMajorInput(existingEntry.amountMinorGbp)
-                    : ""
-                }
+                value={amountVal}
+                onChange={(e) => setAmountVal(e.target.value)}
                 placeholder="0.00"
                 required
                 className="mt-1.5 h-12 w-full border-2 border-slate-400 bg-white px-3 font-mono text-xl font-bold text-red-700"
@@ -247,16 +289,18 @@ export function PmsExpenseForm({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label
+              <PmsFieldLabel
                 htmlFor="pms-exp-title"
-                className="block text-sm font-bold uppercase text-slate-700"
+                icon={ClipboardList}
+                iconClassName="text-slate-700"
               >
                 Description
-              </label>
+              </PmsFieldLabel>
               <input
                 id="pms-exp-title"
                 name="title"
-                defaultValue={existingEntry?.title ?? ""}
+                value={titleVal}
+                onChange={(e) => setTitleVal(e.target.value)}
                 placeholder="e.g. Plumbing repair, Boiler service"
                 minLength={1}
                 maxLength={160}
@@ -266,12 +310,13 @@ export function PmsExpenseForm({
             </div>
 
             <div>
-              <label
+              <PmsFieldLabel
                 htmlFor="pms-exp-vendor"
-                className="block text-sm font-bold uppercase text-slate-700"
+                icon={Store}
+                iconClassName="text-slate-600"
               >
                 Paid To / Supplier (Optional)
-              </label>
+              </PmsFieldLabel>
               <input
                 id="pms-exp-vendor"
                 name="holderOrVendor"
@@ -284,12 +329,13 @@ export function PmsExpenseForm({
           </div>
 
           <div>
-            <label
+            <PmsFieldLabel
               htmlFor="pms-exp-notes"
-              className="block text-sm font-bold uppercase text-slate-700"
+              icon={FileText}
+              iconClassName="text-slate-600"
             >
               Notes
-            </label>
+            </PmsFieldLabel>
             <textarea
               id="pms-exp-notes"
               name="notes"
@@ -310,8 +356,8 @@ export function PmsExpenseForm({
           <div className="flex flex-col gap-3 pt-2 sm:flex-row">
             <button
               type="submit"
-              disabled={pending}
-              className="inline-flex h-13 w-full items-center justify-center gap-2 bg-red-700 px-6 text-lg font-bold text-white transition-colors hover:bg-red-800 disabled:opacity-60 sm:flex-1"
+              disabled={pending || !isFormValid}
+              className="inline-flex h-13 w-full items-center justify-center gap-2 bg-red-700 px-6 text-lg font-bold text-white transition-colors hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-1"
             >
               <Check className="size-5" />
               {pending
@@ -322,8 +368,9 @@ export function PmsExpenseForm({
             </button>
             <Link
               href={cancelHref}
-              className="inline-flex h-13 w-full items-center justify-center bg-slate-200 px-6 text-lg font-bold text-slate-900 hover:bg-slate-300 sm:w-auto"
+              className="inline-flex h-13 w-full items-center justify-center gap-1.5 bg-slate-200 px-6 text-lg font-bold text-slate-900 hover:bg-slate-300 sm:w-auto"
             >
+              <X className="size-5" />
               CANCEL
             </Link>
           </div>

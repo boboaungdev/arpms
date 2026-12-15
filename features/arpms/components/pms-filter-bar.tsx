@@ -3,10 +3,19 @@
 import * as React from "react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
-import { Calendar } from "lucide-react"
+import {
+  Calendar,
+  Check,
+  DoorOpen,
+  ListFilter,
+  MinusCircle,
+  Percent,
+  PlusCircle,
+} from "lucide-react"
 
 import { GroupedUnitOptions } from "@/features/arpms/components/grouped-unit-options"
 import { useConsoleNavigation } from "@/features/arpms/components/navigation-transition"
+import { PmsFieldLabel } from "@/features/arpms/components/pms-field-label"
 import type { Property, RentalUnit } from "@/features/arpms/types/domain"
 import {
   getCurrentYearMonth,
@@ -88,43 +97,47 @@ export function PmsFilterBar({
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href={buildHref({ type: "all" })}
-            className={`inline-flex h-11 items-center px-4 text-sm font-bold sm:px-5 sm:text-base ${
+            className={`inline-flex h-11 items-center gap-1.5 px-4 text-sm font-bold sm:px-5 sm:text-base ${
               recordType === "all"
                 ? "bg-blue-700 text-white"
                 : "border-2 border-slate-300 bg-slate-100 text-slate-900 hover:bg-slate-200"
             }`}
           >
-            {typeLabels.all}
+            <ListFilter className="size-4" />
+            <span>{typeLabels.all}</span>
           </Link>
           <Link
             href={buildHref({ type: "income" })}
-            className={`inline-flex h-11 items-center px-4 text-sm font-bold sm:px-5 sm:text-base ${
+            className={`inline-flex h-11 items-center gap-1.5 px-4 text-sm font-bold sm:px-5 sm:text-base ${
               recordType === "income"
                 ? "bg-emerald-700 text-white"
                 : "border-2 border-slate-300 bg-slate-100 text-slate-900 hover:bg-slate-200"
             }`}
           >
-            {typeLabels.income}
+            <PlusCircle className="size-4" />
+            <span>{typeLabels.income}</span>
           </Link>
           <Link
             href={buildHref({ type: "expense" })}
-            className={`inline-flex h-11 items-center px-4 text-sm font-bold sm:px-5 sm:text-base ${
+            className={`inline-flex h-11 items-center gap-1.5 px-4 text-sm font-bold sm:px-5 sm:text-base ${
               recordType === "expense"
                 ? "bg-red-700 text-white"
                 : "border-2 border-slate-300 bg-slate-100 text-slate-900 hover:bg-slate-200"
             }`}
           >
-            {typeLabels.expense}
+            <MinusCircle className="size-4" />
+            <span>{typeLabels.expense}</span>
           </Link>
           <Link
             href={buildHref({ type: "commission" })}
-            className={`inline-flex h-11 items-center px-4 text-sm font-bold sm:px-5 sm:text-base ${
+            className={`inline-flex h-11 items-center gap-1.5 px-4 text-sm font-bold sm:px-5 sm:text-base ${
               recordType === "commission"
                 ? "bg-amber-600 text-white"
                 : "border-2 border-slate-300 bg-slate-100 text-slate-900 hover:bg-slate-200"
             }`}
           >
-            {typeLabels.commission}
+            <Percent className="size-4" />
+            <span>{typeLabels.commission}</span>
           </Link>
         </div>
 
@@ -138,13 +151,14 @@ export function PmsFilterBar({
               custom: undefined,
             })}
             onClick={() => setCustomToggle({ key: urlKey, open: false })}
-            className={`inline-flex h-10 items-center px-3.5 text-sm font-bold ${
+            className={`inline-flex h-10 items-center gap-1.5 px-3.5 text-sm font-bold ${
               period.mode === "all" && !customOpen
                 ? "bg-blue-700 text-white"
                 : "border-2 border-slate-300 bg-slate-100 text-slate-900 hover:bg-slate-200"
             }`}
           >
-            ALL DATES
+            <Calendar className="size-4" />
+            <span>ALL DATES</span>
           </Link>
           <Link
             href={buildHref({
@@ -155,7 +169,7 @@ export function PmsFilterBar({
               custom: undefined,
             })}
             onClick={() => setCustomToggle({ key: urlKey, open: false })}
-            className={`inline-flex h-10 items-center px-3.5 text-sm font-bold ${
+            className={`inline-flex h-10 items-center gap-1.5 px-3.5 text-sm font-bold ${
               period.mode === "monthly" &&
               period.yearMonth === thisMonthYm &&
               !customOpen
@@ -163,7 +177,8 @@ export function PmsFilterBar({
                 : "border-2 border-slate-300 bg-slate-100 text-slate-900 hover:bg-slate-200"
             }`}
           >
-            THIS MONTH
+            <Calendar className="size-4" />
+            <span>THIS MONTH</span>
           </Link>
           <Link
             href={buildHref({
@@ -174,13 +189,14 @@ export function PmsFilterBar({
               custom: undefined,
             })}
             onClick={() => setCustomToggle({ key: urlKey, open: false })}
-            className={`inline-flex h-10 items-center px-3.5 text-sm font-bold ${
+            className={`inline-flex h-10 items-center gap-1.5 px-3.5 text-sm font-bold ${
               isTodayPreset && !customOpen
                 ? "bg-blue-700 text-white"
                 : "border-2 border-slate-300 bg-slate-100 text-slate-900 hover:bg-slate-200"
             }`}
           >
-            TODAY
+            <Calendar className="size-4" />
+            <span>TODAY</span>
           </Link>
           <button
             type="button"
@@ -193,18 +209,23 @@ export function PmsFilterBar({
             }`}
           >
             <Calendar className="size-4" />
-            CUSTOM DATE
+            <span>CUSTOM DATE</span>
           </button>
 
-          <select
-            aria-label="Filter by flat"
-            value={selectedUnitId}
-            onChange={(e) => push(buildHref({ unit: e.target.value || undefined }))}
-            className="h-10 w-full border-2 border-slate-400 bg-white px-3 text-sm font-bold text-slate-900 sm:w-auto sm:min-w-44"
-          >
-            <option value="">All Flats</option>
-            <GroupedUnitOptions properties={properties} units={units} />
-          </select>
+          <div className="relative flex w-full items-center sm:w-auto">
+            <DoorOpen className="pointer-events-none absolute left-3 size-4 text-slate-600" />
+            <select
+              aria-label="Filter by flat"
+              value={selectedUnitId}
+              onChange={(e) =>
+                push(buildHref({ unit: e.target.value || undefined }))
+              }
+              className="h-10 w-full border-2 border-slate-400 bg-white pr-3 pl-9 text-sm font-bold text-slate-900 sm:w-auto sm:min-w-44"
+            >
+              <option value="">All Flats</option>
+              <GroupedUnitOptions properties={properties} units={units} />
+            </select>
+          </div>
         </div>
       </div>
 
@@ -224,12 +245,14 @@ export function PmsFilterBar({
           ) : null}
 
           <div>
-            <label
+            <PmsFieldLabel
               htmlFor="pms-custom-from"
-              className="block text-xs font-bold uppercase text-slate-700"
+              icon={Calendar}
+              iconClassName="text-blue-700"
+              className="flex items-center gap-1.5 text-xs font-bold uppercase text-slate-700"
             >
               From Date
-            </label>
+            </PmsFieldLabel>
             <input
               id="pms-custom-from"
               name="from"
@@ -241,12 +264,14 @@ export function PmsFilterBar({
           </div>
 
           <div>
-            <label
+            <PmsFieldLabel
               htmlFor="pms-custom-to"
-              className="block text-xs font-bold uppercase text-slate-700"
+              icon={Calendar}
+              iconClassName="text-blue-700"
+              className="flex items-center gap-1.5 text-xs font-bold uppercase text-slate-700"
             >
               To Date
-            </label>
+            </PmsFieldLabel>
             <input
               id="pms-custom-to"
               name="to"
@@ -259,9 +284,10 @@ export function PmsFilterBar({
 
           <button
             type="submit"
-            className="h-11 w-full bg-blue-700 px-6 text-base font-bold text-white hover:bg-blue-800"
+            className="inline-flex h-11 w-full items-center justify-center gap-2 bg-blue-700 px-6 text-base font-bold text-white hover:bg-blue-800"
           >
-            APPLY DATES
+            <Check className="size-5" />
+            <span>APPLY DATES</span>
           </button>
         </form>
       ) : null}

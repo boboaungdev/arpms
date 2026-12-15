@@ -3,10 +3,22 @@
 import * as React from "react"
 import Image from "next/image"
 import { useRouter } from "next/navigation"
-import { Building2, CheckCircle2, Save } from "lucide-react"
+import {
+  Building2,
+  CheckCircle2,
+  FileCheck,
+  Hash,
+  Mail,
+  MapPin,
+  Phone,
+  Save,
+  Type,
+  UserCheck,
+} from "lucide-react"
 
 import { updateCompanyProfileAction } from "@/features/arpms/actions/automation.actions"
 import { useActionToast } from "@/features/arpms/components/action-toast"
+import { PmsFieldLabel } from "@/features/arpms/components/pms-field-label"
 import type { ActionResult } from "@/features/arpms/types/actions"
 import type { CompanyProfile } from "@/features/arpms/types/domain"
 
@@ -66,12 +78,9 @@ export function CompanyProfileCard({
         >
           <div className="grid gap-4 sm:grid-cols-12">
             <div className="space-y-1.5 sm:col-span-6">
-              <label
-                htmlFor="company-name"
-                className="block text-sm font-bold uppercase text-slate-700"
-              >
+              <PmsFieldLabel htmlFor="company-name" icon={Building2}>
                 Company Name
-              </label>
+              </PmsFieldLabel>
               <input
                 id="company-name"
                 name="companyName"
@@ -85,12 +94,9 @@ export function CompanyProfileCard({
             </div>
 
             <div className="space-y-1.5 sm:col-span-2">
-              <label
-                htmlFor="company-code"
-                className="block text-sm font-bold uppercase text-slate-700"
-              >
+              <PmsFieldLabel htmlFor="company-code" icon={Hash}>
                 Short Code
-              </label>
+              </PmsFieldLabel>
               <input
                 id="company-code"
                 name="shortCode"
@@ -104,12 +110,9 @@ export function CompanyProfileCard({
             </div>
 
             <div className="space-y-1.5 sm:col-span-4">
-              <label
-                htmlFor="company-reg"
-                className="block text-sm font-bold uppercase text-slate-700"
-              >
+              <PmsFieldLabel htmlFor="company-reg" icon={FileCheck}>
                 Reg / Tax Ref
-              </label>
+              </PmsFieldLabel>
               <input
                 id="company-reg"
                 name="registrationNumber"
@@ -123,12 +126,9 @@ export function CompanyProfileCard({
 
           <div className="grid gap-4 sm:grid-cols-12">
             <div className="space-y-1.5 sm:col-span-8">
-              <label
-                htmlFor="company-address"
-                className="block text-sm font-bold uppercase text-slate-700"
-              >
+              <PmsFieldLabel htmlFor="company-address" icon={MapPin}>
                 Office Address
-              </label>
+              </PmsFieldLabel>
               <input
                 id="company-address"
                 name="addressLine"
@@ -140,12 +140,9 @@ export function CompanyProfileCard({
             </div>
 
             <div className="space-y-1.5 sm:col-span-4">
-              <label
-                htmlFor="company-tagline"
-                className="block text-sm font-bold uppercase text-slate-700"
-              >
+              <PmsFieldLabel htmlFor="company-tagline" icon={Type}>
                 Subtitle
-              </label>
+              </PmsFieldLabel>
               <input
                 id="company-tagline"
                 name="tagline"
@@ -159,12 +156,9 @@ export function CompanyProfileCard({
 
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="space-y-1.5">
-              <label
-                htmlFor="company-phone"
-                className="block text-sm font-bold uppercase text-slate-700"
-              >
+              <PmsFieldLabel htmlFor="company-phone" icon={Phone}>
                 Phone
-              </label>
+              </PmsFieldLabel>
               <input
                 id="company-phone"
                 name="phone"
@@ -176,12 +170,9 @@ export function CompanyProfileCard({
             </div>
 
             <div className="space-y-1.5">
-              <label
-                htmlFor="company-email"
-                className="block text-sm font-bold uppercase text-slate-700"
-              >
+              <PmsFieldLabel htmlFor="company-email" icon={Mail}>
                 Email
-              </label>
+              </PmsFieldLabel>
               <input
                 id="company-email"
                 name="email"
@@ -194,12 +185,9 @@ export function CompanyProfileCard({
             </div>
 
             <div className="space-y-1.5">
-              <label
-                htmlFor="company-approved-by"
-                className="block text-sm font-bold uppercase text-slate-700"
-              >
+              <PmsFieldLabel htmlFor="company-approved-by" icon={UserCheck}>
                 Approved By
-              </label>
+              </PmsFieldLabel>
               <input
                 id="company-approved-by"
                 name="defaultApprovedBy"

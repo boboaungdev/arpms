@@ -2,9 +2,10 @@
 
 import * as React from "react"
 import { useRouter } from "next/navigation"
-import { CheckCircle2, Eye, EyeOff, KeyRound, UserPen } from "lucide-react"
+import { CheckCircle2, Eye, EyeOff, KeyRound, Lock, User, UserPen } from "lucide-react"
 
 import { AUTH_CONSTANTS } from "@/constants/auth"
+import { PmsFieldLabel } from "@/features/arpms/components/pms-field-label"
 import {
   changePasswordAction,
   changeUsernameAction,
@@ -33,12 +34,9 @@ function PasswordField({
 
   return (
     <div className="space-y-1.5">
-      <label
-        htmlFor={id}
-        className="block text-sm font-bold uppercase text-slate-700"
-      >
+      <PmsFieldLabel htmlFor={id} icon={Lock}>
         {label}
-      </label>
+      </PmsFieldLabel>
       <div className="relative">
         <input
           id={id}
@@ -117,12 +115,13 @@ export function ChangePasswordCard({ user }: { user: AuthUserDto }) {
             className="space-y-4 disabled:opacity-65"
           >
             <div className="space-y-1.5">
-              <label
+              <PmsFieldLabel
                 htmlFor="cu-new"
-                className="block text-sm font-bold uppercase text-slate-700"
+                icon={User}
+                iconClassName="text-blue-700"
               >
                 New Username
-              </label>
+              </PmsFieldLabel>
               <input
                 key={`new-user-${user.username}-${userResetTick}`}
                 id="cu-new"

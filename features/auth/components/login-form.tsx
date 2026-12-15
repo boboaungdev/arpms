@@ -40,8 +40,12 @@ export function LoginForm({
       ) : null}
 
       <div className="space-y-1.5">
-        <Label htmlFor="login-username" className="text-sm font-bold text-slate-800">
-          Username
+        <Label
+          htmlFor="login-username"
+          className="flex items-center gap-1.5 text-sm font-bold text-slate-800"
+        >
+          <User className="size-4 text-blue-700" />
+          <span>Username</span>
         </Label>
         <div className="relative">
           <User className="pointer-events-none absolute top-3 left-3 size-4 text-slate-500" />
@@ -66,8 +70,12 @@ export function LoginForm({
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="login-password" className="text-sm font-bold text-slate-800">
-          Password
+        <Label
+          htmlFor="login-password"
+          className="flex items-center gap-1.5 text-sm font-bold text-slate-800"
+        >
+          <Lock className="size-4 text-blue-700" />
+          <span>Password</span>
         </Label>
         <div className="relative">
           <Lock className="pointer-events-none absolute top-3 left-3 size-4 text-slate-500" />
