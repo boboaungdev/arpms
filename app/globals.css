@@ -195,7 +195,7 @@
 
 @page {
   size: A4 portrait;
-  margin: 11mm 12mm;
+  margin: 11mm 12mm 16mm 12mm;
 }
 
 @media print {

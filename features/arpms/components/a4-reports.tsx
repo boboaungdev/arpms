@@ -50,7 +50,7 @@ export function ArpmsReportToolbar({
 
   return (
     <div className="print-reset-layout space-y-5">
-      <style>{`@media print { @page { size: A4 portrait; margin: 11mm 12mm; } }`}</style>
+      <style>{`@media print { @page { size: A4 portrait; margin: 11mm 12mm 16mm 12mm; @bottom-right { content: "Page " counter(page) " of " counter(pages); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 9pt; font-weight: 700; color: #374151; } } }`}</style>
 
       {/* Non-Print Header */}
       <div className="no-print space-y-4">
