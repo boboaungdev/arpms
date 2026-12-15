@@ -235,13 +235,6 @@ export default async function RecordsListPage({
           >
             <MinusCircle className="size-5" />+ ADD EXPENSE
           </Link>
-          <Link
-            href={printHref}
-            className="inline-flex h-11 items-center justify-center gap-1.5 bg-slate-800 px-4 text-sm font-bold text-white hover:bg-slate-900 sm:px-5 sm:text-base"
-          >
-            <Printer className="size-5" />
-            PRINT
-          </Link>
           <a
             href={exportHref}
             download
@@ -250,6 +243,13 @@ export default async function RecordsListPage({
             <Download className="size-5" />
             CSV
           </a>
+          <Link
+            href={printHref}
+            className="inline-flex h-11 items-center justify-center gap-1.5 bg-slate-800 px-4 text-sm font-bold text-white hover:bg-slate-900 sm:px-5 sm:text-base"
+          >
+            <Printer className="size-5" />
+            PRINT
+          </Link>
         </div>
       </div>
 
