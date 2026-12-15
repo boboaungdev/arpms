@@ -162,28 +162,21 @@ export default async function PmsHomePage() {
         <Link
           href="/settings"
           prefetch
-          className={`flex min-h-32 flex-col justify-between bg-zinc-700 p-5 text-white shadow-sm transition-colors hover:bg-zinc-800 sm:min-h-36 sm:p-6 ${
-            isOwner ? "" : "sm:col-span-2 lg:col-span-3"
+          className={`flex min-h-32 flex-col justify-between p-5 text-white shadow-sm transition-colors sm:col-span-2 sm:min-h-36 sm:p-6 lg:col-span-3 ${
+            isOwner
+              ? "bg-purple-700 hover:bg-purple-800"
+              : "bg-zinc-700 hover:bg-zinc-800"
           }`}
         >
-          <KeyRound className="size-8 sm:size-9" />
+          {isOwner ? (
+            <Users className="size-8 sm:size-9" />
+          ) : (
+            <KeyRound className="size-8 sm:size-9" />
+          )}
           <div className="text-xl font-bold tracking-tight sm:text-2xl">
-            MY ACCOUNT
+            {isOwner ? "ACCOUNT & ALL USERS" : "MY ACCOUNT"}
           </div>
         </Link>
-
-        {isOwner ? (
-          <Link
-            href="/settings#users"
-            prefetch
-            className="flex min-h-32 flex-col justify-between bg-purple-700 p-5 text-white shadow-sm transition-colors hover:bg-purple-800 sm:min-h-36 sm:p-6 lg:col-span-2"
-          >
-            <Users className="size-8 sm:size-9" />
-            <div className="text-xl font-bold tracking-tight sm:text-2xl">
-              ALL USERS &amp; COMPANY
-            </div>
-          </Link>
-        ) : null}
       </div>
     </div>
   )

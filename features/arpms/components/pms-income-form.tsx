@@ -23,7 +23,8 @@ import {
   updateRentPaymentAction,
 } from "@/features/arpms/actions/payment.actions"
 import { useActionToast } from "@/features/arpms/components/action-toast"
-import { GroupedUnitOptions } from "@/features/arpms/components/grouped-unit-options"
+import { AppSelect } from "@/features/arpms/components/app-select"
+import { buildGroupedUnitSelectGroups } from "@/features/arpms/components/grouped-unit-options"
 import { PmsDateInput } from "@/features/arpms/components/pms-date-input"
 import { PmsFieldLabel } from "@/features/arpms/components/pms-field-label"
 import type { ActionResult } from "@/features/arpms/types/actions"
@@ -247,28 +248,22 @@ export function PmsIncomeForm({
               >
                 Flat &amp; Tenant
               </PmsFieldLabel>
-              <select
+              <AppSelect
                 id="pms-inc-unit"
                 name="unitId"
                 value={selectedUnitId}
-                onChange={(e) => setSelectedUnitId(e.target.value)}
+                onValueChange={setSelectedUnitId}
                 required
-                className="mt-1.5 h-12 w-full border-2 border-slate-400 bg-white px-3 text-base font-bold text-slate-900"
-              >
-                <option value="" disabled>
-                  -- Choose Flat &amp; Tenant --
-                </option>
-                <GroupedUnitOptions
-                  properties={properties}
-                  units={units}
-                  formatUnitLabel={(u) => {
-                    const ten = tenancies.find(
-                      (t) => t.unitId === u.id && t.status !== "ended"
-                    )
-                    return `${u.unitLabel} ${ten ? `(${ten.displayName})` : "(Empty)"}`
-                  }}
-                />
-              </select>
+                size="pms"
+                placeholder="-- Choose Flat & Tenant --"
+                wrapperClassName="mt-1.5"
+                groups={buildGroupedUnitSelectGroups(properties, units, (u) => {
+                  const ten = tenancies.find(
+                    (t) => t.unitId === u.id && t.status !== "ended"
+                  )
+                  return `${u.unitLabel} ${ten ? `(${ten.displayName})` : "(Empty)"}`
+                })}
+              />
               <div className="mt-1.5 flex items-center gap-1.5 text-base font-bold text-blue-700">
                 <User className="size-4 shrink-0" />
                 <span>

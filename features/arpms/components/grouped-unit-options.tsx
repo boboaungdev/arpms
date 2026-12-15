@@ -1,14 +1,11 @@
+import type { AppSelectGroup } from "@/features/arpms/components/app-select"
 import type { Property, RentalUnit } from "@/features/arpms/types/domain"
 
-export function GroupedUnitOptions({
-  properties,
-  units,
-  formatUnitLabel,
-}: {
-  properties: Property[]
-  units: RentalUnit[]
+export function buildGroupedUnitSelectGroups(
+  properties: Property[],
+  units: RentalUnit[],
   formatUnitLabel?: (unit: RentalUnit) => string
-}) {
+): AppSelectGroup[] {
   const unitsByProp = new Map<string, RentalUnit[]>()
   for (const unit of units) {
     const arr = unitsByProp.get(unit.propertyId) ?? []
@@ -21,30 +18,58 @@ export function GroupedUnitOptions({
   const labelFor = (u: RentalUnit) =>
     formatUnitLabel ? formatUnitLabel(u) : u.unitLabel
 
+  const groups: AppSelectGroup[] = []
+  for (const prop of properties) {
+    const propUnits = unitsByProp.get(prop.id) ?? []
+    if (propUnits.length === 0) continue
+    groups.push({
+      label: prop.name,
+      options: propUnits.map((u) => ({
+        value: u.id,
+        label: labelFor(u),
+      })),
+    })
+  }
+
+  if (orphanUnits.length > 0) {
+    groups.push({
+      label: "Other Properties",
+      options: orphanUnits.map((u) => ({
+        value: u.id,
+        label: labelFor(u),
+      })),
+    })
+  }
+
+  return groups
+}
+
+export function GroupedUnitOptions({
+  properties,
+  units,
+  formatUnitLabel,
+}: {
+  properties: Property[]
+  units: RentalUnit[]
+  formatUnitLabel?: (unit: RentalUnit) => string
+}) {
+  const groups = buildGroupedUnitSelectGroups(
+    properties,
+    units,
+    formatUnitLabel
+  )
+
   return (
     <>
-      {properties.map((prop) => {
-        const propUnits = unitsByProp.get(prop.id) ?? []
-        if (propUnits.length === 0) return null
-        return (
-          <optgroup key={prop.id} label={prop.name}>
-            {propUnits.map((u) => (
-              <option key={u.id} value={u.id}>
-                {labelFor(u)}
-              </option>
-            ))}
-          </optgroup>
-        )
-      })}
-      {orphanUnits.length > 0 ? (
-        <optgroup label="Other Properties">
-          {orphanUnits.map((u) => (
-            <option key={u.id} value={u.id}>
-              {labelFor(u)}
+      {groups.map((grp) => (
+        <optgroup key={grp.label} label={grp.label}>
+          {grp.options.map((opt) => (
+            <option key={opt.value} value={opt.value}>
+              {opt.label}
             </option>
           ))}
         </optgroup>
-      ) : null}
+      ))}
     </>
   )
 }

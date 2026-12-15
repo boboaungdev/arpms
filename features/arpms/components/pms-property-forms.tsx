@@ -29,7 +29,8 @@ import {
   updateTenancyAction,
 } from "@/features/arpms/actions/tenancy.actions"
 import { useActionToast } from "@/features/arpms/components/action-toast"
-import { GroupedUnitOptions } from "@/features/arpms/components/grouped-unit-options"
+import { AppSelect } from "@/features/arpms/components/app-select"
+import { buildGroupedUnitSelectGroups } from "@/features/arpms/components/grouped-unit-options"
 import { PmsFieldLabel } from "@/features/arpms/components/pms-field-label"
 import type { ActionResult } from "@/features/arpms/types/actions"
 import type {
@@ -284,22 +285,19 @@ export function PmsFlatForm({
               >
                 Property
               </PmsFieldLabel>
-              <select
+              <AppSelect
                 id="pms-flat-prop"
                 name="propertyId"
                 defaultValue={unit?.propertyId ?? ""}
                 required
-                className="mt-1.5 h-12 w-full border-2 border-slate-400 bg-white px-3 text-base font-bold text-slate-900"
-              >
-                <option value="" disabled>
-                  -- Choose Property --
-                </option>
-                {properties.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
+                size="pms"
+                placeholder="-- Choose Property --"
+                wrapperClassName="mt-1.5"
+                options={properties.map((p) => ({
+                  value: p.id,
+                  label: p.name,
+                }))}
+              />
             </div>
 
             <div>
@@ -483,18 +481,16 @@ export function PmsTenantForm({
                 >
                   Flat
                 </PmsFieldLabel>
-                <select
+                <AppSelect
                   id="pms-ten-unit"
                   name="unitId"
                   defaultValue=""
                   required
-                  className="mt-1.5 h-12 w-full border-2 border-slate-400 bg-white px-3 text-base font-bold text-slate-900"
-                >
-                  <option value="" disabled>
-                    -- Choose Flat --
-                  </option>
-                  <GroupedUnitOptions properties={properties} units={units} />
-                </select>
+                  size="pms"
+                  placeholder="-- Choose Flat --"
+                  wrapperClassName="mt-1.5"
+                  groups={buildGroupedUnitSelectGroups(properties, units)}
+                />
               </div>
             ) : null}
 

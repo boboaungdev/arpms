@@ -17,6 +17,7 @@ import {
 } from "lucide-react"
 
 import { AUTH_CONSTANTS } from "@/constants/auth"
+import { AppSelect } from "@/features/arpms/components/app-select"
 import { PmsFieldLabel } from "@/features/arpms/components/pms-field-label"
 import {
   adminUpdatePasswordAction,
@@ -180,18 +181,21 @@ export function TeamManagementCard({
                     </div>
                   </div>
 
-                  <select
-                    aria-label={`Role for ${u.username}`}
+                  <AppSelect
+                    ariaLabel={`Role for ${u.username}`}
                     value={u.role}
                     disabled={pending || isSelf}
-                    onChange={(e) =>
-                      handleRoleChange(u.id, e.target.value as UserRole)
+                    onValueChange={(val) =>
+                      handleRoleChange(u.id, val as UserRole)
                     }
-                    className="h-10 border-2 border-slate-300 bg-white px-3 text-sm font-bold text-slate-900 uppercase disabled:opacity-60"
-                  >
-                    <option value="admin">ADMIN</option>
-                    <option value="owner">OWNER</option>
-                  </select>
+                    size="pms-sm"
+                    wrapperClassName="w-28"
+                    triggerClassName="uppercase"
+                    options={[
+                      { value: "admin", label: "ADMIN" },
+                      { value: "owner", label: "OWNER" },
+                    ]}
+                  />
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
@@ -352,15 +356,17 @@ function AddUserInlineForm({
             >
               Role
             </PmsFieldLabel>
-            <select
+            <AppSelect
               id="new-user-role"
               name="role"
               defaultValue="admin"
-              className="mt-1 h-11 w-full border-2 border-slate-400 bg-white px-3 text-base font-bold"
-            >
-              <option value="admin">ADMIN</option>
-              <option value="owner">OWNER</option>
-            </select>
+              size="pms-md"
+              wrapperClassName="mt-1"
+              options={[
+                { value: "admin", label: "ADMIN" },
+                { value: "owner", label: "OWNER" },
+              ]}
+            />
           </div>
         </div>
 

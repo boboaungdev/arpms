@@ -23,6 +23,7 @@ import {
   updateOperationalEntryAction,
 } from "@/features/arpms/actions/compliance.actions"
 import { useActionToast } from "@/features/arpms/components/action-toast"
+import { AppSelect } from "@/features/arpms/components/app-select"
 import { PmsDateInput } from "@/features/arpms/components/pms-date-input"
 import { PmsFieldLabel } from "@/features/arpms/components/pms-field-label"
 import type { ActionResult } from "@/features/arpms/types/actions"
@@ -179,23 +180,20 @@ export function PmsExpenseForm({
               >
                 Address (Property)
               </PmsFieldLabel>
-              <select
+              <AppSelect
                 id="pms-exp-prop"
                 name="propertyId"
                 value={selectedPropertyId}
-                onChange={(e) => handlePropertyChange(e.target.value)}
+                onValueChange={handlePropertyChange}
                 required
-                className="mt-1.5 h-12 w-full border-2 border-slate-400 bg-white px-3 text-base font-bold text-slate-900"
-              >
-                <option value="" disabled>
-                  -- Choose Address --
-                </option>
-                {properties.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name} — {p.street}
-                  </option>
-                ))}
-              </select>
+                size="pms"
+                placeholder="-- Choose Address --"
+                wrapperClassName="mt-1.5"
+                options={properties.map((p) => ({
+                  value: p.id,
+                  label: `${p.name} — ${p.street}`,
+                }))}
+              />
             </div>
 
             <div>
@@ -206,24 +204,23 @@ export function PmsExpenseForm({
               >
                 Flat
               </PmsFieldLabel>
-              <select
+              <AppSelect
                 id="pms-exp-unit"
                 value={unitChoice}
-                onChange={(e) => setUnitChoice(e.target.value)}
+                onValueChange={setUnitChoice}
                 required
                 disabled={!selectedPropertyId}
-                className="mt-1.5 h-12 w-full border-2 border-slate-400 bg-white px-3 text-base font-bold text-slate-900 disabled:bg-slate-100"
-              >
-                <option value="" disabled>
-                  -- Choose Flat --
-                </option>
-                <option value="WHOLE">Whole Property (All Flats)</option>
-                {propertyUnits.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.unitLabel}
-                  </option>
-                ))}
-              </select>
+                size="pms"
+                placeholder="-- Choose Flat --"
+                wrapperClassName="mt-1.5"
+                options={[
+                  { value: "WHOLE", label: "Whole Property (All Flats)" },
+                  ...propertyUnits.map((u) => ({
+                    value: u.id,
+                    label: u.unitLabel,
+                  })),
+                ]}
+              />
             </div>
           </div>
 
@@ -256,18 +253,17 @@ export function PmsExpenseForm({
               >
                 Category
               </PmsFieldLabel>
-              <select
+              <AppSelect
                 id="pms-exp-cat"
                 name="category"
                 defaultValue={existingEntry?.category ?? "repairs"}
-                className="mt-1.5 h-12 w-full border-2 border-slate-400 bg-white px-3 text-base font-bold text-slate-900"
-              >
-                {EXPENSE_CATEGORIES.map((cat) => (
-                  <option key={cat.value} value={cat.value}>
-                    {cat.label}
-                  </option>
-                ))}
-              </select>
+                size="pms"
+                wrapperClassName="mt-1.5"
+                options={EXPENSE_CATEGORIES.map((cat) => ({
+                  value: cat.value,
+                  label: cat.label,
+                }))}
+              />
             </div>
 
             <div>

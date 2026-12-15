@@ -4,6 +4,7 @@ import * as React from "react"
 import { usePathname, useSearchParams } from "next/navigation"
 import { Activity, Layers, Search, User, X } from "lucide-react"
 
+import { AppSelect } from "@/features/arpms/components/app-select"
 import { useConsoleNavigation } from "@/features/arpms/components/navigation-transition"
 import { PmsFieldLabel } from "@/features/arpms/components/pms-field-label"
 import { buildConsoleHref } from "@/lib/format/url"
@@ -84,19 +85,18 @@ export function AuditLogFilters({
           >
             User
           </PmsFieldLabel>
-          <select
+          <AppSelect
             id="audit-actor"
             value={activeActor}
-            onChange={(e) => pushFilter({ actor: e.target.value || undefined })}
-            className="mt-1 h-11 w-full border-2 border-slate-400 bg-white px-3 text-base font-bold text-slate-900"
-          >
-            <option value="">All Users</option>
-            {usernames.map((u) => (
-              <option key={u} value={u}>
-                {u}
-              </option>
-            ))}
-          </select>
+            onValueChange={(val) => pushFilter({ actor: val || undefined })}
+            size="pms-md"
+            placeholder="All Users"
+            wrapperClassName="mt-1"
+            options={[
+              { value: "", label: "All Users" },
+              ...usernames.map((u) => ({ value: u, label: u })),
+            ]}
+          />
         </div>
 
         <div className="lg:col-span-2">
@@ -108,23 +108,24 @@ export function AuditLogFilters({
           >
             Section
           </PmsFieldLabel>
-          <select
+          <AppSelect
             id="audit-entity"
             value={activeEntity}
-            onChange={(e) =>
-              pushFilter({ entity: e.target.value || undefined })
-            }
-            className="mt-1 h-11 w-full border-2 border-slate-400 bg-white px-3 text-base font-bold text-slate-900"
-          >
-            <option value="">All Sections</option>
-            <option value="payment">Income</option>
-            <option value="operational_entry">Expense / Notes</option>
-            <option value="property">Properties</option>
-            <option value="unit">Flats</option>
-            <option value="tenancy">Tenants</option>
-            <option value="user">Users &amp; Login</option>
-            <option value="automation">Company / Setup</option>
-          </select>
+            onValueChange={(val) => pushFilter({ entity: val || undefined })}
+            size="pms-md"
+            placeholder="All Sections"
+            wrapperClassName="mt-1"
+            options={[
+              { value: "", label: "All Sections" },
+              { value: "payment", label: "Income" },
+              { value: "operational_entry", label: "Expense / Notes" },
+              { value: "property", label: "Properties" },
+              { value: "unit", label: "Flats" },
+              { value: "tenancy", label: "Tenants" },
+              { value: "user", label: "Users & Login" },
+              { value: "automation", label: "Company / Setup" },
+            ]}
+          />
         </div>
 
         <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-3">
@@ -137,23 +138,24 @@ export function AuditLogFilters({
             >
               Action
             </PmsFieldLabel>
-            <select
+            <AppSelect
               id="audit-action"
               value={activeAction}
-              onChange={(e) =>
-                pushFilter({ action: e.target.value || undefined })
-              }
-              className="mt-1 h-11 w-full border-2 border-slate-400 bg-white px-3 text-base font-bold text-slate-900"
-            >
-              <option value="">All Actions</option>
-              <option value="create">Added</option>
-              <option value="update">Edited</option>
-              <option value="delete">Deleted</option>
-              <option value="login">Login</option>
-              <option value="logout">Logout</option>
-              <option value="password_change">Password / Username</option>
-              <option value="user_manage">User Manage</option>
-            </select>
+              onValueChange={(val) => pushFilter({ action: val || undefined })}
+              size="pms-md"
+              placeholder="All Actions"
+              wrapperClassName="mt-1"
+              options={[
+                { value: "", label: "All Actions" },
+                { value: "create", label: "Added" },
+                { value: "update", label: "Edited" },
+                { value: "delete", label: "Deleted" },
+                { value: "login", label: "Login" },
+                { value: "logout", label: "Logout" },
+                { value: "password_change", label: "Password / Username" },
+                { value: "user_manage", label: "User Manage" },
+              ]}
+            />
           </div>
 
           {activeActor || activeEntity || activeAction || activeQuery ? (

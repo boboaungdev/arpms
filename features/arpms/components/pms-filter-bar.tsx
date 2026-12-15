@@ -13,7 +13,8 @@ import {
   PlusCircle,
 } from "lucide-react"
 
-import { GroupedUnitOptions } from "@/features/arpms/components/grouped-unit-options"
+import { AppSelect } from "@/features/arpms/components/app-select"
+import { buildGroupedUnitSelectGroups } from "@/features/arpms/components/grouped-unit-options"
 import { useConsoleNavigation } from "@/features/arpms/components/navigation-transition"
 import { PmsDateInput } from "@/features/arpms/components/pms-date-input"
 import { PmsFieldLabel } from "@/features/arpms/components/pms-field-label"
@@ -225,20 +226,17 @@ export function PmsFilterBar({
             <span>CUSTOM DATE</span>
           </button>
 
-          <div className="relative flex w-full items-center sm:w-auto">
-            <DoorOpen className="pointer-events-none absolute left-3 size-4 text-slate-600" />
-            <select
-              aria-label="Filter by flat"
-              value={selectedUnitId}
-              onChange={(e) =>
-                push(buildHref({ unit: e.target.value || undefined }))
-              }
-              className="h-10 w-full border-2 border-slate-400 bg-white pr-3 pl-9 text-sm font-bold text-slate-900 sm:w-auto sm:min-w-44"
-            >
-              <option value="">All Flats</option>
-              <GroupedUnitOptions properties={properties} units={units} />
-            </select>
-          </div>
+          <AppSelect
+            ariaLabel="Filter by flat"
+            value={selectedUnitId}
+            onValueChange={(val) => push(buildHref({ unit: val || undefined }))}
+            size="pms-sm"
+            placeholder="All Flats"
+            leadingIcon={<DoorOpen className="size-4 text-slate-600" />}
+            wrapperClassName="w-full sm:w-auto sm:min-w-48"
+            options={[{ value: "", label: "All Flats" }]}
+            groups={buildGroupedUnitSelectGroups(properties, units)}
+          />
         </div>
       </div>
 
