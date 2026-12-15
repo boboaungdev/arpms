@@ -1,11 +1,6 @@
 import Link from "next/link"
 import { redirect } from "next/navigation"
-import {
-  ArrowLeft,
-  Download,
-  Edit3,
-  Printer,
-} from "lucide-react"
+import { ArrowLeft, Edit3 } from "lucide-react"
 
 import { APP_CONSTANTS } from "@/constants/app"
 import { PmsDeleteButton } from "@/features/arpms/components/pms-delete-button"
@@ -177,66 +172,20 @@ export default async function RecordsListPage({
   const totalNettMinor =
     totalIncomeMinor - totalCommissionMinor - totalExpenseMinor
 
-  const printInc = recordType === "expense" ? "0" : "1"
-  const printExp =
-    recordType === "income" || recordType === "commission" ? "0" : "1"
-  const commOnly = recordType === "commission" ? "1" : undefined
-
-  const printHref = buildConsoleHref("/reports", {
-    type: recordType,
-    mode: ctx.period.mode,
-    month: ctx.period.yearMonth,
-    from: ctx.period.startDate,
-    to: ctx.period.endDate,
-    unit: selectedUnitId || undefined,
-  })
-
-  const exportHref = buildConsoleHref("/api/export/cashbook", {
-    mode: ctx.period.mode,
-    month: ctx.period.yearMonth,
-    from: ctx.period.startDate,
-    to: ctx.period.endDate,
-    scope: selectedUnitId ? `unit:${selectedUnitId}` : "all",
-    inc: printInc,
-    exp: printExp,
-    tax: "0",
-    commOnly,
-  })
-
   return (
     <div className="space-y-5">
       {/* Top Action Bar */}
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-wrap items-center gap-3">
-          <Link
-            href="/"
-            className="inline-flex h-11 items-center gap-2 border-2 border-slate-400 bg-white px-4 text-base font-bold text-slate-900 hover:bg-slate-100 sm:px-5"
-          >
-            <ArrowLeft className="size-5" />
-            HOME
-          </Link>
-          <h1 className="text-xl font-bold text-slate-900 sm:text-2xl">
-            RECORD LIST
-          </h1>
-        </div>
-
-        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
-          <a
-            href={exportHref}
-            download
-            className="inline-flex h-11 items-center justify-center gap-1.5 border-2 border-slate-400 bg-white px-4 text-sm font-bold text-slate-900 hover:bg-slate-100 sm:text-base"
-          >
-            <Download className="size-5" />
-            CSV
-          </a>
-          <Link
-            href={printHref}
-            className="inline-flex h-11 items-center justify-center gap-1.5 bg-slate-800 px-4 text-sm font-bold text-white hover:bg-slate-900 sm:px-5 sm:text-base"
-          >
-            <Printer className="size-5" />
-            PRINT
-          </Link>
-        </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <Link
+          href="/"
+          className="inline-flex h-11 items-center gap-2 border-2 border-slate-400 bg-white px-4 text-base font-bold text-slate-900 hover:bg-slate-100 sm:px-5"
+        >
+          <ArrowLeft className="size-5" />
+          HOME
+        </Link>
+        <h1 className="text-xl font-bold text-slate-900 sm:text-2xl">
+          RECORD LIST
+        </h1>
       </div>
 
       {/* Type, Preset Dates & Custom-Only Date Filter Bar */}
