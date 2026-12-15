@@ -10,6 +10,7 @@ import {
 } from "lucide-react"
 
 import { PmsDeleteButton } from "@/features/arpms/components/pms-delete-button"
+import { PmsFilterBar } from "@/features/arpms/components/pms-filter-bar"
 import { getPortfolioDataset } from "@/features/arpms/repositories/settings.repository"
 import {
   pickParam,
@@ -18,11 +19,7 @@ import {
 } from "@/features/arpms/services/context.service"
 import { CATEGORY_LABELS } from "@/features/arpms/types/categories"
 import { requireSession } from "@/features/auth/services/session.service"
-import {
-  formatDisplayDate,
-  getCurrentYearMonth,
-  getReferenceTodayIso,
-} from "@/lib/format/date"
+import { formatDisplayDate } from "@/lib/format/date"
 import { formatMoneyFromGbp } from "@/lib/format/money"
 import { buildConsoleHref } from "@/lib/format/url"
 
@@ -71,9 +68,6 @@ export default async function RecordsListPage({
   const rawType = pickParam(sp.type)
   const recordType: RecordTypeFilter =
     rawType === "income" || rawType === "expense" ? rawType : "all"
-
-  const todayIso = getReferenceTodayIso()
-  const thisMonthYm = getCurrentYearMonth()
 
   const propMap = new Map(dataset.properties.map((p) => [p.id, p]))
   const unitMap = new Map(dataset.units.map((u) => [u.id, u]))
@@ -161,10 +155,6 @@ export default async function RecordsListPage({
   const totalNettMinor =
     totalIncomeMinor - totalCommissionMinor - totalExpenseMinor
 
-  const filterFrom =
-    ctx.period.mode === "all" ? `${thisMonthYm}-01` : ctx.period.startDate
-  const filterTo = ctx.period.mode === "all" ? todayIso : ctx.period.endDate
-
   const printInc = recordType === "expense" ? "0" : "1"
   const printExp = recordType === "income" ? "0" : "1"
 
@@ -187,17 +177,6 @@ export default async function RecordsListPage({
     exp: printExp,
     tax: "0",
   })
-
-  function typeTabHref(nextType: RecordTypeFilter) {
-    return buildConsoleHref("/ledger", {
-      type: nextType,
-      mode: ctx.period.mode,
-      month: ctx.period.mode === "monthly" ? ctx.period.yearMonth : undefined,
-      from: ctx.period.mode === "custom" ? ctx.period.startDate : undefined,
-      to: ctx.period.mode === "custom" ? ctx.period.endDate : undefined,
-      unit: selectedUnitId || undefined,
-    })
-  }
 
   return (
     <div className="space-y-5">
@@ -247,162 +226,19 @@ export default async function RecordsListPage({
         </div>
       </div>
 
-      {/* Type & Any-Date Filter Bar */}
-      <div className="space-y-3 border-2 border-slate-300 bg-white p-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          {/* Type Tabs */}
-          <div className="flex flex-wrap items-center gap-2">
-            <Link
-              href={typeTabHref("all")}
-              className={`inline-flex h-11 items-center px-5 text-base font-bold ${
-                recordType === "all"
-                  ? "bg-slate-900 text-white"
-                  : "border-2 border-slate-300 bg-slate-100 text-slate-900 hover:bg-slate-200"
-              }`}
-            >
-              ALL ({incomeRows.length + expenseRows.length})
-            </Link>
-            <Link
-              href={typeTabHref("income")}
-              className={`inline-flex h-11 items-center px-5 text-base font-bold ${
-                recordType === "income"
-                  ? "bg-emerald-700 text-white"
-                  : "border-2 border-slate-300 bg-slate-100 text-slate-900 hover:bg-slate-200"
-              }`}
-            >
-              INCOME ({incomeRows.length})
-            </Link>
-            <Link
-              href={typeTabHref("expense")}
-              className={`inline-flex h-11 items-center px-5 text-base font-bold ${
-                recordType === "expense"
-                  ? "bg-red-700 text-white"
-                  : "border-2 border-slate-300 bg-slate-100 text-slate-900 hover:bg-slate-200"
-              }`}
-            >
-              EXPENSE ({expenseRows.length})
-            </Link>
-          </div>
-
-          {/* Quick Date Presets */}
-          <div className="flex flex-wrap items-center gap-2">
-            <Link
-              href={buildConsoleHref("/ledger", {
-                type: recordType,
-                mode: "all",
-                unit: selectedUnitId || undefined,
-              })}
-              className={`inline-flex h-10 items-center px-4 text-sm font-bold ${
-                ctx.period.mode === "all"
-                  ? "bg-blue-700 text-white"
-                  : "border-2 border-slate-300 bg-slate-100 text-slate-900 hover:bg-slate-200"
-              }`}
-            >
-              ALL DATES
-            </Link>
-            <Link
-              href={buildConsoleHref("/ledger", {
-                type: recordType,
-                mode: "monthly",
-                month: thisMonthYm,
-                unit: selectedUnitId || undefined,
-              })}
-              className={`inline-flex h-10 items-center px-4 text-sm font-bold ${
-                ctx.period.mode === "monthly" &&
-                ctx.period.yearMonth === thisMonthYm
-                  ? "bg-blue-700 text-white"
-                  : "border-2 border-slate-300 bg-slate-100 text-slate-900 hover:bg-slate-200"
-              }`}
-            >
-              THIS MONTH
-            </Link>
-            <Link
-              href={buildConsoleHref("/ledger", {
-                type: recordType,
-                mode: "custom",
-                from: todayIso,
-                to: todayIso,
-                unit: selectedUnitId || undefined,
-              })}
-              className={`inline-flex h-10 items-center px-4 text-sm font-bold ${
-                ctx.period.mode === "custom" &&
-                ctx.period.startDate === todayIso &&
-                ctx.period.endDate === todayIso
-                  ? "bg-blue-700 text-white"
-                  : "border-2 border-slate-300 bg-slate-100 text-slate-900 hover:bg-slate-200"
-              }`}
-            >
-              TODAY
-            </Link>
-          </div>
-        </div>
-
-        <form
-          action="/ledger"
-          method="get"
-          className="grid grid-cols-1 gap-3 border-t-2 border-slate-200 pt-3 sm:grid-cols-2 lg:grid-cols-4 lg:items-end"
-        >
-          <input type="hidden" name="mode" value="custom" />
-          <input type="hidden" name="type" value={recordType} />
-          <div>
-            <label
-              htmlFor="filter-from"
-              className="block text-xs font-bold uppercase text-slate-700"
-            >
-              From Date
-            </label>
-            <input
-              id="filter-from"
-              name="from"
-              type="date"
-              defaultValue={filterFrom}
-              className="mt-1 h-11 w-full border-2 border-slate-400 bg-white px-3 font-mono text-base font-bold"
-            />
-          </div>
-          <div>
-            <label
-              htmlFor="filter-to"
-              className="block text-xs font-bold uppercase text-slate-700"
-            >
-              To Date
-            </label>
-            <input
-              id="filter-to"
-              name="to"
-              type="date"
-              defaultValue={filterTo}
-              className="mt-1 h-11 w-full border-2 border-slate-400 bg-white px-3 font-mono text-base font-bold"
-            />
-          </div>
-          <div>
-            <label
-              htmlFor="filter-unit"
-              className="block text-xs font-bold uppercase text-slate-700"
-            >
-              Flat
-            </label>
-            <select
-              id="filter-unit"
-              name="unit"
-              defaultValue={selectedUnitId}
-              className="mt-1 h-11 w-full border-2 border-slate-400 bg-white px-3 text-base font-bold"
-            >
-              <option value="">All Flats</option>
-              {dataset.units.map((u) => (
-                <option key={u.id} value={u.id}>
-                  {u.displayName}
-                </option>
-              ))}
-            </select>
-          </div>
-          <button
-            type="submit"
-            className="h-11 w-full bg-blue-700 px-6 text-base font-bold text-white hover:bg-blue-800"
-          >
-            FILTER
-          </button>
-        </form>
-      </div>
+      {/* Type, Preset Dates & Custom-Only Date Filter Bar */}
+      <PmsFilterBar
+        basePath="/ledger"
+        recordType={recordType}
+        typeLabels={{
+          all: `ALL (${incomeRows.length + expenseRows.length})`,
+          income: `INCOME (${incomeRows.length})`,
+          expense: `EXPENSE (${expenseRows.length})`,
+        }}
+        period={ctx.period}
+        units={dataset.units}
+        selectedUnitId={selectedUnitId}
+      />
 
       {/* 4 Big Totals */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">

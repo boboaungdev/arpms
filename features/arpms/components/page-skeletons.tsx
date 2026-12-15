@@ -352,7 +352,22 @@ export function LedgerSkeleton() {
   return (
     <div aria-busy="true" className="space-y-5">
       <PageHeaderSkeleton actionCount={4} />
-      <FilterBarSkeleton controlCount={3} hasSearchButton hasPresetTabs />
+      <div className="border-2 border-slate-300 bg-white p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap gap-2">
+            <Skeleton className="h-11 w-24" />
+            <Skeleton className="h-11 w-28" />
+            <Skeleton className="h-11 w-28" />
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Skeleton className="h-10 w-24" />
+            <Skeleton className="h-10 w-28" />
+            <Skeleton className="h-10 w-20" />
+            <Skeleton className="h-10 w-32" />
+            <Skeleton className="h-10 w-40" />
+          </div>
+        </div>
+      </div>
       <KpiStripSkeleton cols={4} />
       <TableCardSkeleton columns={7} rows={6} showTitleBar={false} />
     </div>
@@ -401,7 +416,7 @@ export function FormPageSkeleton() {
 export function ReportsSkeleton() {
   return (
     <div aria-busy="true" className="space-y-5">
-      <div className="space-y-4 border-2 border-slate-300 bg-white p-4">
+      <div className="space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
             <Skeleton className="h-11 w-28" />
@@ -413,23 +428,21 @@ export function ReportsSkeleton() {
             <Skeleton className="col-span-2 h-11 w-full sm:col-span-1 sm:w-48" />
           </div>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t-2 border-slate-200 pt-3">
-          <div className="flex flex-wrap gap-2">
-            <Skeleton className="h-11 w-48" />
-            <Skeleton className="h-11 w-32" />
-            <Skeleton className="h-11 w-32" />
+        <div className="border-2 border-slate-300 bg-white p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap gap-2">
+              <Skeleton className="h-11 w-48" />
+              <Skeleton className="h-11 w-32" />
+              <Skeleton className="h-11 w-32" />
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Skeleton className="h-10 w-24" />
+              <Skeleton className="h-10 w-28" />
+              <Skeleton className="h-10 w-20" />
+              <Skeleton className="h-10 w-32" />
+              <Skeleton className="h-10 w-40" />
+            </div>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Skeleton className="h-10 w-28" />
-            <Skeleton className="h-10 w-32" />
-            <Skeleton className="h-10 w-24" />
-          </div>
-        </div>
-        <div className="grid grid-cols-1 gap-3 border-t-2 border-slate-200 pt-3 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
-          <Skeleton className="h-11 w-full" />
-          <Skeleton className="h-11 w-full" />
-          <Skeleton className="h-11 w-full" />
-          <Skeleton className="h-11 w-full" />
         </div>
       </div>
 
