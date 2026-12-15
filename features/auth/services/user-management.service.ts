@@ -10,8 +10,10 @@ import {
   setActiveSessionForUser,
   updateAuthUserRole,
   updateUsernameAcrossDatabase,
+  updateUserPasswordAndSession,
 } from "@/features/auth/repositories/auth.repository"
 import type {
+  AdminUpdatePasswordInput,
   AdminUpdateUsernameInput,
   CreateUserInput,
   UpdateUserRoleInput,
@@ -65,10 +67,10 @@ export async function updateUserRoleService(
   actor: AuthUserDto,
   input: UpdateUserRoleInput
 ): Promise<AuthActionResult> {
-  if (input.userId === actor.id && input.role !== "admin") {
+  if (input.userId === actor.id && input.role !== "owner") {
     return {
       ok: false,
-      message: "Cannot remove your own active admin role.",
+      message: "Cannot remove your own active owner role.",
     }
   }
 
@@ -188,6 +190,54 @@ export async function adminUpdateUsernameService(
     message: isSelf
       ? `Renamed your username to "${updated.username}" and synced records.`
       : `Renamed "${target.username}" to "${updated.username}" and synced records (user will sign in with the new username).`,
+  }
+}
+
+export async function adminUpdatePasswordService(
+  actor: AuthUserDto,
+  input: AdminUpdatePasswordInput
+): Promise<AuthActionResult> {
+  const target = await findAuthUserById(input.userId)
+  if (!target) return { ok: false, message: "User not found." }
+
+  const isSelf = target.id === actor.id
+  const newHash = await hashPassword(input.newPassword)
+  const nextSessionId = isSelf ? randomUUID() : null
+
+  const updated = await updateUserPasswordAndSession(
+    target.id,
+    newHash,
+    nextSessionId
+  )
+  if (!updated) {
+    return { ok: false, message: "Could not update password." }
+  }
+
+  if (isSelf && nextSessionId) {
+    await setSessionCookieFromPayload({
+      userId: updated.id,
+      username: updated.username,
+      role: updated.role,
+      sessionId: nextSessionId,
+    })
+  }
+
+  await recordAuditLog({
+    actor,
+    action: "password_change",
+    entityType: "user",
+    entityId: updated.id,
+    entityLabel: updated.username,
+    summary: isSelf
+      ? `Owner "${updated.username}" updated their own password`
+      : `Owner "${actor.username}" reset password for "${updated.username}"`,
+  })
+
+  return {
+    ok: true,
+    message: isSelf
+      ? "Your password was updated."
+      : `Password updated for "${updated.username}".`,
   }
 }
 

@@ -1,4 +1,5 @@
-import { History } from "lucide-react"
+import Link from "next/link"
+import { ArrowLeft, History } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -19,6 +20,7 @@ import type {
 } from "@/features/audit/types/audit.types"
 import { requireAdminSession } from "@/features/auth/services/session.service"
 import { listAuthUsersService } from "@/features/auth/services/user-management.service"
+import { isOwnerRole } from "@/features/auth/types/auth.types"
 
 function formatUtcDateTime(iso: string): string {
   return iso.slice(0, 19).replace("T", " ")
@@ -43,10 +45,13 @@ export default async function AuditLogPage({
     q?: string | string[]
   }>
 }) {
-  await requireAdminSession()
+  const session = await requireAdminSession()
+  const isOwner = isOwnerRole(session.user.role)
   const sp = await searchParams
 
-  const activeActor = pickParam(sp.actor) ?? ""
+  const activeActor = isOwner
+    ? pickParam(sp.actor) ?? ""
+    : session.user.username
   const activeEntity = pickParam(sp.entity) ?? ""
   const activeAction = pickParam(sp.action) ?? ""
   const activeQuery = pickParam(sp.q) ?? ""
@@ -59,23 +64,31 @@ export default async function AuditLogPage({
       query: activeQuery || undefined,
       limit: 150,
     }),
-    listAuthUsersService(),
+    isOwner ? listAuthUsersService() : Promise.resolve([]),
   ])
 
-  const usernames = Array.from(
-    new Set([...users.map((u) => u.username), ...logs.map((l) => l.actorUsername)])
-  ).sort()
+  const usernames = isOwner
+    ? Array.from(
+        new Set([
+          ...users.map((u) => u.username),
+          ...logs.map((l) => l.actorUsername),
+        ])
+      ).sort()
+    : [session.user.username]
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-lg font-semibold tracking-tight">
-          PMS Audit Trail &amp; Activity Log
+      <div className="flex flex-wrap items-center gap-3">
+        <Link
+          href="/"
+          className="inline-flex h-10 items-center gap-2 border-2 border-slate-400 bg-white px-4 text-sm font-bold text-slate-800 hover:bg-slate-100"
+        >
+          <ArrowLeft className="size-4" />
+          BACK TO HOME
+        </Link>
+        <h1 className="text-xl font-bold text-slate-900">
+          {isOwner ? "ALL LOGS (OWNER VIEW)" : "MY LOG"}
         </h1>
-        <p className="text-xs text-muted-foreground">
-          Tracks who created, updated, deleted, signed in, or ran automation across
-          the shared portfolio database.
-        </p>
       </div>
 
       <AuditLogFilters

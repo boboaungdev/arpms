@@ -3,7 +3,7 @@
 import * as React from "react"
 import Link from "next/link"
 import { usePathname, useSearchParams } from "next/navigation"
-import { Building2, CalendarRange, Check, Download, Printer, ZoomIn } from "lucide-react"
+import { ArrowLeft, Building2, CalendarRange, Check, Download, Printer, ZoomIn } from "lucide-react"
 import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
@@ -247,16 +247,19 @@ export function ArpmsReportToolbar({
   return (
     <div className="print-reset-layout space-y-4">
       <style>{`@media print { @page { size: A4 ${options.orientation}; margin: 11mm 12mm; } }`}</style>
-      <div className="no-print space-y-3 border border-border bg-card p-3 sm:p-4">
+      <div className="no-print space-y-3 border-2 border-slate-300 bg-white p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h1 className="text-sm font-semibold">
-              Business A4 Print Studio ({options.orientation === "landscape" ? "297mm × 210mm" : "210mm × 297mm"})
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href="/"
+              className="inline-flex h-10 items-center gap-2 border-2 border-slate-400 bg-white px-4 text-sm font-bold text-slate-800 hover:bg-slate-100"
+            >
+              <ArrowLeft className="size-4" />
+              BACK TO HOME
+            </Link>
+            <h1 className="text-lg font-bold text-slate-900">
+              PRINT A4 (INCOME)
             </h1>
-            <p className="text-[11px] text-muted-foreground">
-              Choose Monthly, Weekly, Yearly, or any Custom Date Range and toggle
-              the exact sections you want on A4 PDF.
-            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -280,26 +283,27 @@ export function ArpmsReportToolbar({
             </div>
 
             {canPrint ? (
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-2">
                 <Button
                   size="sm"
                   variant="outline"
                   nativeButton={false}
                   render={<a href={exportHref} download />}
+                  className="h-10 px-4 text-sm font-bold"
                 >
-                  <Download className="size-3.5" />
-                  Export CSV
+                  <Download className="size-4" />
+                  CSV
                 </Button>
-                <Button size="sm" onClick={() => window.print()}>
-                  <Printer className="size-3.5" />
-                  Print A4 / Save PDF
+                <Button
+                  size="sm"
+                  onClick={() => window.print()}
+                  className="h-10 bg-slate-800 px-5 text-sm font-bold text-white hover:bg-slate-900"
+                >
+                  <Printer className="size-4" />
+                  PRINT A4 / SAVE PDF
                 </Button>
               </div>
-            ) : (
-              <span className="inline-flex h-7 items-center border border-border bg-muted px-2 font-mono text-[11px] text-muted-foreground">
-                View Only (Printing disabled for Viewer)
-              </span>
-            )}
+            ) : null}
           </div>
         </div>
 

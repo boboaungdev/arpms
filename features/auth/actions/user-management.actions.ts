@@ -3,14 +3,16 @@
 import { revalidatePath } from "next/cache"
 
 import {
+  adminUpdatePasswordSchema,
   adminUpdateUsernameSchema,
   createUserSchema,
   targetUserIdSchema,
   updateUserRoleSchema,
   USER_ROLE_VALUES,
 } from "@/features/auth/schemas/auth.schema"
-import { requireAdminActionSession } from "@/features/auth/services/session.service"
+import { requireOwnerActionSession } from "@/features/auth/services/session.service"
 import {
+  adminUpdatePasswordService,
   adminUpdateUsernameService,
   createUserService,
   deleteUserService,
@@ -30,14 +32,14 @@ export async function createUserAction(
   _prev: AuthActionResult | null,
   formData: FormData
 ): Promise<AuthActionResult> {
-  const auth = await requireAdminActionSession()
+  const auth = await requireOwnerActionSession()
   if (!auth.ok) return { ok: false, message: auth.message }
 
   const rawRole = cleanStr(formData.get("role"))
   const parsed = createUserSchema.safeParse({
     username: cleanStr(formData.get("username")),
     password: typeof formData.get("password") === "string" ? formData.get("password") : "",
-    role: USER_ROLE_VALUES.includes(rawRole as UserRole) ? rawRole : "viewer",
+    role: USER_ROLE_VALUES.includes(rawRole as UserRole) ? rawRole : "admin",
   })
 
   if (!parsed.success) {
@@ -56,7 +58,7 @@ export async function updateUserRoleAction(
   userId: string,
   role: UserRole
 ): Promise<AuthActionResult> {
-  const auth = await requireAdminActionSession()
+  const auth = await requireOwnerActionSession()
   if (!auth.ok) return { ok: false, message: auth.message }
 
   const parsed = updateUserRoleSchema.safeParse({ userId, role })
@@ -76,7 +78,7 @@ export async function adminUpdateUsernameAction(
   _prev: AuthActionResult | null,
   formData: FormData
 ): Promise<AuthActionResult> {
-  const auth = await requireAdminActionSession()
+  const auth = await requireOwnerActionSession()
   if (!auth.ok) return { ok: false, message: auth.message }
 
   const parsed = adminUpdateUsernameSchema.safeParse({
@@ -96,10 +98,37 @@ export async function adminUpdateUsernameAction(
   return res
 }
 
+export async function adminUpdatePasswordAction(
+  _prev: AuthActionResult | null,
+  formData: FormData
+): Promise<AuthActionResult> {
+  const auth = await requireOwnerActionSession()
+  if (!auth.ok) return { ok: false, message: auth.message }
+
+  const parsed = adminUpdatePasswordSchema.safeParse({
+    userId: cleanStr(formData.get("userId")),
+    newPassword:
+      typeof formData.get("newPassword") === "string"
+        ? formData.get("newPassword")
+        : "",
+  })
+
+  if (!parsed.success) {
+    return {
+      ok: false,
+      message: parsed.error.issues[0]?.message ?? "Invalid password update.",
+    }
+  }
+
+  const res = await adminUpdatePasswordService(auth.user, parsed.data)
+  if (res.ok) revalidatePath("/settings")
+  return res
+}
+
 export async function revokeUserSessionAction(
   targetUserId: string
 ): Promise<AuthActionResult> {
-  const auth = await requireAdminActionSession()
+  const auth = await requireOwnerActionSession()
   if (!auth.ok) return { ok: false, message: auth.message }
 
   const parsed = targetUserIdSchema.safeParse(targetUserId)
@@ -118,7 +147,7 @@ export async function revokeUserSessionAction(
 export async function deleteUserAction(
   targetUserId: string
 ): Promise<AuthActionResult> {
-  const auth = await requireAdminActionSession()
+  const auth = await requireOwnerActionSession()
   if (!auth.ok) return { ok: false, message: auth.message }
 
   const parsed = targetUserIdSchema.safeParse(targetUserId)

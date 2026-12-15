@@ -65,7 +65,15 @@ export const requireSession = cache(async () => {
  */
 export const requireAdminSession = cache(async () => {
   const session = await requireSession()
-  if (session.user.role !== "admin") {
+  if (session.user.role !== "owner" && session.user.role !== "admin") {
+    redirect("/")
+  }
+  return session
+})
+
+export const requireOwnerSession = cache(async () => {
+  const session = await requireSession()
+  if (session.user.role !== "owner") {
     redirect("/")
   }
   return session
@@ -101,10 +109,25 @@ export async function requireAdminActionSession(): Promise<
 > {
   const auth = await requireActionSession()
   if (!auth.ok) return auth
-  if (auth.user.role !== "admin") {
+  if (auth.user.role !== "owner" && auth.user.role !== "admin") {
     return {
       ok: false,
       message: `Permission denied: "${auth.user.role}" accounts cannot add, edit, or delete records.`,
+    }
+  }
+  return auth
+}
+
+export async function requireOwnerActionSession(): Promise<
+  | { ok: true; user: AuthUserDto; sessionId: string }
+  | { ok: false; message: string }
+> {
+  const auth = await requireActionSession()
+  if (!auth.ok) return auth
+  if (auth.user.role !== "owner") {
+    return {
+      ok: false,
+      message: "Permission denied: Owner access required.",
     }
   }
   return auth

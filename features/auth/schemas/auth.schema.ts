@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-export const USER_ROLE_VALUES = ["admin", "viewer"] as const
+export const USER_ROLE_VALUES = ["owner", "admin"] as const
 
 export const loginSchema = z.object({
   username: z
@@ -22,11 +22,11 @@ export const changePasswordSchema = z
       .max(128, "Password is too long."),
     newPassword: z
       .string()
-      .min(8, "New password must be at least 8 characters.")
+      .min(4, "New password must be at least 4 characters.")
       .max(128, "New password is too long."),
     confirmPassword: z
       .string()
-      .min(8, "Confirm password must be at least 8 characters.")
+      .min(4, "Confirm password must be at least 4 characters.")
       .max(128, "Confirm password is too long."),
   })
   .refine((data) => data.newPassword === data.confirmPassword, {
@@ -62,7 +62,7 @@ export const createUserSchema = z.object({
   username: usernameFieldSchema,
   password: z
     .string()
-    .min(8, "Initial password must be at least 8 characters.")
+    .min(4, "Initial password must be at least 4 characters.")
     .max(128, "Password is too long."),
   role: z.enum(USER_ROLE_VALUES),
 })
@@ -83,9 +83,18 @@ export const adminUpdateUsernameSchema = z.object({
   newUsername: usernameFieldSchema,
 })
 
+export const adminUpdatePasswordSchema = z.object({
+  userId: targetUserIdSchema,
+  newPassword: z
+    .string()
+    .min(4, "Password must be at least 4 characters.")
+    .max(128, "Password is too long."),
+})
+
 export type LoginInput = z.infer<typeof loginSchema>
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>
 export type ChangeUsernameInput = z.infer<typeof changeUsernameSchema>
 export type CreateUserInput = z.infer<typeof createUserSchema>
 export type UpdateUserRoleInput = z.infer<typeof updateUserRoleSchema>
 export type AdminUpdateUsernameInput = z.infer<typeof adminUpdateUsernameSchema>
+export type AdminUpdatePasswordInput = z.infer<typeof adminUpdatePasswordSchema>

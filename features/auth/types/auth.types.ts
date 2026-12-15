@@ -1,4 +1,4 @@
-export type UserRole = "admin" | "viewer"
+export type UserRole = "owner" | "admin"
 
 export interface AuthUserDto {
   id: string
@@ -27,18 +27,30 @@ export interface AuthActionResult {
   message: string
 }
 
+export function isOwnerRole(role: UserRole): boolean {
+  return role === "owner"
+}
+
 export function isAdminRole(role: UserRole): boolean {
-  return role === "admin"
+  return role === "owner" || role === "admin"
 }
 
 export function canEditPortfolio(role: UserRole): boolean {
-  return role === "admin"
+  return role === "owner" || role === "admin"
 }
 
 export function canPrintReports(role: UserRole): boolean {
-  return role === "admin"
+  return role === "owner" || role === "admin"
+}
+
+export function canManageUsers(role: UserRole): boolean {
+  return role === "owner"
 }
 
 export function canViewAuditLog(role: UserRole): boolean {
-  return role === "admin"
+  return role === "owner" || role === "admin"
+}
+
+export function canViewAllAuditLogs(role: UserRole): boolean {
+  return role === "owner"
 }

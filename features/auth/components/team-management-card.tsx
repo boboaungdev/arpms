@@ -3,6 +3,7 @@
 import * as React from "react"
 import { useRouter } from "next/navigation"
 import {
+  KeyRound,
   LogOut,
   Shield,
   Trash2,
@@ -41,6 +42,7 @@ import {
 } from "@/components/ui/table"
 import { AppSelect } from "@/features/arpms/components/app-select"
 import {
+  adminUpdatePasswordAction,
   adminUpdateUsernameAction,
   createUserAction,
   deleteUserAction,
@@ -54,8 +56,8 @@ import type {
 } from "@/features/auth/types/auth.types"
 
 const ROLE_OPTIONS = [
-  { value: "admin", label: "Admin (Full Access)" },
-  { value: "viewer", label: "Viewer (View Only)" },
+  { value: "admin", label: "Admin (Client Daily PMS)" },
+  { value: "owner", label: "Owner (Full Access + Users)" },
 ]
 
 function formatUtcTimestamp(iso: string): string {
@@ -197,6 +199,13 @@ export function TeamManagementCard({
                           router.refresh()
                         }}
                       />
+                      <ResetPasswordDialog
+                        user={u}
+                        onReset={(res) => {
+                          setFeedback(res)
+                          router.refresh()
+                        }}
+                      />
                       {u.hasActiveSession && !isSelf ? (
                         <Button
                           size="xs"
@@ -300,12 +309,12 @@ function AddUserFormInner({
         />
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor="new-user-pw">Initial Password (min 8 chars)</Label>
+        <Label htmlFor="new-user-pw">Initial Password (min 4 chars)</Label>
         <Input
           id="new-user-pw"
           name="password"
           type="password"
-          minLength={8}
+          minLength={4}
           maxLength={128}
           required
         />
@@ -315,7 +324,7 @@ function AddUserFormInner({
         <AppSelect
           id="new-user-role"
           name="role"
-          defaultValue="viewer"
+          defaultValue="admin"
           options={ROLE_OPTIONS}
         />
       </div>
@@ -426,6 +435,94 @@ function RenameUserFormInner({
       <DialogFooter>
         <Button type="submit" disabled={pending}>
           {pending ? "Saving..." : "Save Username"}
+        </Button>
+      </DialogFooter>
+    </form>
+  )
+}
+
+function ResetPasswordDialog({
+  user,
+  onReset,
+}: {
+  user: AuthUserDto
+  onReset: (res: AuthActionResult) => void
+}) {
+  const [open, setOpen] = React.useState(false)
+  const formKey = `${open ? "open" : "closed"}-pw-${user.id}`
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger
+        render={
+          <Button
+            size="xs"
+            variant="outline"
+            title={`Change password for ${user.username}`}
+          >
+            <KeyRound className="size-3" />
+            Password
+          </Button>
+        }
+      />
+      <DialogContent className="sm:max-w-sm">
+        <DialogHeader>
+          <DialogTitle>Change Password ({user.username})</DialogTitle>
+          <DialogDescription>
+            Set a new password (min 4 characters) for {user.username}.
+          </DialogDescription>
+        </DialogHeader>
+        <ResetPasswordFormInner
+          key={formKey}
+          user={user}
+          onSuccess={(res) => {
+            setOpen(false)
+            onReset(res)
+          }}
+        />
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function ResetPasswordFormInner({
+  user,
+  onSuccess,
+}: {
+  user: AuthUserDto
+  onSuccess: (res: AuthActionResult) => void
+}) {
+  const [state, formAction, pending] = React.useActionState(
+    async (prev: AuthActionResult | null, fd: FormData) => {
+      const res = await adminUpdatePasswordAction(prev, fd)
+      if (res.ok) onSuccess(res)
+      return res
+    },
+    null
+  )
+
+  return (
+    <form action={formAction} className="space-y-3">
+      <input type="hidden" name="userId" value={user.id} />
+      <div className="space-y-1.5">
+        <Label htmlFor={`pw-${user.id}`}>New Password (min 4 chars)</Label>
+        <Input
+          id={`pw-${user.id}`}
+          name="newPassword"
+          type="password"
+          minLength={4}
+          maxLength={128}
+          required
+        />
+      </div>
+
+      {state?.message && !state.ok ? (
+        <p className="text-xs text-destructive">{state.message}</p>
+      ) : null}
+
+      <DialogFooter>
+        <Button type="submit" disabled={pending}>
+          {pending ? "Saving..." : "Save Password"}
         </Button>
       </DialogFooter>
     </form>

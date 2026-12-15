@@ -48,7 +48,11 @@ export async function proxy(request: NextRequest) {
         { status: 401 }
       )
     }
-    if (pathname.startsWith("/api/export/") && payload.role !== "admin") {
+    if (
+      pathname.startsWith("/api/export/") &&
+      payload.role !== "owner" &&
+      payload.role !== "admin"
+    ) {
       return NextResponse.json(
         { error: "Forbidden: Admin access required to export financial data." },
         { status: 403 }
@@ -74,7 +78,11 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(loginUrl)
   }
 
-  if (pathname.startsWith("/audit") && payload.role !== "admin") {
+  if (
+    pathname.startsWith("/audit") &&
+    payload.role !== "owner" &&
+    payload.role !== "admin"
+  ) {
     return NextResponse.redirect(new URL("/", request.url))
   }
 
