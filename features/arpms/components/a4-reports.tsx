@@ -64,7 +64,7 @@ export function ArpmsReportToolbar({
               HOME
             </Link>
             <h1 className="text-xl font-bold text-slate-900 sm:text-2xl">
-              PRINT A4
+              PRINT
             </h1>
           </div>
 
@@ -100,7 +100,7 @@ export function ArpmsReportToolbar({
                   className="col-span-2 inline-flex h-12 items-center justify-center gap-2 bg-slate-900 px-6 text-base font-bold text-white hover:bg-slate-800 sm:col-span-1 sm:h-11"
                 >
                   <Printer className="size-5" />
-                  PRINT A4 / SAVE PDF
+                  PRINT / SAVE PDF
                 </button>
               </>
             ) : null}

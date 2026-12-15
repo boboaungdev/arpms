@@ -237,7 +237,7 @@ export default async function RecordsListPage({
             className="inline-flex h-11 items-center justify-center gap-1.5 bg-slate-800 px-4 text-sm font-bold text-white hover:bg-slate-900 sm:px-5 sm:text-base"
           >
             <Printer className="size-5" />
-            PRINT A4
+            PRINT
           </Link>
           <a
             href={exportHref}

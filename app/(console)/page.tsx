@@ -139,7 +139,7 @@ export default async function PmsHomePage() {
         >
           <Printer className="size-8 sm:size-9" />
           <div className="text-xl font-bold tracking-tight sm:text-2xl">
-            PRINT A4
+            PRINT
           </div>
         </Link>
 

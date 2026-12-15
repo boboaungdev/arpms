@@ -16,7 +16,7 @@ const fontMono = Geist_Mono({
 export const metadata: Metadata = {
   title: `${APP_CONSTANTS.NAME} — ${APP_CONSTANTS.FULL_NAME}`,
   description:
-    `${APP_CONSTANTS.NAME} (${APP_CONSTANTS.FULL_NAME}) — Rental property setup, income, commission, nett, and A4 statements.`,
+    `${APP_CONSTANTS.NAME} (${APP_CONSTANTS.FULL_NAME}) — Rental property setup, income, commission, nett, and print statements.`,
   icons: {
     icon: "/logo.png",
     shortcut: "/logo.png",

@@ -24,9 +24,9 @@ export function CompanyProfileCard({
       if (res.ok) {
         showToast({
           message: "Company letterhead saved!",
-          detail: "Updated on A4 Print & header.",
-          actionHref: "/reports?template=income_ledger&mode=all",
-          actionLabel: "Open Print A4",
+          detail: "Updated on Print & header.",
+          actionHref: "/reports?type=all&mode=all",
+          actionLabel: "Open Print",
         })
         router.refresh()
       }
@@ -49,7 +49,7 @@ export function CompanyProfileCard({
           />
           <div className="flex items-center gap-2 text-lg font-bold text-slate-900">
             <Building2 className="size-5 text-slate-700" />
-            COMPANY LETTERHEAD (A4 PRINT)
+            COMPANY LETTERHEAD (PRINT)
           </div>
         </div>
         {profile.updatedBy ? (

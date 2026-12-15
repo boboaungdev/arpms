@@ -217,7 +217,7 @@ export function A4SheetSkeleton() {
   return (
     <div
       aria-busy="true"
-      aria-label="Loading A4 report preview"
+      aria-label="Loading print preview"
       className="a4-sheet flex flex-col justify-between gap-6"
     >
       <div className="space-y-4">
