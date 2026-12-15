@@ -32,7 +32,7 @@ import type {
   RentPayment,
   Tenancy,
 } from "@/features/arpms/types/domain"
-import { formatMonthYear } from "@/lib/format/date"
+import { formatMonthYear, getReferenceTodayIso } from "@/lib/format/date"
 import { formatMajorInput } from "@/lib/format/money"
 
 export function PmsIncomeForm({
@@ -144,6 +144,8 @@ export function PmsIncomeForm({
           .reduce((s, p) => s + p.amountMinorGbp, 0)
       : 0
 
+  const todayIso = getReferenceTodayIso()
+
   const parsedAmt = Number(amountVal)
   const parsedComm = commissionVal.trim() === "" ? 0 : Number(commissionVal)
   const parsedNet =
@@ -153,15 +155,17 @@ export function PmsIncomeForm({
     ? "Please choose a flat."
     : !/^\d{4}-\d{2}-\d{2}$/.test(paymentDate)
       ? "Please choose a valid date."
-      : !Number.isFinite(parsedAmt) || parsedAmt <= 0
-        ? "Enter an amount greater than 0."
-        : !Number.isFinite(parsedComm) || parsedComm < 0
-          ? "Commission cannot be negative."
-          : parsedComm > parsedAmt
-            ? "Commission cannot exceed amount."
-            : !Number.isFinite(parsedNet) || parsedNet < 0
-              ? "Nett cannot be negative."
-              : null
+      : paymentDate > todayIso
+        ? "Future dates are not allowed."
+        : !Number.isFinite(parsedAmt) || parsedAmt <= 0
+          ? "Enter an amount greater than 0."
+          : !Number.isFinite(parsedComm) || parsedComm < 0
+            ? "Commission cannot be negative."
+            : parsedComm > parsedAmt
+              ? "Commission cannot exceed amount."
+              : !Number.isFinite(parsedNet) || parsedNet < 0
+                ? "Nett cannot be negative."
+                : null
 
   const isFormValid = validationError === null
 
@@ -287,11 +291,17 @@ export function PmsIncomeForm({
                 id="pms-inc-date"
                 name="paymentDate"
                 type="date"
+                max={todayIso}
                 value={paymentDate}
                 onChange={(e) => setPaymentDate(e.target.value)}
                 required
                 className="mt-1.5 h-12 w-full border-2 border-slate-400 bg-white px-3 font-mono text-lg font-bold text-slate-900"
               />
+              {paymentDate > todayIso ? (
+                <p className="mt-1 text-sm font-bold text-red-700">
+                  Future dates are not allowed.
+                </p>
+              ) : null}
             </div>
           </div>
 

@@ -45,6 +45,11 @@ export function isValidIsoDate(value?: string | null): value is string {
   return isValid(parsed)
 }
 
+export function isNotFutureIsoDate(value?: string | null): boolean {
+  if (!isValidIsoDate(value)) return false
+  return value <= getReferenceTodayIso()
+}
+
 export function isValidYearMonth(value?: string | null): value is string {
   if (!value || !YEAR_MONTH_RE.test(value)) return false
   const parsed = parseISO(`${value}-01`)

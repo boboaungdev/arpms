@@ -1,11 +1,14 @@
 import { z } from "zod"
 
-import { isValidIsoDate } from "@/lib/format/date"
+import { isNotFutureIsoDate, isValidIsoDate } from "@/lib/format/date"
 
 const rentPaymentBaseSchema = z.object({
   taxYearId: z.string().trim().max(128).optional(),
   unitId: z.string().trim().min(1, "Select a flat.").max(128),
-  paymentDate: z.string().refine(isValidIsoDate, "Enter a valid date."),
+  paymentDate: z
+    .string()
+    .refine(isValidIsoDate, "Enter a valid date.")
+    .refine(isNotFutureIsoDate, "Future dates are not allowed."),
   weekCommencing: z.string().trim().max(32).optional(),
   amountMajor: z.coerce
     .number()

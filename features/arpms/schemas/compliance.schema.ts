@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-import { isValidIsoDate } from "@/lib/format/date"
+import { isNotFutureIsoDate, isValidIsoDate } from "@/lib/format/date"
 
 export const OPERATIONAL_KIND_VALUES = [
   "income",
@@ -94,7 +94,10 @@ export const deleteComplianceRecordSchema = z.object({
 const operationalEntryBaseSchema = z.object({
   propertyId: z.string().trim().min(1, "Property is required.").max(128),
   unitId: z.string().trim().max(128).optional(),
-  entryDate: z.string().refine(isValidIsoDate, "Valid entry date required."),
+  entryDate: z
+    .string()
+    .refine(isValidIsoDate, "Valid entry date required.")
+    .refine(isNotFutureIsoDate, "Future dates are not allowed."),
   kind: z.enum(OPERATIONAL_KIND_VALUES),
   category: z.enum(OPERATIONAL_CATEGORY_VALUES),
   title: z.string().trim().min(1, "Title is required.").max(160),

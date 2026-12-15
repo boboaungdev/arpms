@@ -30,6 +30,7 @@ import type {
   Property,
   RentalUnit,
 } from "@/features/arpms/types/domain"
+import { getReferenceTodayIso } from "@/lib/format/date"
 import { formatMajorInput } from "@/lib/format/money"
 
 const EXPENSE_CATEGORIES = [
@@ -98,6 +99,8 @@ export function PmsExpenseForm({
     if (!stillValid) setUnitChoice("")
   }
 
+  const todayIso = getReferenceTodayIso()
+
   const parsedAmt = Number(amountVal)
   const validationError = !selectedPropertyId
     ? "Please choose a property address."
@@ -105,11 +108,13 @@ export function PmsExpenseForm({
       ? "Please choose a flat."
       : !/^\d{4}-\d{2}-\d{2}$/.test(entryDate)
         ? "Please choose a valid date."
-        : !Number.isFinite(parsedAmt) || parsedAmt <= 0
-          ? "Enter an amount greater than 0."
-          : titleVal.trim().length === 0
-            ? "Please enter a description."
-            : null
+        : entryDate > todayIso
+          ? "Future dates are not allowed."
+          : !Number.isFinite(parsedAmt) || parsedAmt <= 0
+            ? "Enter an amount greater than 0."
+            : titleVal.trim().length === 0
+              ? "Please enter a description."
+              : null
 
   const isFormValid = validationError === null
 
@@ -235,11 +240,17 @@ export function PmsExpenseForm({
                 id="pms-exp-date"
                 name="entryDate"
                 type="date"
+                max={todayIso}
                 value={entryDate}
                 onChange={(e) => setEntryDate(e.target.value)}
                 required
                 className="mt-1.5 h-12 w-full border-2 border-slate-400 bg-white px-3 font-mono text-lg font-bold text-slate-900"
               />
+              {entryDate > todayIso ? (
+                <p className="mt-1 text-sm font-bold text-red-700">
+                  Future dates are not allowed.
+                </p>
+              ) : null}
             </div>
 
             <div>

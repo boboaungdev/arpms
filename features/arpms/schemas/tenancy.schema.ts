@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-import { isValidIsoDate } from "@/lib/format/date"
+import { isNotFutureIsoDate, isValidIsoDate } from "@/lib/format/date"
 
 export const moveInTenancySchema = z
   .object({
@@ -8,7 +8,8 @@ export const moveInTenancySchema = z
     tenantNamesRaw: z.string().trim().min(2, "Enter tenant name(s).").max(200),
     startDate: z
       .string()
-      .refine(isValidIsoDate, "Valid move-in date required."),
+      .refine(isValidIsoDate, "Valid move-in date required.")
+      .refine(isNotFutureIsoDate, "Future move-in dates are not allowed."),
     monthlyRentMajor: z.coerce
       .number()
       .finite("Invalid monthly rent.")
