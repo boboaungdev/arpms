@@ -17,7 +17,6 @@ import type {
   Property,
   RentalUnit,
 } from "@/features/arpms/types/domain"
-import { getReferenceTodayIso } from "@/lib/format/date"
 import { formatMajorInput } from "@/lib/format/money"
 
 const EXPENSE_CATEGORIES = [
@@ -58,21 +57,25 @@ export function PmsExpenseForm({
   const { showToast } = useActionToast()
 
   const initialPropertyId =
-    existingEntry?.propertyId ?? defaultPropertyId ?? properties[0]?.id ?? ""
+    existingEntry?.propertyId ?? defaultPropertyId ?? ""
+  const initialUnitChoice = existingEntry
+    ? existingEntry.unitId || "WHOLE"
+    : defaultUnitId
+      ? defaultUnitId
+      : ""
+
   const [selectedPropertyId, setSelectedPropertyId] =
     React.useState(initialPropertyId)
-  const [selectedUnitId, setSelectedUnitId] = React.useState(
-    existingEntry?.unitId ?? defaultUnitId ?? ""
-  )
+  const [unitChoice, setUnitChoice] = React.useState(initialUnitChoice)
 
   const propertyUnits = units.filter((u) => u.propertyId === selectedPropertyId)
 
   function handlePropertyChange(nextPropId: string) {
     setSelectedPropertyId(nextPropId)
     const stillValid = units.some(
-      (u) => u.id === selectedUnitId && u.propertyId === nextPropId
+      (u) => u.id === unitChoice && u.propertyId === nextPropId
     )
-    if (!stillValid) setSelectedUnitId("")
+    if (!stillValid) setUnitChoice("")
   }
 
   const [state, formAction, pending] = React.useActionState(
@@ -114,6 +117,11 @@ export function PmsExpenseForm({
           <input type="hidden" name="kind" value="expense" />
           <input
             type="hidden"
+            name="unitId"
+            value={unitChoice === "WHOLE" ? "" : unitChoice}
+          />
+          <input
+            type="hidden"
             name="paymentMethod"
             value={existingEntry?.paymentMethod ?? "bank_transfer"}
           />
@@ -134,6 +142,9 @@ export function PmsExpenseForm({
                 required
                 className="mt-1.5 h-12 w-full border-2 border-slate-400 bg-white px-3 text-base font-bold text-slate-900"
               >
+                <option value="" disabled>
+                  -- Choose Address --
+                </option>
                 {properties.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name} — {p.street}
@@ -147,16 +158,20 @@ export function PmsExpenseForm({
                 htmlFor="pms-exp-unit"
                 className="block text-sm font-bold uppercase text-slate-700"
               >
-                Flat (Optional)
+                Flat
               </label>
               <select
                 id="pms-exp-unit"
-                name="unitId"
-                value={selectedUnitId}
-                onChange={(e) => setSelectedUnitId(e.target.value)}
-                className="mt-1.5 h-12 w-full border-2 border-slate-400 bg-white px-3 text-base font-bold text-slate-900"
+                value={unitChoice}
+                onChange={(e) => setUnitChoice(e.target.value)}
+                required
+                disabled={!selectedPropertyId}
+                className="mt-1.5 h-12 w-full border-2 border-slate-400 bg-white px-3 text-base font-bold text-slate-900 disabled:bg-slate-100"
               >
-                <option value="">Whole Property</option>
+                <option value="" disabled>
+                  -- Choose Flat --
+                </option>
+                <option value="WHOLE">Whole Property (All Flats)</option>
                 {propertyUnits.map((u) => (
                   <option key={u.id} value={u.id}>
                     {u.unitLabel}
@@ -178,9 +193,7 @@ export function PmsExpenseForm({
                 id="pms-exp-date"
                 name="entryDate"
                 type="date"
-                defaultValue={
-                  existingEntry?.entryDate || getReferenceTodayIso()
-                }
+                defaultValue={existingEntry?.entryDate ?? ""}
                 required
                 className="mt-1.5 h-12 w-full border-2 border-slate-400 bg-white px-3 font-mono text-lg font-bold text-slate-900"
               />

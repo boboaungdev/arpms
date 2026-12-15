@@ -19,7 +19,7 @@ import type {
   RentPayment,
   Tenancy,
 } from "@/features/arpms/types/domain"
-import { formatMonthYear, getReferenceTodayIso } from "@/lib/format/date"
+import { formatMonthYear } from "@/lib/format/date"
 import { formatMajorInput } from "@/lib/format/money"
 
 function getMonthlyMinorForUnit(
@@ -69,18 +69,21 @@ export function PmsIncomeForm({
   const router = useRouter()
   const { showToast } = useActionToast()
 
-  const initialUnitId =
-    existingPayment?.unitId ?? defaultUnitId ?? units[0]?.id ?? ""
-  const initialUnit = units.find((u) => u.id === initialUnitId) ?? units[0]
+  const initialUnitId = existingPayment?.unitId ?? defaultUnitId ?? ""
+  const initialUnit = initialUnitId
+    ? units.find((u) => u.id === initialUnitId)
+    : undefined
 
   const [selectedUnitId, setSelectedUnitId] = React.useState(initialUnitId)
   const [paymentDate, setPaymentDate] = React.useState(
-    existingPayment?.paymentDate || getReferenceTodayIso()
+    existingPayment?.paymentDate ?? ""
   )
 
   const initialAmtStr = existingPayment
     ? formatMajorInput(existingPayment.amountMinorGbp)
-    : formatMajorInput(getMonthlyMinorForUnit(initialUnit, tenancies))
+    : initialUnit
+      ? formatMajorInput(getMonthlyMinorForUnit(initialUnit, tenancies))
+      : ""
 
   const [selectedPct, setSelectedPct] = React.useState<number | null>(
     mode === "create" ? APP_CONSTANTS.DEFAULT_COMMISSION_PCT : null
@@ -88,10 +91,13 @@ export function PmsIncomeForm({
 
   const initialCommStr =
     mode === "create"
-      ? (
-          ((Number(initialAmtStr) || 0) * APP_CONSTANTS.DEFAULT_COMMISSION_PCT) /
-          100
-        ).toFixed(2)
+      ? initialAmtStr
+        ? (
+            ((Number(initialAmtStr) || 0) *
+              APP_CONSTANTS.DEFAULT_COMMISSION_PCT) /
+            100
+          ).toFixed(2)
+        : ""
       : formatMajorInput(existingPayment?.commissionMinorGbp ?? 0)
 
   const [amountVal, setAmountVal] = React.useState(initialAmtStr)
@@ -100,6 +106,7 @@ export function PmsIncomeForm({
     if (existingPayment?.netMinorGbp !== undefined) {
       return formatMajorInput(existingPayment.netMinorGbp)
     }
+    if (!initialAmtStr) return ""
     const amt = Number(initialAmtStr) || 0
     const comm = Number(initialCommStr) || 0
     return Math.max(0, amt - comm).toFixed(2)
@@ -133,7 +140,9 @@ export function PmsIncomeForm({
     }
   }
 
-  const selectedUnit = units.find((u) => u.id === selectedUnitId) ?? units[0]
+  const selectedUnit = selectedUnitId
+    ? units.find((u) => u.id === selectedUnitId)
+    : undefined
   const activeTenancy = tenancies.find(
     (t) =>
       t.unitId === selectedUnit?.id &&
@@ -232,6 +241,9 @@ export function PmsIncomeForm({
                 required
                 className="mt-1.5 h-12 w-full border-2 border-slate-400 bg-white px-3 text-base font-bold text-slate-900"
               >
+                <option value="" disabled>
+                  -- Choose Flat &amp; Tenant --
+                </option>
                 <GroupedUnitOptions
                   properties={properties}
                   units={units}
@@ -244,7 +256,9 @@ export function PmsIncomeForm({
                 />
               </select>
               <div className="mt-1 text-base font-bold text-blue-700">
-                Tenant: {activeTenancy ? activeTenancy.displayName : "Empty"}
+                {selectedUnit
+                  ? `Tenant: ${activeTenancy ? activeTenancy.displayName : "Empty"}`
+                  : "Please choose a flat"}
               </div>
             </div>
 
