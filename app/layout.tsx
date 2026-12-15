@@ -13,9 +13,9 @@ const fontMono = Geist_Mono({
 })
 
 export const metadata: Metadata = {
-  title: "21 Century Co., Ltd — Property Management & Profit & Loss (P&L)",
+  title: "ARPMS — Automated Rental Property Management Systems",
   description:
-    "21 Century Co., Ltd rental property portfolio, monthly income, expenses, tax, Profit & Loss (P&L) statements, and A4 reports.",
+    "ARPMS (Automated Rental Property Management Systems) — Rental property setup, income, commission, nett, and A4 statements.",
   icons: {
     icon: "/logo.png",
     shortcut: "/logo.png",

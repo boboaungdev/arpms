@@ -41,10 +41,10 @@ export default async function LoginPage({
           />
           <div>
             <div className="text-lg font-bold tracking-tight text-slate-900">
-              {companyName}
+              ARPMS
             </div>
-            <div className="font-mono text-xs font-semibold uppercase text-slate-500">
-              PMS System Login
+            <div className="text-xs font-semibold text-slate-600">
+              Automated Rental Property Management Systems
             </div>
           </div>
         </div>
