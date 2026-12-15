@@ -6,7 +6,7 @@ import { Home, LogOut, User } from "lucide-react"
 
 import { logoutAction } from "@/features/auth/actions/auth.actions"
 import type { AuthUserDto } from "@/features/auth/types/auth.types"
-import { APP_CONSTANTS } from "@/lib/constants/app"
+import { APP_CONSTANTS } from "@/constants/app"
 
 export function PmsHeader({
   companyName,

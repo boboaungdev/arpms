@@ -4,7 +4,7 @@ import { redirect } from "next/navigation"
 import { getCompanyProfile } from "@/features/arpms/repositories/settings.repository"
 import { LoginForm } from "@/features/auth/components/login-form"
 import { checkSessionStatus } from "@/features/auth/services/session.service"
-import { APP_CONSTANTS } from "@/lib/constants/app"
+import { APP_CONSTANTS } from "@/constants/app"
 
 export const dynamic = "force-dynamic"
 

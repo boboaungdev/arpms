@@ -1,5 +1,5 @@
 import type { SessionPayload, UserRole } from "@/features/auth/types/auth.types"
-import { AUTH_CONSTANTS } from "@/lib/constants/auth"
+import { AUTH_CONSTANTS } from "@/constants/auth"
 
 export const AUTH_COOKIE_NAME = AUTH_CONSTANTS.COOKIE_NAME
 export const SESSION_TTL_MS = AUTH_CONSTANTS.SESSION_TTL_MS

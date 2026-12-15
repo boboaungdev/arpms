@@ -5,7 +5,7 @@ import type {
   AuthUserWithSecrets,
   UserRole,
 } from "@/features/auth/types/auth.types"
-import { AUTH_CONSTANTS } from "@/lib/constants/auth"
+import { AUTH_CONSTANTS } from "@/constants/auth"
 import { getDb } from "@/lib/db/client"
 import { authUsers, loginAttempts } from "@/lib/db/schemas/auth"
 import {

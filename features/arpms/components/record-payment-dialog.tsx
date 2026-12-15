@@ -30,7 +30,7 @@ import {
 import type { ActionResult } from "@/features/arpms/types/actions"
 import type { Property, RentalUnit, Tenancy } from "@/features/arpms/types/domain"
 import type { BusinessLedgerRow } from "@/features/arpms/types/portfolio"
-import { APP_CONSTANTS } from "@/lib/constants/app"
+import { APP_CONSTANTS } from "@/constants/app"
 import {
   formatDisplayDate,
   formatMonthYear,

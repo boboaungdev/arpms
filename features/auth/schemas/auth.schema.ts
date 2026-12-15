@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-import { AUTH_CONSTANTS } from "@/lib/constants/auth"
+import { AUTH_CONSTANTS } from "@/constants/auth"
 
 export const USER_ROLE_VALUES = ["owner", "admin"] as const
 
