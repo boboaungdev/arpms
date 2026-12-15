@@ -169,15 +169,12 @@ export default async function RecordsListPage({
   const printExp = recordType === "income" ? "0" : "1"
 
   const printHref = buildConsoleHref("/reports", {
-    template: recordType === "income" ? "income_ledger" : "pnl_statement",
+    type: recordType,
     mode: ctx.period.mode,
     month: ctx.period.yearMonth,
     from: ctx.period.startDate,
     to: ctx.period.endDate,
-    scope: selectedUnitId ? `unit:${selectedUnitId}` : "all",
-    inc: printInc,
-    exp: printExp,
-    tax: "0",
+    unit: selectedUnitId || undefined,
   })
 
   const exportHref = buildConsoleHref("/api/export/cashbook", {

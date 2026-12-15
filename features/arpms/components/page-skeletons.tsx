@@ -402,26 +402,34 @@ export function ReportsSkeleton() {
   return (
     <div aria-busy="true" className="space-y-5">
       <div className="space-y-4 border-2 border-slate-300 bg-white p-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
             <Skeleton className="h-11 w-28" />
-            <Skeleton className="h-7 w-36" />
+            <Skeleton className="h-7 w-32" />
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Skeleton className="h-10 w-36" />
-            <Skeleton className="h-11 w-24" />
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
+            <Skeleton className="h-11 w-full sm:w-28" />
+            <Skeleton className="h-11 w-full sm:w-24" />
+            <Skeleton className="col-span-2 h-11 w-full sm:col-span-1 sm:w-48" />
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t-2 border-slate-200 pt-3">
+          <div className="flex flex-wrap gap-2">
             <Skeleton className="h-11 w-48" />
+            <Skeleton className="h-11 w-32" />
+            <Skeleton className="h-11 w-32" />
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Skeleton className="h-10 w-28" />
+            <Skeleton className="h-10 w-32" />
+            <Skeleton className="h-10 w-24" />
           </div>
         </div>
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <Skeleton key={i} className="h-12 w-full" />
-          ))}
-        </div>
-        <div className="flex flex-wrap items-center gap-2 border-t-2 border-slate-200 pt-3">
-          <Skeleton className="h-10 w-36" />
-          <Skeleton className="h-10 w-40" />
-          <Skeleton className="ml-auto h-10 w-40" />
+        <div className="grid grid-cols-1 gap-3 border-t-2 border-slate-200 pt-3 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
+          <Skeleton className="h-11 w-full" />
+          <Skeleton className="h-11 w-full" />
+          <Skeleton className="h-11 w-full" />
+          <Skeleton className="h-11 w-full" />
         </div>
       </div>
 

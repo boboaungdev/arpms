@@ -134,7 +134,7 @@ export default async function PmsHomePage() {
         </Link>
 
         <Link
-          href="/reports?template=pnl_statement&mode=all"
+          href="/reports?type=all&mode=all"
           className="flex min-h-32 flex-col justify-between bg-slate-800 p-5 text-white shadow-sm transition-colors hover:bg-slate-900 sm:min-h-36 sm:p-6"
         >
           <Printer className="size-8 sm:size-9" />
