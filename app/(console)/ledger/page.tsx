@@ -205,34 +205,36 @@ export default async function RecordsListPage({
   return (
     <div className="space-y-5">
       {/* Top Action Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-3">
           <Link
             href="/"
-            className="inline-flex h-11 items-center gap-2 border-2 border-slate-400 bg-white px-5 text-base font-bold text-slate-900 hover:bg-slate-100"
+            className="inline-flex h-11 items-center gap-2 border-2 border-slate-400 bg-white px-4 text-base font-bold text-slate-900 hover:bg-slate-100 sm:px-5"
           >
             <ArrowLeft className="size-5" />
             HOME
           </Link>
-          <h1 className="text-2xl font-bold text-slate-900">RECORD LIST</h1>
+          <h1 className="text-xl font-bold text-slate-900 sm:text-2xl">
+            RECORD LIST
+          </h1>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
           <Link
             href="/ledger/add-income"
-            className="inline-flex h-11 items-center gap-2 bg-emerald-700 px-5 text-base font-bold text-white hover:bg-emerald-800"
+            className="inline-flex h-11 items-center justify-center gap-1.5 bg-emerald-700 px-4 text-sm font-bold text-white hover:bg-emerald-800 sm:px-5 sm:text-base"
           >
             <PlusCircle className="size-5" />+ ADD INCOME
           </Link>
           <Link
             href="/ledger/add-expense"
-            className="inline-flex h-11 items-center gap-2 bg-red-700 px-5 text-base font-bold text-white hover:bg-red-800"
+            className="inline-flex h-11 items-center justify-center gap-1.5 bg-red-700 px-4 text-sm font-bold text-white hover:bg-red-800 sm:px-5 sm:text-base"
           >
             <MinusCircle className="size-5" />+ ADD EXPENSE
           </Link>
           <Link
             href={printHref}
-            className="inline-flex h-11 items-center gap-2 bg-slate-800 px-5 text-base font-bold text-white hover:bg-slate-900"
+            className="inline-flex h-11 items-center justify-center gap-1.5 bg-slate-800 px-4 text-sm font-bold text-white hover:bg-slate-900 sm:px-5 sm:text-base"
           >
             <Printer className="size-5" />
             PRINT A4
@@ -240,7 +242,7 @@ export default async function RecordsListPage({
           <a
             href={exportHref}
             download
-            className="inline-flex h-11 items-center gap-2 border-2 border-slate-400 bg-white px-4 text-base font-bold text-slate-900 hover:bg-slate-100"
+            className="inline-flex h-11 items-center justify-center gap-1.5 border-2 border-slate-400 bg-white px-4 text-sm font-bold text-slate-900 hover:bg-slate-100 sm:text-base"
           >
             <Download className="size-5" />
             CSV
@@ -341,7 +343,7 @@ export default async function RecordsListPage({
         <form
           action="/ledger"
           method="get"
-          className="flex flex-wrap items-end gap-3 border-t-2 border-slate-200 pt-3"
+          className="grid grid-cols-1 gap-3 border-t-2 border-slate-200 pt-3 sm:grid-cols-2 lg:grid-cols-4 lg:items-end"
         >
           <input type="hidden" name="mode" value="custom" />
           <input type="hidden" name="type" value={recordType} />
@@ -357,7 +359,7 @@ export default async function RecordsListPage({
               name="from"
               type="date"
               defaultValue={filterFrom}
-              className="mt-1 h-11 border-2 border-slate-400 bg-white px-3 font-mono text-base font-bold"
+              className="mt-1 h-11 w-full border-2 border-slate-400 bg-white px-3 font-mono text-base font-bold"
             />
           </div>
           <div>
@@ -372,7 +374,7 @@ export default async function RecordsListPage({
               name="to"
               type="date"
               defaultValue={filterTo}
-              className="mt-1 h-11 border-2 border-slate-400 bg-white px-3 font-mono text-base font-bold"
+              className="mt-1 h-11 w-full border-2 border-slate-400 bg-white px-3 font-mono text-base font-bold"
             />
           </div>
           <div>
@@ -386,7 +388,7 @@ export default async function RecordsListPage({
               id="filter-unit"
               name="unit"
               defaultValue={selectedUnitId}
-              className="mt-1 h-11 border-2 border-slate-400 bg-white px-3 text-base font-bold"
+              className="mt-1 h-11 w-full border-2 border-slate-400 bg-white px-3 text-base font-bold"
             >
               <option value="">All Flats</option>
               {dataset.units.map((u) => (
@@ -398,7 +400,7 @@ export default async function RecordsListPage({
           </div>
           <button
             type="submit"
-            className="h-11 bg-blue-700 px-6 text-base font-bold text-white hover:bg-blue-800"
+            className="h-11 w-full bg-blue-700 px-6 text-base font-bold text-white hover:bg-blue-800"
           >
             FILTER
           </button>
@@ -525,29 +527,29 @@ export default async function RecordsListPage({
         </div>
 
         {/* Desktop Table */}
-        <div className="hidden overflow-x-auto md:block">
+        <div className="hidden md:block">
           <table className="w-full border-collapse text-left">
             <thead>
               <tr className="border-b-2 border-slate-300 bg-slate-100">
-                <th className="p-3 text-sm font-bold uppercase text-slate-900">
+                <th className="p-2.5 text-xs font-bold uppercase text-slate-900 lg:p-3 lg:text-sm">
                   DATE
                 </th>
-                <th className="p-3 text-sm font-bold uppercase text-slate-900">
+                <th className="p-2.5 text-xs font-bold uppercase text-slate-900 lg:p-3 lg:text-sm">
                   TYPE
                 </th>
-                <th className="p-3 text-sm font-bold uppercase text-slate-900">
+                <th className="p-2.5 text-xs font-bold uppercase text-slate-900 lg:p-3 lg:text-sm">
                   DETAILS
                 </th>
-                <th className="p-3 text-right text-sm font-bold uppercase text-slate-900">
+                <th className="p-2.5 text-right text-xs font-bold uppercase text-slate-900 lg:p-3 lg:text-sm">
                   AMOUNT
                 </th>
-                <th className="p-3 text-right text-sm font-bold uppercase text-slate-900">
-                  COMMISSION
+                <th className="p-2.5 text-right text-xs font-bold uppercase text-slate-900 lg:p-3 lg:text-sm">
+                  COMM
                 </th>
-                <th className="p-3 text-right text-sm font-bold uppercase text-slate-900">
+                <th className="p-2.5 text-right text-xs font-bold uppercase text-slate-900 lg:p-3 lg:text-sm">
                   NETT
                 </th>
-                <th className="p-3 text-right text-sm font-bold uppercase text-slate-900">
+                <th className="p-2.5 text-right text-xs font-bold uppercase text-slate-900 lg:p-3 lg:text-sm">
                   ACTIONS
                 </th>
               </tr>
@@ -565,12 +567,12 @@ export default async function RecordsListPage({
               ) : (
                 visibleRows.map((row) => (
                   <tr key={`${row.kind}-${row.id}`} className="hover:bg-slate-50">
-                    <td className="p-3 font-mono text-base font-bold whitespace-nowrap text-slate-900">
+                    <td className="p-2.5 font-mono text-sm font-bold whitespace-nowrap text-slate-900 lg:p-3 lg:text-base">
                       {formatDisplayDate(row.entryDate)}
                     </td>
-                    <td className="p-3">
+                    <td className="p-2.5 lg:p-3">
                       <span
-                        className={`inline-block px-2.5 py-1 text-xs font-bold uppercase text-white ${
+                        className={`inline-block px-2 py-1 text-xs font-bold uppercase text-white ${
                           row.kind === "income"
                             ? "bg-emerald-700"
                             : "bg-red-700"
@@ -579,21 +581,21 @@ export default async function RecordsListPage({
                         {row.kind}
                       </span>
                     </td>
-                    <td className="p-3">
-                      <div className="text-base font-bold text-slate-900">
+                    <td className="min-w-0 p-2.5 lg:p-3">
+                      <div className="text-sm font-bold text-slate-900 lg:text-base">
                         {row.title}
                       </div>
-                      <div className="text-sm text-slate-700">
+                      <div className="text-xs text-slate-700 lg:text-sm">
                         {row.subtitle}
                       </div>
                       {row.notes ? (
-                        <div className="text-sm text-slate-600">
+                        <div className="text-xs text-slate-600 lg:text-sm">
                           Notes: {row.notes}
                         </div>
                       ) : null}
                     </td>
                     <td
-                      className={`p-3 text-right font-mono text-base font-bold tabular-nums ${
+                      className={`p-2.5 text-right font-mono text-sm font-bold whitespace-nowrap tabular-nums lg:p-3 lg:text-base ${
                         row.kind === "income"
                           ? "text-slate-900"
                           : "text-red-700"
@@ -602,13 +604,13 @@ export default async function RecordsListPage({
                       {row.kind === "expense" ? "-" : ""}
                       {formatMoneyFromGbp(row.amountMinorGbp)}
                     </td>
-                    <td className="p-3 text-right font-mono text-base font-bold text-amber-700 tabular-nums">
+                    <td className="p-2.5 text-right font-mono text-sm font-bold whitespace-nowrap text-amber-700 tabular-nums lg:p-3 lg:text-base">
                       {row.commissionMinorGbp > 0
                         ? formatMoneyFromGbp(row.commissionMinorGbp)
                         : "—"}
                     </td>
                     <td
-                      className={`p-3 text-right font-mono text-base font-bold tabular-nums ${
+                      className={`p-2.5 text-right font-mono text-sm font-bold whitespace-nowrap tabular-nums lg:p-3 lg:text-base ${
                         row.netMinorGbp >= 0
                           ? "text-emerald-700"
                           : "text-red-700"
@@ -618,11 +620,11 @@ export default async function RecordsListPage({
                         signed: row.netMinorGbp < 0,
                       })}
                     </td>
-                    <td className="p-3 text-right">
-                      <div className="inline-flex items-center justify-end gap-2">
+                    <td className="p-2.5 text-right lg:p-3">
+                      <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
                         <Link
                           href={row.editHref}
-                          className="inline-flex h-10 items-center gap-1.5 bg-blue-700 px-3.5 text-sm font-bold text-white hover:bg-blue-800"
+                          className="inline-flex h-10 items-center gap-1.5 bg-blue-700 px-3 text-xs font-bold text-white hover:bg-blue-800 lg:px-3.5 lg:text-sm"
                         >
                           <Edit3 className="size-4" />
                           EDIT

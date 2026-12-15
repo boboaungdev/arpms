@@ -84,22 +84,22 @@ export default async function SetupPropertiesPage({
           </h1>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center">
           <Link
             href="/properties?add=property"
-            className="inline-flex h-11 items-center bg-amber-600 px-5 text-base font-bold text-white hover:bg-amber-700"
+            className="inline-flex h-11 items-center justify-center bg-amber-600 px-4 text-sm font-bold text-white hover:bg-amber-700 sm:px-5 sm:text-base"
           >
             + ADD PROPERTY
           </Link>
           <Link
             href="/properties?add=unit"
-            className="inline-flex h-11 items-center bg-blue-700 px-5 text-base font-bold text-white hover:bg-blue-800"
+            className="inline-flex h-11 items-center justify-center bg-blue-700 px-4 text-sm font-bold text-white hover:bg-blue-800 sm:px-5 sm:text-base"
           >
             + ADD FLAT
           </Link>
           <Link
             href="/properties?add=tenant"
-            className="inline-flex h-11 items-center bg-emerald-700 px-5 text-base font-bold text-white hover:bg-emerald-800"
+            className="inline-flex h-11 items-center justify-center bg-emerald-700 px-4 text-sm font-bold text-white hover:bg-emerald-800 sm:px-5 sm:text-base"
           >
             + ADD TENANT
           </Link>

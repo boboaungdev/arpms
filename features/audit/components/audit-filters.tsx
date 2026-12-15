@@ -40,12 +40,12 @@ export function AuditLogFilters({
 
   return (
     <div className="border-2 border-slate-300 bg-white p-4">
-      <div className="flex flex-wrap items-end gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12 lg:items-end">
         <form
           onSubmit={handleSearchSubmit}
-          className="flex flex-wrap items-end gap-2"
+          className="flex flex-col gap-2 sm:col-span-2 sm:flex-row sm:items-end lg:col-span-5"
         >
-          <div>
+          <div className="min-w-0 flex-1">
             <label
               htmlFor="audit-search"
               className="block text-xs font-bold uppercase text-slate-700"
@@ -59,19 +59,19 @@ export function AuditLogFilters({
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 placeholder="Name, flat, note..."
-                className="h-11 w-56 border-2 border-slate-400 bg-white pr-3 pl-9 text-base font-medium text-slate-900"
+                className="h-11 w-full border-2 border-slate-400 bg-white pr-3 pl-9 text-base font-medium text-slate-900"
               />
             </div>
           </div>
           <button
             type="submit"
-            className="h-11 bg-blue-700 px-5 text-base font-bold text-white hover:bg-blue-800"
+            className="h-11 shrink-0 bg-blue-700 px-5 text-base font-bold text-white hover:bg-blue-800"
           >
             SEARCH
           </button>
         </form>
 
-        <div>
+        <div className="lg:col-span-2">
           <label
             htmlFor="audit-actor"
             className="block text-xs font-bold uppercase text-slate-700"
@@ -82,7 +82,7 @@ export function AuditLogFilters({
             id="audit-actor"
             value={activeActor}
             onChange={(e) => pushFilter({ actor: e.target.value || undefined })}
-            className="mt-1 h-11 min-w-36 border-2 border-slate-400 bg-white px-3 text-base font-bold text-slate-900"
+            className="mt-1 h-11 w-full border-2 border-slate-400 bg-white px-3 text-base font-bold text-slate-900"
           >
             <option value="">All Users</option>
             {usernames.map((u) => (
@@ -93,7 +93,7 @@ export function AuditLogFilters({
           </select>
         </div>
 
-        <div>
+        <div className="lg:col-span-2">
           <label
             htmlFor="audit-entity"
             className="block text-xs font-bold uppercase text-slate-700"
@@ -104,7 +104,7 @@ export function AuditLogFilters({
             id="audit-entity"
             value={activeEntity}
             onChange={(e) => pushFilter({ entity: e.target.value || undefined })}
-            className="mt-1 h-11 min-w-44 border-2 border-slate-400 bg-white px-3 text-base font-bold text-slate-900"
+            className="mt-1 h-11 w-full border-2 border-slate-400 bg-white px-3 text-base font-bold text-slate-900"
           >
             <option value="">All Sections</option>
             <option value="payment">Income</option>
@@ -117,48 +117,52 @@ export function AuditLogFilters({
           </select>
         </div>
 
-        <div>
-          <label
-            htmlFor="audit-action"
-            className="block text-xs font-bold uppercase text-slate-700"
-          >
-            Action
-          </label>
-          <select
-            id="audit-action"
-            value={activeAction}
-            onChange={(e) => pushFilter({ action: e.target.value || undefined })}
-            className="mt-1 h-11 min-w-40 border-2 border-slate-400 bg-white px-3 text-base font-bold text-slate-900"
-          >
-            <option value="">All Actions</option>
-            <option value="create">Added</option>
-            <option value="update">Edited</option>
-            <option value="delete">Deleted</option>
-            <option value="login">Login</option>
-            <option value="logout">Logout</option>
-            <option value="password_change">Password / Username</option>
-            <option value="user_manage">User Manage</option>
-          </select>
-        </div>
+        <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-3">
+          <div className="min-w-0 flex-1">
+            <label
+              htmlFor="audit-action"
+              className="block text-xs font-bold uppercase text-slate-700"
+            >
+              Action
+            </label>
+            <select
+              id="audit-action"
+              value={activeAction}
+              onChange={(e) =>
+                pushFilter({ action: e.target.value || undefined })
+              }
+              className="mt-1 h-11 w-full border-2 border-slate-400 bg-white px-3 text-base font-bold text-slate-900"
+            >
+              <option value="">All Actions</option>
+              <option value="create">Added</option>
+              <option value="update">Edited</option>
+              <option value="delete">Deleted</option>
+              <option value="login">Login</option>
+              <option value="logout">Logout</option>
+              <option value="password_change">Password / Username</option>
+              <option value="user_manage">User Manage</option>
+            </select>
+          </div>
 
-        {activeActor || activeEntity || activeAction || activeQuery ? (
-          <button
-            type="button"
-            onClick={() => {
-              setSearchInput("")
-              pushFilter({
-                actor: undefined,
-                entity: undefined,
-                action: undefined,
-                q: undefined,
-              })
-            }}
-            className="inline-flex h-11 items-center gap-1.5 border-2 border-slate-400 bg-slate-100 px-4 text-base font-bold text-slate-900 hover:bg-slate-200"
-          >
-            <X className="size-4" />
-            CLEAR
-          </button>
-        ) : null}
+          {activeActor || activeEntity || activeAction || activeQuery ? (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchInput("")
+                pushFilter({
+                  actor: undefined,
+                  entity: undefined,
+                  action: undefined,
+                  q: undefined,
+                })
+              }}
+              className="inline-flex h-11 shrink-0 items-center gap-1.5 border-2 border-slate-400 bg-slate-100 px-3.5 text-sm font-bold text-slate-900 hover:bg-slate-200"
+            >
+              <X className="size-4" />
+              CLEAR
+            </button>
+          ) : null}
+        </div>
       </div>
     </div>
   )

@@ -514,19 +514,19 @@ export function ArpmsReportToolbar({
 
               <form
                 onSubmit={applySignatories}
-                className="flex flex-wrap items-center gap-2"
+                className="grid w-full grid-cols-1 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center"
               >
                 <input
                   ref={prepRef}
                   defaultValue={preparedBy}
                   placeholder="Prepared by"
-                  className="h-10 w-36 border-2 border-slate-400 bg-white px-2.5 text-sm font-medium"
+                  className="h-10 w-full border-2 border-slate-400 bg-white px-2.5 text-sm font-medium sm:w-36"
                 />
                 <input
                   ref={apprRef}
                   defaultValue={approvedBy}
                   placeholder="Approved by"
-                  className="h-10 w-36 border-2 border-slate-400 bg-white px-2.5 text-sm font-medium"
+                  className="h-10 w-full border-2 border-slate-400 bg-white px-2.5 text-sm font-medium sm:w-36"
                 />
                 <button
                   type="submit"
@@ -550,19 +550,19 @@ export function ArpmsReportToolbar({
           <div className="flex flex-wrap items-center justify-end gap-2 border-t-2 border-slate-200 pt-3">
             <form
               onSubmit={applySignatories}
-              className="flex flex-wrap items-center gap-2"
+              className="grid w-full grid-cols-1 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center"
             >
               <input
                 ref={prepRef}
                 defaultValue={preparedBy}
                 placeholder="Prepared by"
-                className="h-10 w-36 border-2 border-slate-400 bg-white px-2.5 text-sm font-medium"
+                className="h-10 w-full border-2 border-slate-400 bg-white px-2.5 text-sm font-medium sm:w-36"
               />
               <input
                 ref={apprRef}
                 defaultValue={approvedBy}
                 placeholder="Approved by"
-                className="h-10 w-36 border-2 border-slate-400 bg-white px-2.5 text-sm font-medium"
+                className="h-10 w-full border-2 border-slate-400 bg-white px-2.5 text-sm font-medium sm:w-36"
               />
               <button
                 type="submit"

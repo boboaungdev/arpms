@@ -133,23 +133,23 @@ export default async function AuditLogPage({
         </div>
 
         {/* Desktop Table */}
-        <div className="hidden overflow-x-auto md:block">
+        <div className="hidden md:block">
           <table className="w-full border-collapse text-left">
             <thead>
               <tr className="border-b-2 border-slate-300 bg-slate-50">
-                <th className="p-3 text-sm font-bold uppercase text-slate-900">
+                <th className="p-2.5 text-xs font-bold uppercase text-slate-900 lg:p-3 lg:text-sm">
                   TIME (UTC)
                 </th>
-                <th className="p-3 text-sm font-bold uppercase text-slate-900">
+                <th className="p-2.5 text-xs font-bold uppercase text-slate-900 lg:p-3 lg:text-sm">
                   USER
                 </th>
-                <th className="p-3 text-sm font-bold uppercase text-slate-900">
+                <th className="p-2.5 text-xs font-bold uppercase text-slate-900 lg:p-3 lg:text-sm">
                   ACTION
                 </th>
-                <th className="p-3 text-sm font-bold uppercase text-slate-900">
+                <th className="p-2.5 text-xs font-bold uppercase text-slate-900 lg:p-3 lg:text-sm">
                   TARGET
                 </th>
-                <th className="p-3 text-sm font-bold uppercase text-slate-900">
+                <th className="p-2.5 text-xs font-bold uppercase text-slate-900 lg:p-3 lg:text-sm">
                   DETAILS
                 </th>
               </tr>
@@ -167,28 +167,28 @@ export default async function AuditLogPage({
               ) : (
                 logs.map((log) => (
                   <tr key={log.id} className="hover:bg-slate-50">
-                    <td className="p-3 font-mono text-sm font-bold whitespace-nowrap text-slate-700">
+                    <td className="p-2.5 font-mono text-xs font-bold whitespace-nowrap text-slate-700 lg:p-3 lg:text-sm">
                       {formatUtcDateTime(log.createdAt)}
                     </td>
-                    <td className="p-3">
-                      <div className="font-mono text-base font-bold text-slate-900">
+                    <td className="p-2.5 lg:p-3">
+                      <div className="font-mono text-sm font-bold text-slate-900 lg:text-base">
                         {log.actorUsername}
                       </div>
                       <div className="font-mono text-xs font-bold uppercase text-slate-600">
                         {log.actorRole}
                       </div>
                     </td>
-                    <td className="p-3">
+                    <td className="p-2.5 lg:p-3">
                       <span
-                        className={`inline-block px-2.5 py-1 text-xs font-bold uppercase ${actionBadgeClass(log.action)}`}
+                        className={`inline-block px-2 py-1 text-xs font-bold uppercase ${actionBadgeClass(log.action)}`}
                       >
                         {log.action.replace("_", " ")}
                       </span>
                     </td>
-                    <td className="p-3 text-base font-bold text-slate-900">
+                    <td className="p-2.5 text-sm font-bold text-slate-900 lg:p-3 lg:text-base">
                       {log.entityLabel}
                     </td>
-                    <td className="max-w-md p-3 text-base text-slate-700">
+                    <td className="p-2.5 text-sm text-slate-700 lg:max-w-md lg:p-3 lg:text-base">
                       {log.summary}
                     </td>
                   </tr>

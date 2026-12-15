@@ -39,8 +39,8 @@ export default async function PmsHomePage() {
   return (
     <div className="space-y-6">
       {/* 4 Big Summary Boxes */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="border-2 border-emerald-700 bg-white p-5">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
+        <div className="border-2 border-emerald-700 bg-white p-4 sm:p-5">
           <div className="text-sm font-bold uppercase tracking-wider text-slate-600">
             Income
           </div>
@@ -49,7 +49,7 @@ export default async function PmsHomePage() {
           </div>
         </div>
 
-        <div className="border-2 border-amber-600 bg-white p-5">
+        <div className="border-2 border-amber-600 bg-white p-4 sm:p-5">
           <div className="text-sm font-bold uppercase tracking-wider text-slate-600">
             Commission
           </div>
@@ -58,7 +58,7 @@ export default async function PmsHomePage() {
           </div>
         </div>
 
-        <div className="border-2 border-red-700 bg-white p-5">
+        <div className="border-2 border-red-700 bg-white p-4 sm:p-5">
           <div className="text-sm font-bold uppercase tracking-wider text-slate-600">
             Expense
           </div>
@@ -67,7 +67,7 @@ export default async function PmsHomePage() {
           </div>
         </div>
 
-        <div className="border-2 border-blue-700 bg-white p-5">
+        <div className="border-2 border-blue-700 bg-white p-4 sm:p-5">
           <div className="text-sm font-bold uppercase tracking-wider text-slate-600">
             Nett
           </div>
@@ -82,33 +82,37 @@ export default async function PmsHomePage() {
       </div>
 
       {/* Big Colorful PMS Machine Buttons */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
         <Link
           href="/ledger/add-income"
-          className="flex min-h-36 flex-col justify-between bg-emerald-700 p-6 text-white shadow-sm transition-colors hover:bg-emerald-800"
+          className="flex min-h-32 flex-col justify-between bg-emerald-700 p-5 text-white shadow-sm transition-colors hover:bg-emerald-800 sm:min-h-36 sm:p-6"
         >
-          <PlusCircle className="size-9" />
-          <div className="text-2xl font-bold tracking-tight">+ ADD INCOME</div>
+          <PlusCircle className="size-8 sm:size-9" />
+          <div className="text-xl font-bold tracking-tight sm:text-2xl">
+            + ADD INCOME
+          </div>
         </Link>
 
         <Link
           href="/ledger/add-expense"
-          className="flex min-h-36 flex-col justify-between bg-red-700 p-6 text-white shadow-sm transition-colors hover:bg-red-800"
+          className="flex min-h-32 flex-col justify-between bg-red-700 p-5 text-white shadow-sm transition-colors hover:bg-red-800 sm:min-h-36 sm:p-6"
         >
-          <MinusCircle className="size-9" />
-          <div className="text-2xl font-bold tracking-tight">+ ADD EXPENSE</div>
+          <MinusCircle className="size-8 sm:size-9" />
+          <div className="text-xl font-bold tracking-tight sm:text-2xl">
+            + ADD EXPENSE
+          </div>
         </Link>
 
         <Link
           href="/ledger"
-          className="flex min-h-36 flex-col justify-between bg-blue-700 p-6 text-white shadow-sm transition-colors hover:bg-blue-800"
+          className="flex min-h-32 flex-col justify-between bg-blue-700 p-5 text-white shadow-sm transition-colors hover:bg-blue-800 sm:min-h-36 sm:p-6"
         >
-          <Receipt className="size-9" />
+          <Receipt className="size-8 sm:size-9" />
           <div className="flex items-end justify-between gap-2">
-            <span className="text-2xl font-bold tracking-tight">
+            <span className="text-xl font-bold tracking-tight sm:text-2xl">
               RECORD LIST
             </span>
-            <span className="font-mono text-lg font-bold opacity-90">
+            <span className="font-mono text-base font-bold opacity-90 sm:text-lg">
               ({payments.length + expenses.length})
             </span>
           </div>
@@ -116,14 +120,14 @@ export default async function PmsHomePage() {
 
         <Link
           href="/properties"
-          className="flex min-h-36 flex-col justify-between bg-amber-600 p-6 text-white shadow-sm transition-colors hover:bg-amber-700"
+          className="flex min-h-32 flex-col justify-between bg-amber-600 p-5 text-white shadow-sm transition-colors hover:bg-amber-700 sm:min-h-36 sm:p-6"
         >
-          <Building2 className="size-9" />
+          <Building2 className="size-8 sm:size-9" />
           <div className="flex items-end justify-between gap-2">
-            <span className="text-2xl font-bold tracking-tight">
+            <span className="text-xl font-bold tracking-tight sm:text-2xl">
               PROPERTIES
             </span>
-            <span className="font-mono text-lg font-bold opacity-90">
+            <span className="font-mono text-base font-bold opacity-90 sm:text-lg">
               ({dataset.properties.length} / {dataset.units.length})
             </span>
           </div>
@@ -131,39 +135,43 @@ export default async function PmsHomePage() {
 
         <Link
           href="/reports?template=pnl_statement&mode=all"
-          className="flex min-h-36 flex-col justify-between bg-slate-800 p-6 text-white shadow-sm transition-colors hover:bg-slate-900"
+          className="flex min-h-32 flex-col justify-between bg-slate-800 p-5 text-white shadow-sm transition-colors hover:bg-slate-900 sm:min-h-36 sm:p-6"
         >
-          <Printer className="size-9" />
-          <div className="text-2xl font-bold tracking-tight">PRINT A4</div>
+          <Printer className="size-8 sm:size-9" />
+          <div className="text-xl font-bold tracking-tight sm:text-2xl">
+            PRINT A4
+          </div>
         </Link>
 
         <Link
           href="/audit"
-          className="flex min-h-36 flex-col justify-between bg-indigo-700 p-6 text-white shadow-sm transition-colors hover:bg-indigo-800"
+          className="flex min-h-32 flex-col justify-between bg-indigo-700 p-5 text-white shadow-sm transition-colors hover:bg-indigo-800 sm:min-h-36 sm:p-6"
         >
-          <ClipboardList className="size-9" />
-          <div className="text-2xl font-bold tracking-tight">
+          <ClipboardList className="size-8 sm:size-9" />
+          <div className="text-xl font-bold tracking-tight sm:text-2xl">
             {isOwner ? "ALL LOGS" : "MY LOG"}
           </div>
         </Link>
 
         <Link
           href="/settings"
-          className={`flex min-h-36 flex-col justify-between bg-zinc-700 p-6 text-white shadow-sm transition-colors hover:bg-zinc-800 ${
+          className={`flex min-h-32 flex-col justify-between bg-zinc-700 p-5 text-white shadow-sm transition-colors hover:bg-zinc-800 sm:min-h-36 sm:p-6 ${
             isOwner ? "" : "sm:col-span-2 lg:col-span-3"
           }`}
         >
-          <KeyRound className="size-9" />
-          <div className="text-2xl font-bold tracking-tight">MY ACCOUNT</div>
+          <KeyRound className="size-8 sm:size-9" />
+          <div className="text-xl font-bold tracking-tight sm:text-2xl">
+            MY ACCOUNT
+          </div>
         </Link>
 
         {isOwner ? (
           <Link
             href="/settings#users"
-            className="flex min-h-36 flex-col justify-between bg-purple-700 p-6 text-white shadow-sm transition-colors hover:bg-purple-800 sm:col-span-2 lg:col-span-2"
+            className="flex min-h-32 flex-col justify-between bg-purple-700 p-5 text-white shadow-sm transition-colors hover:bg-purple-800 sm:min-h-36 sm:p-6 lg:col-span-2"
           >
-            <Users className="size-9" />
-            <div className="text-2xl font-bold tracking-tight">
+            <Users className="size-8 sm:size-9" />
+            <div className="text-xl font-bold tracking-tight sm:text-2xl">
               ALL USERS &amp; COMPANY
             </div>
           </Link>

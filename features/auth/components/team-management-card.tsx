@@ -395,8 +395,8 @@ function RenameUserInlineForm({
           </button>
         </div>
 
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="min-w-56 flex-1">
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+          <div className="w-full sm:min-w-56 sm:flex-1">
             <label
               htmlFor={`rename-${user.id}`}
               className="block text-xs font-bold uppercase text-slate-700"
@@ -467,8 +467,8 @@ function ResetPasswordInlineForm({
           </button>
         </div>
 
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="min-w-56 flex-1">
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+          <div className="w-full sm:min-w-56 sm:flex-1">
             <label
               htmlFor={`pw-${user.id}`}
               className="block text-xs font-bold uppercase text-slate-700"

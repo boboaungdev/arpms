@@ -294,13 +294,13 @@ export function PmsExpenseForm({
             </div>
           ) : null}
 
-          <div className="flex flex-wrap items-center gap-3 pt-1">
+          <div className="flex flex-col gap-3 pt-2 sm:flex-row">
             <button
               type="submit"
               disabled={pending}
-              className="inline-flex h-14 items-center gap-2 bg-red-700 px-8 text-lg font-bold text-white transition-colors hover:bg-red-800 disabled:opacity-60"
+              className="inline-flex h-13 w-full items-center justify-center gap-2 bg-red-700 px-6 text-lg font-bold text-white transition-colors hover:bg-red-800 disabled:opacity-60 sm:flex-1"
             >
-              <Check className="size-6" />
+              <Check className="size-5" />
               {pending
                 ? "SAVING..."
                 : mode === "edit"
@@ -309,7 +309,7 @@ export function PmsExpenseForm({
             </button>
             <Link
               href={cancelHref}
-              className="inline-flex h-14 items-center bg-slate-200 px-6 text-base font-bold text-slate-900 hover:bg-slate-300"
+              className="inline-flex h-13 w-full items-center justify-center bg-slate-200 px-6 text-lg font-bold text-slate-900 hover:bg-slate-300 sm:w-auto"
             >
               CANCEL
             </Link>

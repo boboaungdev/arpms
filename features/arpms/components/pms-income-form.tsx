@@ -383,11 +383,11 @@ export function PmsIncomeForm({
             </div>
           ) : null}
 
-          <div className="flex flex-wrap gap-3 pt-2">
+          <div className="flex flex-col gap-3 pt-2 sm:flex-row">
             <button
               type="submit"
               disabled={pending}
-              className="inline-flex h-13 flex-1 items-center justify-center gap-2 bg-emerald-700 px-6 text-lg font-bold text-white hover:bg-emerald-800 disabled:opacity-60"
+              className="inline-flex h-13 w-full items-center justify-center gap-2 bg-emerald-700 px-6 text-lg font-bold text-white hover:bg-emerald-800 disabled:opacity-60 sm:flex-1"
             >
               <Check className="size-5" />
               {pending
@@ -398,7 +398,7 @@ export function PmsIncomeForm({
             </button>
             <Link
               href={cancelHref}
-              className="inline-flex h-13 items-center justify-center bg-slate-200 px-6 text-lg font-bold text-slate-900 hover:bg-slate-300"
+              className="inline-flex h-13 w-full items-center justify-center bg-slate-200 px-6 text-lg font-bold text-slate-900 hover:bg-slate-300 sm:w-auto"
             >
               CANCEL
             </Link>
