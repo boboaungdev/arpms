@@ -2,45 +2,9 @@
 
 import * as React from "react"
 import { useRouter } from "next/navigation"
-import {
-  KeyRound,
-  LogOut,
-  Shield,
-  Trash2,
-  UserPen,
-  UserPlus,
-  Users,
-} from "lucide-react"
+import { KeyRound, LogOut, Trash2, UserPen, UserPlus, Users, X } from "lucide-react"
 
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
-import { AppSelect } from "@/features/arpms/components/app-select"
+import { AUTH_CONSTANTS } from "@/constants/auth"
 import {
   adminUpdatePasswordAction,
   adminUpdateUsernameAction,
@@ -55,15 +19,11 @@ import type {
   UserRole,
 } from "@/features/auth/types/auth.types"
 
-const ROLE_OPTIONS = [
-  { value: "admin", label: "Admin (Client Daily PMS)" },
-  { value: "owner", label: "Owner (Full Access + Users)" },
-]
-
-function formatUtcTimestamp(iso: string): string {
-  if (!iso) return "—"
-  return iso.slice(0, 16).replace("T", " ") + " UTC"
-}
+type ActivePanel =
+  | null
+  | { type: "add" }
+  | { type: "rename"; user: AuthUserDto }
+  | { type: "password"; user: AuthUserDto }
 
 export function TeamManagementCard({
   users,
@@ -74,6 +34,10 @@ export function TeamManagementCard({
 }) {
   const router = useRouter()
   const [feedback, setFeedback] = React.useState<AuthActionResult | null>(null)
+  const [activePanel, setActivePanel] = React.useState<ActivePanel>(null)
+  const [confirmDeleteId, setConfirmDeleteId] = React.useState<string | null>(
+    null
+  )
   const [pending, startTransition] = React.useTransition()
 
   function handleRoleChange(userId: string, role: UserRole) {
@@ -96,193 +60,209 @@ export function TeamManagementCard({
     startTransition(async () => {
       const res = await deleteUserAction(userId)
       setFeedback(res)
+      setConfirmDeleteId(null)
       router.refresh()
     })
   }
 
   return (
-    <Card>
-      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 border-b">
-        <div>
-          <CardTitle className="flex items-center gap-2 text-sm">
-            <Users className="size-4" />
-            Team &amp; User Access Control ({users.length} users)
-          </CardTitle>
-          <CardDescription className="text-xs">
-            All roles access the shared company portfolio: Admin has full
-            create/edit/delete, print &amp; audit rights, while Viewer is strictly
-            view-only (no printing or edits). Each user can only change their
-            own password.
-          </CardDescription>
+    <div className="space-y-4">
+      <div className="border-2 border-purple-700 bg-white">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-slate-200 bg-slate-100 px-4 py-3">
+          <div className="flex items-center gap-2 text-lg font-bold text-slate-900">
+            <Users className="size-5 text-purple-700" />
+            ALL USERS ({users.length})
+          </div>
+          <button
+            type="button"
+            disabled={pending}
+            onClick={() => {
+              setFeedback(null)
+              setActivePanel({ type: "add" })
+            }}
+            className="inline-flex h-11 items-center gap-2 bg-purple-700 px-5 text-base font-bold text-white hover:bg-purple-800 disabled:opacity-60"
+          >
+            <UserPlus className="size-5" />+ ADD USER
+          </button>
         </div>
 
-        <AddUserDialog
-          onCreated={(res) => {
-            setFeedback(res)
-            router.refresh()
-          }}
-        />
-      </CardHeader>
-
-      <CardContent className="space-y-3 p-0">
         {feedback ? (
           <div
-            className={`mx-4 mt-3 border px-3 py-2 text-xs ${
+            className={`mx-4 mt-4 border-2 p-3 text-base font-bold ${
               feedback.ok
-                ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                : "border-destructive/40 bg-destructive/10 text-destructive"
+                ? "border-emerald-600 bg-emerald-50 text-emerald-800"
+                : "border-red-600 bg-red-50 text-red-700"
             }`}
           >
             {feedback.message}
           </div>
         ) : null}
 
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Username</TableHead>
-              <TableHead>Role &amp; Permissions</TableHead>
-              <TableHead>Device Session</TableHead>
-              <TableHead>Updated</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {users.map((u) => {
-              const isSelf = u.id === currentUserId
-              return (
-                <TableRow key={u.id}>
-                  <TableCell className="font-mono text-xs font-semibold">
-                    {u.username}{" "}
-                    {isSelf ? (
-                      <Badge variant="outline" className="ml-1 text-[10px]">
-                        You
-                      </Badge>
-                    ) : null}
-                  </TableCell>
-                  <TableCell>
-                    <AppSelect
-                      size="sm"
-                      value={u.role}
-                      disabled={pending || isSelf}
-                      triggerClassName="w-fit min-w-[180px]"
-                      onValueChange={(nextRole) =>
-                        handleRoleChange(u.id, nextRole as UserRole)
-                      }
-                      options={ROLE_OPTIONS}
-                    />
-                  </TableCell>
-                  <TableCell>
-                    {u.hasActiveSession ? (
-                      <Badge
-                        variant="outline"
-                        className="border-emerald-500/40 font-mono text-[10px] text-emerald-700 dark:text-emerald-400"
-                      >
-                        1 Active Device
-                      </Badge>
-                    ) : (
-                      <Badge variant="secondary" className="font-mono text-[10px]">
-                        Offline
-                      </Badge>
-                    )}
-                  </TableCell>
-                  <TableCell className="font-mono text-[11px] text-muted-foreground">
-                    {formatUtcTimestamp(u.updatedAt)}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <div className="inline-flex items-center justify-end gap-1">
-                      <RenameUserDialog
-                        user={u}
-                        isSelf={isSelf}
-                        onRenamed={(res) => {
-                          setFeedback(res)
-                          router.refresh()
-                        }}
-                      />
-                      <ResetPasswordDialog
-                        user={u}
-                        onReset={(res) => {
-                          setFeedback(res)
-                          router.refresh()
-                        }}
-                      />
-                      {u.hasActiveSession && !isSelf ? (
-                        <Button
-                          size="xs"
-                          variant="outline"
-                          disabled={pending}
-                          title="Sign out active device"
-                          onClick={() => handleRevoke(u.id)}
-                        >
-                          <LogOut className="size-3" />
-                          Unlock
-                        </Button>
-                      ) : null}
-                      {!isSelf ? (
-                        <ConfirmDeleteUserDialog
-                          username={u.username}
-                          pending={pending}
-                          onConfirm={() => handleDelete(u.id)}
-                        />
-                      ) : (
-                        <span className="inline-flex items-center gap-1 px-2 font-mono text-[10px] text-muted-foreground">
-                          <Shield className="size-3" />
-                          Active
+        {/* Inline Forms (No Dialogs!) */}
+        {activePanel?.type === "add" ? (
+          <div className="m-4 border-2 border-purple-700 bg-purple-50/40 p-4">
+            <AddUserInlineForm
+              onCancel={() => setActivePanel(null)}
+              onSuccess={(res) => {
+                setActivePanel(null)
+                setFeedback(res)
+                router.refresh()
+              }}
+            />
+          </div>
+        ) : null}
+
+        {activePanel?.type === "rename" ? (
+          <div className="m-4 border-2 border-blue-700 bg-blue-50/40 p-4">
+            <RenameUserInlineForm
+              user={activePanel.user}
+              onCancel={() => setActivePanel(null)}
+              onSuccess={(res) => {
+                setActivePanel(null)
+                setFeedback(res)
+                router.refresh()
+              }}
+            />
+          </div>
+        ) : null}
+
+        {activePanel?.type === "password" ? (
+          <div className="m-4 border-2 border-amber-600 bg-amber-50/40 p-4">
+            <ResetPasswordInlineForm
+              user={activePanel.user}
+              onCancel={() => setActivePanel(null)}
+              onSuccess={(res) => {
+                setActivePanel(null)
+                setFeedback(res)
+                router.refresh()
+              }}
+            />
+          </div>
+        ) : null}
+
+        {/* User Rows */}
+        <div className="divide-y-2 divide-slate-200">
+          {users.map((u) => {
+            const isSelf = u.id === currentUserId
+            const isDeleting = confirmDeleteId === u.id
+            return (
+              <div
+                key={u.id}
+                className="flex flex-wrap items-center justify-between gap-3 p-4"
+              >
+                <div className="flex flex-wrap items-center gap-3">
+                  <div>
+                    <div className="font-mono text-lg font-bold text-slate-900">
+                      {u.username}{" "}
+                      {isSelf ? (
+                        <span className="ml-1 border border-blue-700 bg-blue-50 px-2 py-0.5 text-xs font-bold uppercase text-blue-800">
+                          YOU
                         </span>
-                      )}
+                      ) : null}
                     </div>
-                  </TableCell>
-                </TableRow>
-              )
-            })}
-          </TableBody>
-        </Table>
-      </CardContent>
-    </Card>
+                    <div className="text-xs font-bold uppercase text-slate-600">
+                      {u.hasActiveSession ? "Online (1 Active Device)" : "Offline"}
+                    </div>
+                  </div>
+
+                  <select
+                    aria-label={`Role for ${u.username}`}
+                    value={u.role}
+                    disabled={pending || isSelf}
+                    onChange={(e) =>
+                      handleRoleChange(u.id, e.target.value as UserRole)
+                    }
+                    className="h-10 border-2 border-slate-300 bg-white px-3 text-sm font-bold uppercase text-slate-900 disabled:opacity-60"
+                  >
+                    <option value="admin">ADMIN</option>
+                    <option value="owner">OWNER</option>
+                  </select>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={pending}
+                    onClick={() =>
+                      setActivePanel({ type: "rename", user: u })
+                    }
+                    className="inline-flex h-10 items-center gap-1.5 bg-blue-700 px-3.5 text-sm font-bold text-white hover:bg-blue-800 disabled:opacity-60"
+                  >
+                    <UserPen className="size-4" />
+                    RENAME
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={pending}
+                    onClick={() =>
+                      setActivePanel({ type: "password", user: u })
+                    }
+                    className="inline-flex h-10 items-center gap-1.5 bg-amber-600 px-3.5 text-sm font-bold text-white hover:bg-amber-700 disabled:opacity-60"
+                  >
+                    <KeyRound className="size-4" />
+                    PASSWORD
+                  </button>
+
+                  {u.hasActiveSession && !isSelf ? (
+                    <button
+                      type="button"
+                      disabled={pending}
+                      onClick={() => handleRevoke(u.id)}
+                      className="inline-flex h-10 items-center gap-1.5 border-2 border-slate-400 bg-white px-3.5 text-sm font-bold text-slate-800 hover:bg-slate-100 disabled:opacity-60"
+                    >
+                      <LogOut className="size-4" />
+                      UNLOCK
+                    </button>
+                  ) : null}
+
+                  {!isSelf ? (
+                    isDeleting ? (
+                      <div className="inline-flex items-center gap-1.5 border-2 border-red-600 bg-red-50 p-1">
+                        <button
+                          type="button"
+                          disabled={pending}
+                          onClick={() => handleDelete(u.id)}
+                          className="h-8 bg-red-700 px-3 text-sm font-bold text-white hover:bg-red-800 disabled:opacity-50"
+                        >
+                          {pending ? "..." : "YES, DELETE"}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={pending}
+                          onClick={() => setConfirmDeleteId(null)}
+                          className="h-8 bg-slate-200 px-3 text-sm font-bold text-slate-900 hover:bg-slate-300"
+                        >
+                          NO
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={pending}
+                        onClick={() => setConfirmDeleteId(u.id)}
+                        className="inline-flex h-10 items-center gap-1.5 bg-red-700 px-3.5 text-sm font-bold text-white hover:bg-red-800 disabled:opacity-60"
+                      >
+                        <Trash2 className="size-4" />
+                        DELETE
+                      </button>
+                    )
+                  ) : null}
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      </div>
+    </div>
   )
 }
 
-function AddUserDialog({
-  onCreated,
-}: {
-  onCreated: (res: AuthActionResult) => void
-}) {
-  const [open, setOpen] = React.useState(false)
-  const formKey = open ? "open" : "closed"
-
-  return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger
-        render={
-          <Button size="sm">
-            <UserPlus className="size-3.5" />
-            Add User
-          </Button>
-        }
-      />
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Create Team User Account</DialogTitle>
-          <DialogDescription>
-            New accounts access the shared company portfolio according to their
-            assigned role (1 active device limit per account).
-          </DialogDescription>
-        </DialogHeader>
-        <AddUserFormInner
-          key={formKey}
-          onSuccess={(res) => {
-            setOpen(false)
-            onCreated(res)
-          }}
-        />
-      </DialogContent>
-    </Dialog>
-  )
-}
-
-function AddUserFormInner({
+function AddUserInlineForm({
+  onCancel,
   onSuccess,
 }: {
+  onCancel: () => void
   onSuccess: (res: AuthActionResult) => void
 }) {
   const [state, formAction, pending] = React.useActionState(
@@ -296,108 +276,96 @@ function AddUserFormInner({
 
   return (
     <form action={formAction}>
-      <fieldset disabled={pending} className="space-y-3 disabled:opacity-65">
-      <div className="space-y-1.5">
-        <Label htmlFor="new-user-name">Username</Label>
-        <Input
-          id="new-user-name"
-          name="username"
-          minLength={2}
-          maxLength={40}
-          pattern="[a-zA-Z0-9._-]+"
-          placeholder="e.g. sarah"
-          required
-        />
-      </div>
-      <div className="space-y-1.5">
-        <Label htmlFor="new-user-pw">Initial Password (min 4 chars)</Label>
-        <Input
-          id="new-user-pw"
-          name="password"
-          type="password"
-          minLength={4}
-          maxLength={128}
-          required
-        />
-      </div>
-      <div className="space-y-1.5">
-        <Label htmlFor="new-user-role">Role</Label>
-        <AppSelect
-          id="new-user-role"
-          name="role"
-          defaultValue="admin"
-          options={ROLE_OPTIONS}
-        />
-      </div>
+      <fieldset disabled={pending} className="space-y-4 disabled:opacity-65">
+        <div className="flex items-center justify-between">
+          <div className="text-base font-bold text-slate-900">+ ADD NEW USER</div>
+          <button
+            type="button"
+            onClick={onCancel}
+            className="inline-flex h-9 items-center gap-1 bg-slate-200 px-3 text-sm font-bold text-slate-900"
+          >
+            <X className="size-4" />
+            CANCEL
+          </button>
+        </div>
 
-      {state?.message && !state.ok ? (
-        <p className="text-xs text-destructive">{state.message}</p>
-      ) : null}
+        <div className="grid gap-4 sm:grid-cols-3">
+          <div>
+            <label
+              htmlFor="new-user-name"
+              className="block text-xs font-bold uppercase text-slate-700"
+            >
+              Username
+            </label>
+            <input
+              id="new-user-name"
+              name="username"
+              minLength={AUTH_CONSTANTS.MIN_USERNAME_LENGTH}
+              maxLength={AUTH_CONSTANTS.MAX_USERNAME_LENGTH}
+              pattern="[a-zA-Z0-9._-]+"
+              required
+              className="mt-1 h-11 w-full border-2 border-slate-400 bg-white px-3 font-mono text-base font-bold"
+            />
+          </div>
+          <div>
+            <label
+              htmlFor="new-user-pw"
+              className="block text-xs font-bold uppercase text-slate-700"
+            >
+              Password (min {AUTH_CONSTANTS.MIN_PASSWORD_LENGTH})
+            </label>
+            <input
+              id="new-user-pw"
+              name="password"
+              type="password"
+              minLength={AUTH_CONSTANTS.MIN_PASSWORD_LENGTH}
+              maxLength={AUTH_CONSTANTS.MAX_PASSWORD_LENGTH}
+              required
+              className="mt-1 h-11 w-full border-2 border-slate-400 bg-white px-3 text-base font-bold"
+            />
+          </div>
+          <div>
+            <label
+              htmlFor="new-user-role"
+              className="block text-xs font-bold uppercase text-slate-700"
+            >
+              Role
+            </label>
+            <select
+              id="new-user-role"
+              name="role"
+              defaultValue="admin"
+              className="mt-1 h-11 w-full border-2 border-slate-400 bg-white px-3 text-base font-bold"
+            >
+              <option value="admin">ADMIN</option>
+              <option value="owner">OWNER</option>
+            </select>
+          </div>
+        </div>
 
-      <DialogFooter>
-        <Button type="submit" disabled={pending}>
-          {pending ? "Creating..." : "Create Account"}
-        </Button>
-      </DialogFooter>
+        {state?.message && !state.ok ? (
+          <p className="text-sm font-bold text-red-700">{state.message}</p>
+        ) : null}
+
+        <button
+          type="submit"
+          disabled={pending}
+          className="h-11 bg-purple-700 px-6 text-base font-bold text-white hover:bg-purple-800"
+        >
+          {pending ? "SAVING..." : "CREATE USER"}
+        </button>
       </fieldset>
     </form>
   )
 }
 
-function RenameUserDialog({
+function RenameUserInlineForm({
   user,
-  isSelf,
-  onRenamed,
-}: {
-  user: AuthUserDto
-  isSelf: boolean
-  onRenamed: (res: AuthActionResult) => void
-}) {
-  const [open, setOpen] = React.useState(false)
-  const formKey = `${open ? "open" : "closed"}-${user.id}-${user.username}`
-
-  return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger
-        render={
-          <Button
-            size="xs"
-            variant="outline"
-            title={`Rename ${user.username}`}
-            aria-label={`Rename ${user.username}`}
-          >
-            <UserPen className="size-3" />
-            Rename
-          </Button>
-        }
-      />
-      <DialogContent className="sm:max-w-sm">
-        <DialogHeader>
-          <DialogTitle>Rename User ({user.username})</DialogTitle>
-          <DialogDescription>
-            {isSelf
-              ? "Updates your login username, syncs database records, and refreshes your active session."
-              : "Updates their login username, syncs database records, and signs out their active device so they sign back in with the new username."}
-          </DialogDescription>
-        </DialogHeader>
-        <RenameUserFormInner
-          key={formKey}
-          user={user}
-          onSuccess={(res) => {
-            setOpen(false)
-            onRenamed(res)
-          }}
-        />
-      </DialogContent>
-    </Dialog>
-  )
-}
-
-function RenameUserFormInner({
-  user,
+  onCancel,
   onSuccess,
 }: {
   user: AuthUserDto
+  onCancel: () => void
   onSuccess: (res: AuthActionResult) => void
 }) {
   const [state, formAction, pending] = React.useActionState(
@@ -412,88 +380,64 @@ function RenameUserFormInner({
   return (
     <form action={formAction}>
       <fieldset disabled={pending} className="space-y-3 disabled:opacity-65">
-      <input type="hidden" name="userId" value={user.id} />
-      <div className="space-y-1.5">
-        <Label htmlFor={`rename-${user.id}`}>New Username</Label>
-        <Input
-          id={`rename-${user.id}`}
-          name="newUsername"
-          defaultValue={user.username}
-          minLength={2}
-          maxLength={40}
-          pattern="[a-zA-Z0-9._-]+"
-          className="font-mono"
-          required
-        />
-        <p className="text-[11px] text-muted-foreground">
-          Lowercase letters, numbers, <code>.</code>, <code>_</code> or{" "}
-          <code>-</code> (2–40 chars).
-        </p>
-      </div>
+        <input type="hidden" name="userId" value={user.id} />
+        <div className="flex items-center justify-between">
+          <div className="text-base font-bold text-slate-900">
+            RENAME USER: {user.username}
+          </div>
+          <button
+            type="button"
+            onClick={onCancel}
+            className="inline-flex h-9 items-center gap-1 bg-slate-200 px-3 text-sm font-bold text-slate-900"
+          >
+            <X className="size-4" />
+            CANCEL
+          </button>
+        </div>
 
-      {state?.message && !state.ok ? (
-        <p className="text-xs text-destructive">{state.message}</p>
-      ) : null}
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="min-w-56 flex-1">
+            <label
+              htmlFor={`rename-${user.id}`}
+              className="block text-xs font-bold uppercase text-slate-700"
+            >
+              New Username
+            </label>
+            <input
+              id={`rename-${user.id}`}
+              name="newUsername"
+              defaultValue={user.username}
+              minLength={AUTH_CONSTANTS.MIN_USERNAME_LENGTH}
+              maxLength={AUTH_CONSTANTS.MAX_USERNAME_LENGTH}
+              pattern="[a-zA-Z0-9._-]+"
+              required
+              className="mt-1 h-11 w-full border-2 border-slate-400 bg-white px-3 font-mono text-base font-bold"
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={pending}
+            className="h-11 bg-blue-700 px-6 text-base font-bold text-white hover:bg-blue-800"
+          >
+            {pending ? "SAVING..." : "SAVE USERNAME"}
+          </button>
+        </div>
 
-      <DialogFooter>
-        <Button type="submit" disabled={pending}>
-          {pending ? "Saving..." : "Save Username"}
-        </Button>
-      </DialogFooter>
+        {state?.message && !state.ok ? (
+          <p className="text-sm font-bold text-red-700">{state.message}</p>
+        ) : null}
       </fieldset>
     </form>
   )
 }
 
-function ResetPasswordDialog({
+function ResetPasswordInlineForm({
   user,
-  onReset,
-}: {
-  user: AuthUserDto
-  onReset: (res: AuthActionResult) => void
-}) {
-  const [open, setOpen] = React.useState(false)
-  const formKey = `${open ? "open" : "closed"}-pw-${user.id}`
-
-  return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger
-        render={
-          <Button
-            size="xs"
-            variant="outline"
-            title={`Change password for ${user.username}`}
-          >
-            <KeyRound className="size-3" />
-            Password
-          </Button>
-        }
-      />
-      <DialogContent className="sm:max-w-sm">
-        <DialogHeader>
-          <DialogTitle>Change Password ({user.username})</DialogTitle>
-          <DialogDescription>
-            Set a new password (min 4 characters) for {user.username}.
-          </DialogDescription>
-        </DialogHeader>
-        <ResetPasswordFormInner
-          key={formKey}
-          user={user}
-          onSuccess={(res) => {
-            setOpen(false)
-            onReset(res)
-          }}
-        />
-      </DialogContent>
-    </Dialog>
-  )
-}
-
-function ResetPasswordFormInner({
-  user,
+  onCancel,
   onSuccess,
 }: {
   user: AuthUserDto
+  onCancel: () => void
   onSuccess: (res: AuthActionResult) => void
 }) {
   const [state, formAction, pending] = React.useActionState(
@@ -508,89 +452,52 @@ function ResetPasswordFormInner({
   return (
     <form action={formAction}>
       <fieldset disabled={pending} className="space-y-3 disabled:opacity-65">
-      <input type="hidden" name="userId" value={user.id} />
-      <div className="space-y-1.5">
-        <Label htmlFor={`pw-${user.id}`}>New Password (min 4 chars)</Label>
-        <Input
-          id={`pw-${user.id}`}
-          name="newPassword"
-          type="password"
-          minLength={4}
-          maxLength={128}
-          required
-        />
-      </div>
+        <input type="hidden" name="userId" value={user.id} />
+        <div className="flex items-center justify-between">
+          <div className="text-base font-bold text-slate-900">
+            CHANGE PASSWORD: {user.username}
+          </div>
+          <button
+            type="button"
+            onClick={onCancel}
+            className="inline-flex h-9 items-center gap-1 bg-slate-200 px-3 text-sm font-bold text-slate-900"
+          >
+            <X className="size-4" />
+            CANCEL
+          </button>
+        </div>
 
-      {state?.message && !state.ok ? (
-        <p className="text-xs text-destructive">{state.message}</p>
-      ) : null}
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="min-w-56 flex-1">
+            <label
+              htmlFor={`pw-${user.id}`}
+              className="block text-xs font-bold uppercase text-slate-700"
+            >
+              New Password (min {AUTH_CONSTANTS.MIN_PASSWORD_LENGTH})
+            </label>
+            <input
+              id={`pw-${user.id}`}
+              name="newPassword"
+              type="password"
+              minLength={AUTH_CONSTANTS.MIN_PASSWORD_LENGTH}
+              maxLength={AUTH_CONSTANTS.MAX_PASSWORD_LENGTH}
+              required
+              className="mt-1 h-11 w-full border-2 border-slate-400 bg-white px-3 text-base font-bold"
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={pending}
+            className="h-11 bg-amber-600 px-6 text-base font-bold text-white hover:bg-amber-700"
+          >
+            {pending ? "SAVING..." : "SAVE PASSWORD"}
+          </button>
+        </div>
 
-      <DialogFooter>
-        <Button type="submit" disabled={pending}>
-          {pending ? "Saving..." : "Save Password"}
-        </Button>
-      </DialogFooter>
+        {state?.message && !state.ok ? (
+          <p className="text-sm font-bold text-red-700">{state.message}</p>
+        ) : null}
       </fieldset>
     </form>
-  )
-}
-
-function ConfirmDeleteUserDialog({
-  username,
-  pending,
-  onConfirm,
-}: {
-  username: string
-  pending: boolean
-  onConfirm: () => void
-}) {
-  const [open, setOpen] = React.useState(false)
-
-  return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger
-        render={
-          <Button
-            size="icon-xs"
-            variant="ghost"
-            aria-label={`Delete user ${username}`}
-            className="text-muted-foreground hover:text-destructive"
-          >
-            <Trash2 className="size-3.5" />
-          </Button>
-        }
-      />
-      <DialogContent className="sm:max-w-sm">
-        <DialogHeader>
-          <DialogTitle>Delete user {username}?</DialogTitle>
-          <DialogDescription>
-            Removes login access for &ldquo;{username}&rdquo;. Past audit log
-            entries remain preserved under their username.
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter className="gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setOpen(false)}
-          >
-            Cancel
-          </Button>
-          <Button
-            type="button"
-            variant="destructive"
-            size="sm"
-            disabled={pending}
-            onClick={() => {
-              onConfirm()
-              setOpen(false)
-            }}
-          >
-            Delete User
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   )
 }

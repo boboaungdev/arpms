@@ -1,4 +1,3 @@
-import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 
 export function ConsoleTopbarSkeleton() {
@@ -351,29 +350,23 @@ export function SettingsSkeleton() {
   return (
     <div aria-busy="true" className="space-y-6">
       <PageHeaderSkeleton actionCount={0} />
-      <Card>
-        <CardHeader className="border-b">
-          <Skeleton className="h-5 w-64" />
-        </CardHeader>
-        <CardContent className="grid gap-6 pt-4 lg:grid-cols-12">
-          <div className="space-y-3 border border-border p-4 lg:col-span-5">
-            <Skeleton className="h-4 w-36" />
-            <Skeleton className="h-10 w-full" />
-            <Skeleton className="h-10 w-full" />
-            <Skeleton className="h-10 w-40" />
+      <div className="grid gap-6 lg:grid-cols-2">
+        <div className="space-y-4 border-2 border-slate-300 bg-white p-6">
+          <Skeleton className="h-6 w-48" />
+          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-12 w-full" />
+        </div>
+        <div className="space-y-4 border-2 border-slate-300 bg-white p-6">
+          <Skeleton className="h-6 w-48" />
+          <Skeleton className="h-12 w-full" />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Skeleton className="h-12 w-full" />
+            <Skeleton className="h-12 w-full" />
           </div>
-          <div className="space-y-3 border border-border p-4 lg:col-span-7">
-            <Skeleton className="h-4 w-36" />
-            <Skeleton className="h-10 w-full" />
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Skeleton className="h-10 w-full" />
-              <Skeleton className="h-10 w-full" />
-            </div>
-            <Skeleton className="h-10 w-40" />
-          </div>
-        </CardContent>
-      </Card>
-      <TableCardSkeleton columns={5} rows={2} />
+          <Skeleton className="h-12 w-full" />
+        </div>
+      </div>
     </div>
   )
 }
