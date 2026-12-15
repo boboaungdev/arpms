@@ -69,7 +69,8 @@ export function CompanyProfileCard({
       </CardHeader>
 
       <CardContent className="pt-4">
-        <form action={formAction} className="space-y-4">
+        <form action={formAction}>
+          <fieldset disabled={pending} className="space-y-4 disabled:opacity-65">
           <div className="grid gap-3 sm:grid-cols-12">
             <div className="space-y-1.5 sm:col-span-6">
               <Label htmlFor="company-name">Company Name</Label>
@@ -194,6 +195,7 @@ export function CompanyProfileCard({
               {pending ? "Saving..." : "Save Company Profile"}
             </Button>
           </div>
+          </fieldset>
         </form>
 
         {state?.message ? (

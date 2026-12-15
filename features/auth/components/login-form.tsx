@@ -32,19 +32,19 @@ export function LoginForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
+      <fieldset disabled={pending} className="space-y-4 disabled:opacity-65">
       {sessionReplaced ? (
-        <div className="border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
-          Signed out because this account opened on another device (1 active
-          device limit per user).
+        <div className="border-2 border-amber-500 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-900">
+          Signed out because this account opened on another device.
         </div>
       ) : null}
 
       <div className="space-y-1.5">
-        <Label htmlFor="login-username" className="text-xs font-medium">
+        <Label htmlFor="login-username" className="text-sm font-bold text-slate-800">
           Username
         </Label>
         <div className="relative">
-          <User className="pointer-events-none absolute top-2.5 left-3 size-4 text-muted-foreground" />
+          <User className="pointer-events-none absolute top-3 left-3 size-4 text-slate-500" />
           <Input
             id="login-username"
             name="username"
@@ -60,17 +60,17 @@ export function LoginForm({
             maxLength={64}
             placeholder="Enter username"
             required
-            className="h-9 pl-9 text-xs"
+            className="h-11 border-2 border-slate-300 pl-10 text-base"
           />
         </div>
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="login-password" className="text-xs font-medium">
+        <Label htmlFor="login-password" className="text-sm font-bold text-slate-800">
           Password
         </Label>
         <div className="relative">
-          <Lock className="pointer-events-none absolute top-2.5 left-3 size-4 text-muted-foreground" />
+          <Lock className="pointer-events-none absolute top-3 left-3 size-4 text-slate-500" />
           <Input
             id="login-password"
             name="password"
@@ -83,14 +83,14 @@ export function LoginForm({
             maxLength={128}
             placeholder="Enter password"
             required
-            className="h-9 pr-9 pl-9 text-xs"
+            className="h-11 border-2 border-slate-300 pr-10 pl-10 text-base"
           />
           <button
             type="button"
             onClick={() => setShowPassword((prev) => !prev)}
             aria-label={showPassword ? "Hide password" : "Show password"}
             aria-pressed={showPassword}
-            className="absolute inset-y-0 right-0 flex w-9 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
+            className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-slate-500 transition-colors hover:text-slate-900"
           >
             {showPassword ? (
               <EyeOff className="size-4" />
@@ -104,17 +104,22 @@ export function LoginForm({
       {errorMessage ? (
         <div
           role="alert"
-          className="flex items-start gap-2 border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive"
+          className="flex items-start gap-2 border-2 border-red-600 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700"
         >
-          <AlertCircle className="mt-0.5 size-3.5 shrink-0" />
+          <AlertCircle className="mt-0.5 size-4 shrink-0" />
           <span>{errorMessage}</span>
         </div>
       ) : null}
 
-      <Button type="submit" disabled={pending} className="h-9 w-full text-xs">
-        <LogIn className="size-3.5" />
-        {pending ? "Signing in..." : "Sign In"}
+      <Button
+        type="submit"
+        disabled={pending}
+        className="h-11 w-full bg-blue-700 text-base font-bold text-white hover:bg-blue-800"
+      >
+        <LogIn className="size-4" />
+        {pending ? "SIGNING IN..." : "SIGN IN"}
       </Button>
+      </fieldset>
     </form>
   )
 }

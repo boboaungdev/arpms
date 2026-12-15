@@ -181,8 +181,9 @@ export function ChangePasswordCard({ user }: { user: AuthUserDto }) {
           <form
             ref={usernameFormRef}
             action={userFormAction}
-            className="space-y-3 border border-border p-4 lg:col-span-5"
+            className="border border-border p-4 lg:col-span-5"
           >
+            <fieldset disabled={userPending} className="space-y-3 disabled:opacity-65">
             <div className="space-y-0.5">
               <div className="flex items-center gap-1.5 text-xs font-semibold">
                 <UserPen className="size-3.5" />
@@ -237,14 +238,16 @@ export function ChangePasswordCard({ user }: { user: AuthUserDto }) {
               <UserPen className="size-3.5" />
               {userPending ? "Updating Username..." : "Change Username"}
             </Button>
+            </fieldset>
           </form>
 
           {/* Change Password Form */}
           <form
             ref={passwordFormRef}
             action={pwFormAction}
-            className="space-y-3 border border-border p-4 lg:col-span-7"
+            className="border border-border p-4 lg:col-span-7"
           >
+            <fieldset disabled={pwPending} className="space-y-3 disabled:opacity-65">
             <div className="space-y-0.5">
               <div className="flex items-center gap-1.5 text-xs font-semibold">
                 <KeyRound className="size-3.5" />
@@ -301,6 +304,7 @@ export function ChangePasswordCard({ user }: { user: AuthUserDto }) {
               <KeyRound className="size-3.5" />
               {pwPending ? "Updating Password..." : "Change Password"}
             </Button>
+            </fieldset>
           </form>
         </div>
       </CardContent>

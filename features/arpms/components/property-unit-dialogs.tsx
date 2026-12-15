@@ -107,7 +107,8 @@ function PropertyFormInner({
   )
 
   return (
-    <form action={formAction} className="space-y-3">
+    <form action={formAction}>
+      <fieldset disabled={pending} className="space-y-3 disabled:opacity-65">
       {property ? (
         <input type="hidden" name="propertyId" value={property.id} />
       ) : null}
@@ -246,6 +247,7 @@ function PropertyFormInner({
           )}
         </Button>
       </DialogFooter>
+      </fieldset>
     </form>
   )
 }
@@ -349,7 +351,8 @@ function UnitFormInner({
   )
 
   return (
-    <form action={formAction} className="space-y-3">
+    <form action={formAction}>
+      <fieldset disabled={pending} className="space-y-3 disabled:opacity-65">
       {unit ? <input type="hidden" name="unitId" value={unit.id} /> : null}
 
       <div className="space-y-1.5">
@@ -455,6 +458,7 @@ function UnitFormInner({
           )}
         </Button>
       </DialogFooter>
+      </fieldset>
     </form>
   )
 }
@@ -633,7 +637,8 @@ function MoveInForm({
   )
 
   return (
-    <form action={formAction} className="space-y-3">
+    <form action={formAction}>
+      <fieldset disabled={pending} className="space-y-3 disabled:opacity-65">
       <div className="space-y-1.5">
         <Label htmlFor="mi-unit">Unit</Label>
         <AppSelect
@@ -758,6 +763,7 @@ function MoveInForm({
           {pending ? "Moving In..." : "Start Tenancy"}
         </Button>
       </DialogFooter>
+      </fieldset>
     </form>
   )
 }

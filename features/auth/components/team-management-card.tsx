@@ -295,7 +295,8 @@ function AddUserFormInner({
   )
 
   return (
-    <form action={formAction} className="space-y-3">
+    <form action={formAction}>
+      <fieldset disabled={pending} className="space-y-3 disabled:opacity-65">
       <div className="space-y-1.5">
         <Label htmlFor="new-user-name">Username</Label>
         <Input
@@ -338,6 +339,7 @@ function AddUserFormInner({
           {pending ? "Creating..." : "Create Account"}
         </Button>
       </DialogFooter>
+      </fieldset>
     </form>
   )
 }
@@ -408,7 +410,8 @@ function RenameUserFormInner({
   )
 
   return (
-    <form action={formAction} className="space-y-3">
+    <form action={formAction}>
+      <fieldset disabled={pending} className="space-y-3 disabled:opacity-65">
       <input type="hidden" name="userId" value={user.id} />
       <div className="space-y-1.5">
         <Label htmlFor={`rename-${user.id}`}>New Username</Label>
@@ -437,6 +440,7 @@ function RenameUserFormInner({
           {pending ? "Saving..." : "Save Username"}
         </Button>
       </DialogFooter>
+      </fieldset>
     </form>
   )
 }
@@ -502,7 +506,8 @@ function ResetPasswordFormInner({
   )
 
   return (
-    <form action={formAction} className="space-y-3">
+    <form action={formAction}>
+      <fieldset disabled={pending} className="space-y-3 disabled:opacity-65">
       <input type="hidden" name="userId" value={user.id} />
       <div className="space-y-1.5">
         <Label htmlFor={`pw-${user.id}`}>New Password (min 4 chars)</Label>
@@ -525,6 +530,7 @@ function ResetPasswordFormInner({
           {pending ? "Saving..." : "Save Password"}
         </Button>
       </DialogFooter>
+      </fieldset>
     </form>
   )
 }

@@ -372,7 +372,8 @@ function RentPaymentForm({
   )
 
   return (
-    <form action={formAction} className="space-y-4 p-4">
+    <form action={formAction} className="p-4">
+      <fieldset disabled={pending} className="space-y-4 disabled:opacity-65">
       {taxYearId ? (
         <input type="hidden" name="taxYearId" value={taxYearId} />
       ) : null}
@@ -611,6 +612,7 @@ function RentPaymentForm({
               : "Save Income"}
         </Button>
       </DialogFooter>
+      </fieldset>
     </form>
   )
 }
