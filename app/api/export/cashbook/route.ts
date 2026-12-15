@@ -46,8 +46,12 @@ export async function GET(request: NextRequest) {
   const includeIncome = sp.get("inc") !== "0"
   const includeExpense = sp.get("exp") !== "0"
   const includeTax = sp.get("tax") !== "0"
+  const commissionOnly = sp.get("commOnly") === "1"
 
   const filteredRows = pnl.transactions.filter((row) => {
+    if (commissionOnly) {
+      return row.kind === "income" && (row.commissionMinorGbp ?? 0) > 0
+    }
     if (row.kind === "income") return includeIncome
     if (row.kind === "expense") return includeExpense
     if (row.kind === "tax") return includeTax

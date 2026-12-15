@@ -53,6 +53,8 @@ export function buildCashbookCsv(params: {
       "Recorded By",
       "Edited By",
       "Income (GBP)",
+      "Commission (GBP)",
+      "Nett Income (GBP)",
       "Expense (GBP)",
       "Tax (GBP)",
       "Signed Amount (GBP)",
@@ -87,6 +89,13 @@ export function buildCashbookCsv(params: {
         r.createdBy,
         r.updatedBy && r.updatedBy !== r.createdBy ? r.updatedBy : "",
         isIncome ? minorToDecimal(r.amountMinorGbp) : "",
+        isIncome ? minorToDecimal(r.commissionMinorGbp ?? 0) : "",
+        isIncome
+          ? minorToDecimal(
+              r.netMinorGbp ??
+                Math.max(0, r.amountMinorGbp - (r.commissionMinorGbp ?? 0))
+            )
+          : "",
         isExpense ? minorToDecimal(r.amountMinorGbp) : "",
         isTax ? minorToDecimal(r.amountMinorGbp) : "",
         signed,
@@ -112,6 +121,20 @@ export function buildCashbookCsv(params: {
       "",
       "",
       minorToDecimal(pnl.totals.grossIncomeMinorGbp),
+      minorToDecimal(
+        rows.reduce((s, r) => s + (r.commissionMinorGbp ?? 0), 0)
+      ),
+      minorToDecimal(
+        rows
+          .filter((r) => r.kind === "income")
+          .reduce(
+            (s, r) =>
+              s +
+              (r.netMinorGbp ??
+                Math.max(0, r.amountMinorGbp - (r.commissionMinorGbp ?? 0))),
+            0
+          )
+      ),
       minorToDecimal(pnl.totals.expenseMinorGbp),
       minorToDecimal(pnl.totals.effectiveTaxMinorGbp),
       minorToDecimal(pnl.totals.netProfitMinorGbp),

@@ -36,11 +36,18 @@ function resolvePrintType(sp: {
   template?: string | string[]
   inc?: string | string[]
   exp?: string | string[]
+  commOnly?: string | string[]
 }): PrintRecordType {
   const rawType = pickParam(sp.type)
-  if (rawType === "income" || rawType === "expense" || rawType === "all") {
+  if (
+    rawType === "income" ||
+    rawType === "expense" ||
+    rawType === "commission" ||
+    rawType === "all"
+  ) {
     return rawType
   }
+  if (pickParam(sp.commOnly) === "1") return "commission"
   const tpl = pickParam(sp.template)
   if (tpl === "income_ledger") return "income"
   const inc = pickParam(sp.inc)
@@ -58,6 +65,7 @@ export default async function ReportsPage({
       type?: string | string[]
       inc?: string | string[]
       exp?: string | string[]
+      commOnly?: string | string[]
     }
   >
 }) {
@@ -137,12 +145,16 @@ export default async function ReportsPage({
       }
     })
 
+  const commissionRows = incomeRows.filter((r) => r.commissionMinorGbp > 0)
+
   const visibleRows = (
     recordType === "income"
       ? incomeRows
       : recordType === "expense"
         ? expenseRows
-        : [...incomeRows, ...expenseRows]
+        : recordType === "commission"
+          ? commissionRows
+          : [...incomeRows, ...expenseRows]
   ).sort((a, b) => {
     const byDate = b.entryDate.localeCompare(a.entryDate)
     if (byDate !== 0) return byDate
@@ -152,6 +164,14 @@ export default async function ReportsPage({
   const totalIncomeMinor = incomeRows.reduce((s, r) => s + r.amountMinorGbp, 0)
   const totalCommissionMinor = incomeRows.reduce(
     (s, r) => s + r.commissionMinorGbp,
+    0
+  )
+  const commissionRentMinor = commissionRows.reduce(
+    (s, r) => s + r.amountMinorGbp,
+    0
+  )
+  const commissionNettMinor = commissionRows.reduce(
+    (s, r) => s + r.netMinorGbp,
     0
   )
   const totalNettIncomeMinor = Math.max(
@@ -179,7 +199,9 @@ export default async function ReportsPage({
       ? "INCOME STATEMENT"
       : recordType === "expense"
         ? "EXPENSE STATEMENT"
-        : "INCOME & EXPENSE STATEMENT"
+        : recordType === "commission"
+          ? "COMMISSION STATEMENT"
+          : "INCOME & EXPENSE STATEMENT"
 
   const periodText =
     ctx.period.mode === "all"
@@ -313,6 +335,33 @@ export default async function ReportsPage({
                   </div>
                   <div className="mt-1 font-mono text-lg font-bold text-blue-900 tabular-nums">
                     {formatMoneyFromGbp(totalNettIncomeMinor)}
+                  </div>
+                </div>
+              </div>
+            ) : recordType === "commission" ? (
+              <div className="a4-avoid-break grid grid-cols-3 gap-3">
+                <div className="border-2 border-neutral-900 bg-white p-3">
+                  <div className="text-[10px] font-bold uppercase text-neutral-700">
+                    Total Commission
+                  </div>
+                  <div className="mt-1 font-mono text-lg font-bold text-amber-800 tabular-nums">
+                    {formatMoneyFromGbp(totalCommissionMinor)}
+                  </div>
+                </div>
+                <div className="border-2 border-neutral-800 bg-white p-3">
+                  <div className="text-[10px] font-bold uppercase text-neutral-700">
+                    Rent Collected
+                  </div>
+                  <div className="mt-1 font-mono text-lg font-bold text-emerald-800 tabular-nums">
+                    {formatMoneyFromGbp(commissionRentMinor)}
+                  </div>
+                </div>
+                <div className="border-2 border-neutral-800 bg-white p-3">
+                  <div className="text-[10px] font-bold uppercase text-neutral-700">
+                    Entries
+                  </div>
+                  <div className="mt-1 font-mono text-lg font-bold text-neutral-950 tabular-nums">
+                    {commissionRows.length}
                   </div>
                 </div>
               </div>
@@ -521,7 +570,9 @@ export default async function ReportsPage({
                       <td className="border-l border-neutral-300 px-2.5 py-2.5 text-right font-mono tabular-nums">
                         {recordType === "income"
                           ? formatMoneyFromGbp(totalIncomeMinor)
-                          : `${formatMoneyFromGbp(totalIncomeMinor)} / -${formatMoneyFromGbp(totalExpenseMinor)}`}
+                          : recordType === "commission"
+                            ? formatMoneyFromGbp(commissionRentMinor)
+                            : `${formatMoneyFromGbp(totalIncomeMinor)} / -${formatMoneyFromGbp(totalExpenseMinor)}`}
                       </td>
                       <td className="border-l border-neutral-300 px-2.5 py-2.5 text-right font-mono text-amber-800 tabular-nums">
                         {formatMoneyFromGbp(totalCommissionMinor)}
@@ -530,16 +581,20 @@ export default async function ReportsPage({
                         className={`border-l border-neutral-300 px-2.5 py-2.5 text-right font-mono text-sm tabular-nums ${
                           (recordType === "income"
                             ? totalNettIncomeMinor
-                            : overallNettMinor) >= 0
+                            : recordType === "commission"
+                              ? commissionNettMinor
+                              : overallNettMinor) >= 0
                             ? "text-blue-900"
                             : "text-red-800"
                         }`}
                       >
                         {recordType === "income"
                           ? formatMoneyFromGbp(totalNettIncomeMinor)
-                          : formatMoneyFromGbp(overallNettMinor, {
-                              signed: overallNettMinor < 0,
-                            })}
+                          : recordType === "commission"
+                            ? formatMoneyFromGbp(commissionNettMinor)
+                            : formatMoneyFromGbp(overallNettMinor, {
+                                signed: overallNettMinor < 0,
+                              })}
                       </td>
                     </tr>
                   </tfoot>

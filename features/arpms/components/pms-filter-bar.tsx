@@ -14,7 +14,7 @@ import {
 } from "@/lib/format/date"
 import { buildConsoleHref } from "@/lib/format/url"
 
-export type PmsRecordType = "all" | "income" | "expense"
+export type PmsRecordType = "all" | "income" | "expense" | "commission"
 
 export function PmsFilterBar({
   basePath,
@@ -30,6 +30,7 @@ export function PmsFilterBar({
     all: string
     income: string
     expense: string
+    commission: string
   }
   period: ResolvedPeriodRange
   units: RentalUnit[]
@@ -110,6 +111,16 @@ export function PmsFilterBar({
             }`}
           >
             {typeLabels.expense}
+          </Link>
+          <Link
+            href={buildHref({ type: "commission" })}
+            className={`inline-flex h-11 items-center px-4 text-sm font-bold sm:px-5 sm:text-base ${
+              recordType === "commission"
+                ? "bg-amber-600 text-white"
+                : "border-2 border-slate-300 bg-slate-100 text-slate-900 hover:bg-slate-200"
+            }`}
+          >
+            {typeLabels.commission}
           </Link>
         </div>
 

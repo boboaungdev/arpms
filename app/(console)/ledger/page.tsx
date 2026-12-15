@@ -23,7 +23,7 @@ import { formatDisplayDate } from "@/lib/format/date"
 import { formatMoneyFromGbp } from "@/lib/format/money"
 import { buildConsoleHref } from "@/lib/format/url"
 
-type RecordTypeFilter = "all" | "income" | "expense"
+type RecordTypeFilter = "all" | "income" | "expense" | "commission"
 
 interface LedgerListRow {
   id: string
@@ -67,7 +67,9 @@ export default async function RecordsListPage({
   const selectedUnitId = pickParam(sp.unit) || ""
   const rawType = pickParam(sp.type)
   const recordType: RecordTypeFilter =
-    rawType === "income" || rawType === "expense" ? rawType : "all"
+    rawType === "income" || rawType === "expense" || rawType === "commission"
+      ? rawType
+      : "all"
 
   const propMap = new Map(dataset.properties.map((p) => [p.id, p]))
   const unitMap = new Map(dataset.units.map((u) => [u.id, u]))
@@ -131,12 +133,16 @@ export default async function RecordsListPage({
       }
     })
 
+  const commissionRows = incomeRows.filter((r) => r.commissionMinorGbp > 0)
+
   const visibleRows = (
     recordType === "income"
       ? incomeRows
       : recordType === "expense"
         ? expenseRows
-        : [...incomeRows, ...expenseRows]
+        : recordType === "commission"
+          ? commissionRows
+          : [...incomeRows, ...expenseRows]
   ).sort((a, b) => {
     const byDate = b.entryDate.localeCompare(a.entryDate)
     if (byDate !== 0) return byDate
@@ -156,7 +162,9 @@ export default async function RecordsListPage({
     totalIncomeMinor - totalCommissionMinor - totalExpenseMinor
 
   const printInc = recordType === "expense" ? "0" : "1"
-  const printExp = recordType === "income" ? "0" : "1"
+  const printExp =
+    recordType === "income" || recordType === "commission" ? "0" : "1"
+  const commOnly = recordType === "commission" ? "1" : undefined
 
   const printHref = buildConsoleHref("/reports", {
     type: recordType,
@@ -176,6 +184,7 @@ export default async function RecordsListPage({
     inc: printInc,
     exp: printExp,
     tax: "0",
+    commOnly,
   })
 
   return (
@@ -234,6 +243,7 @@ export default async function RecordsListPage({
           all: `ALL (${incomeRows.length + expenseRows.length})`,
           income: `INCOME (${incomeRows.length})`,
           expense: `EXPENSE (${expenseRows.length})`,
+          commission: `COMMISSION (${commissionRows.length})`,
         }}
         period={ctx.period}
         units={dataset.units}

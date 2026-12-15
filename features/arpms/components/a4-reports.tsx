@@ -30,7 +30,9 @@ export function ArpmsReportToolbar({
   children: React.ReactNode
 }) {
   const printInc = recordType === "expense" ? "0" : "1"
-  const printExp = recordType === "income" ? "0" : "1"
+  const printExp =
+    recordType === "income" || recordType === "commission" ? "0" : "1"
+  const commOnly = recordType === "commission" ? "1" : undefined
 
   const exportHref = buildConsoleHref("/api/export/cashbook", {
     scope: selectedUnitId ? `unit:${selectedUnitId}` : "all",
@@ -41,6 +43,7 @@ export function ArpmsReportToolbar({
     inc: printInc,
     exp: printExp,
     tax: "0",
+    commOnly,
   })
 
   return (
@@ -106,9 +109,10 @@ export function ArpmsReportToolbar({
           basePath="/reports"
           recordType={recordType}
           typeLabels={{
-            all: "ALL (INCOME & EXPENSE)",
-            income: "INCOME ONLY",
-            expense: "EXPENSE ONLY",
+            all: "ALL",
+            income: "INCOME",
+            expense: "EXPENSE",
+            commission: "COMMISSION",
           }}
           period={period}
           units={units}
