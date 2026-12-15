@@ -165,7 +165,7 @@ export default async function ReportsPage({
       ? pnl.totals.estimatedTaxMinorGbp
       : filteredTaxMinor
   const effectivePrintNetMinor =
-    filteredIncomeMinor - filteredExpenseMinor - effectivePrintTaxMinor
+    filteredNettIncomeMinor - filteredExpenseMinor - effectivePrintTaxMinor
 
   const visibleCategorySummary = pnl.categoryBreakdown.filter((cat) => {
     if (cat.kind === "income") return effInc

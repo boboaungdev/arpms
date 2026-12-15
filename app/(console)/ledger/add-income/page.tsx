@@ -1,0 +1,73 @@
+import Link from "next/link"
+import { ArrowLeft, Receipt } from "lucide-react"
+
+import { PmsIncomeForm } from "@/features/arpms/components/pms-income-form"
+import { getPortfolioDataset } from "@/features/arpms/repositories/settings.repository"
+import {
+  pickParam,
+  resolveArpmsContext,
+  type ArpmsSearchParams,
+} from "@/features/arpms/services/context.service"
+import { requireSession } from "@/features/auth/services/session.service"
+
+export default async function AddIncomePage({
+  searchParams,
+}: {
+  searchParams: Promise<ArpmsSearchParams>
+}) {
+  const sp = await searchParams
+  const [, ctx] = await Promise.all([
+    requireSession(),
+    resolveArpmsContext({
+      ...sp,
+      mode: pickParam(sp.mode) ?? "all",
+    }),
+  ])
+
+  const dataset = await getPortfolioDataset(ctx.taxYear.id)
+  const selectedUnitId = pickParam(sp.unit) || ""
+  const editPaymentId = pickParam(sp.edit) || ""
+  const editingPayment = editPaymentId
+    ? dataset.allRentPayments.find((p) => p.id === editPaymentId)
+    : undefined
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <Link
+            href="/"
+            className="inline-flex h-11 items-center gap-2 border-2 border-slate-400 bg-white px-5 text-base font-bold text-slate-900 hover:bg-slate-100"
+          >
+            <ArrowLeft className="size-5" />
+            HOME
+          </Link>
+          <h1 className="text-2xl font-bold text-slate-900">
+            {editingPayment ? "EDIT INCOME" : "+ ADD INCOME"}
+          </h1>
+        </div>
+
+        <Link
+          href="/ledger?type=income"
+          className="inline-flex h-11 items-center gap-2 bg-blue-700 px-5 text-base font-bold text-white hover:bg-blue-800"
+        >
+          <Receipt className="size-5" />
+          RECORD LIST
+        </Link>
+      </div>
+
+      <PmsIncomeForm
+        mode={editingPayment ? "edit" : "create"}
+        taxYearId={ctx.taxYear.id}
+        existingPayment={editingPayment}
+        properties={dataset.properties}
+        units={dataset.units}
+        tenancies={dataset.tenancies}
+        existingPayments={dataset.allRentPayments}
+        defaultUnitId={selectedUnitId || undefined}
+        cancelHref={editingPayment ? "/ledger?type=income" : "/"}
+        successRedirectHref="/ledger?type=income"
+      />
+    </div>
+  )
+}

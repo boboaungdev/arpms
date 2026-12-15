@@ -232,9 +232,9 @@ export function A4SheetSkeleton() {
 export function OverviewSkeleton() {
   return (
     <div aria-busy="true" className="space-y-6">
-      <KpiStripSkeleton cols={3} />
+      <KpiStripSkeleton cols={4} />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {Array.from({ length: 6 }).map((_, i) => (
+        {Array.from({ length: 7 }).map((_, i) => (
           <div
             key={i}
             className="flex min-h-36 flex-col justify-between border-2 border-slate-300 bg-white p-6"
@@ -305,10 +305,32 @@ export function ComplianceSkeleton() {
 export function LedgerSkeleton() {
   return (
     <div aria-busy="true" className="space-y-5">
-      <PageHeaderSkeleton actionCount={3} />
+      <PageHeaderSkeleton actionCount={4} />
       <FilterBarSkeleton controlCount={3} hasSearchButton />
-      <KpiStripSkeleton cols={3} />
-      <TableCardSkeleton columns={6} rows={6} />
+      <KpiStripSkeleton cols={4} />
+      <TableCardSkeleton columns={7} rows={6} />
+    </div>
+  )
+}
+
+export function FormPageSkeleton() {
+  return (
+    <div aria-busy="true" className="space-y-5">
+      <PageHeaderSkeleton actionCount={1} />
+      <div className="space-y-4 border-4 border-slate-300 bg-white p-6">
+        <Skeleton className="h-7 w-44" />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-12 w-full" />
+        </div>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-12 w-full" />
+        </div>
+        <Skeleton className="h-20 w-full" />
+        <Skeleton className="h-14 w-52" />
+      </div>
     </div>
   )
 }

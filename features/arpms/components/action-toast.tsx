@@ -4,8 +4,6 @@ import * as React from "react"
 import Link from "next/link"
 import { ArrowRight, CheckCircle2, X } from "lucide-react"
 
-import { Button } from "@/components/ui/button"
-
 export interface ActionToastPayload {
   message: string
   detail?: string
@@ -73,28 +71,28 @@ export function ActionToastProvider({
           key={toast.id}
           role="status"
           aria-live="polite"
-          className="no-print fixed right-4 bottom-4 z-50 flex max-w-md items-start gap-2.5 border border-emerald-500/40 bg-card px-3.5 py-3 text-xs shadow-lg"
+          className="no-print fixed right-4 bottom-4 z-50 flex max-w-md items-start gap-3 border-2 border-emerald-700 bg-white px-4 py-3.5 text-sm shadow-lg"
         >
-          <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+          <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-700" />
           <div className="min-w-0 flex-1 space-y-1">
-            <div className="font-medium text-foreground">{toast.message}</div>
+            <div className="text-base font-bold text-slate-900">
+              {toast.message}
+            </div>
             {toast.detail ? (
-              <div className="text-[11px] text-muted-foreground">
+              <div className="text-sm font-medium text-slate-600">
                 {toast.detail}
               </div>
             ) : null}
             {toast.actionHref && toast.actionLabel ? (
-              <div className="pt-0.5">
-                <Button
-                  size="xs"
-                  variant="outline"
-                  nativeButton={false}
+              <div className="pt-1">
+                <Link
+                  href={toast.actionHref}
                   onClick={dismissToast}
-                  render={<Link href={toast.actionHref} />}
+                  className="inline-flex h-9 items-center gap-1.5 bg-emerald-700 px-3 text-xs font-bold uppercase text-white hover:bg-emerald-800"
                 >
                   {toast.actionLabel}
-                  <ArrowRight className="size-3" />
-                </Button>
+                  <ArrowRight className="size-3.5" />
+                </Link>
               </div>
             ) : null}
           </div>
@@ -102,9 +100,9 @@ export function ActionToastProvider({
             type="button"
             onClick={dismissToast}
             aria-label="Dismiss notification"
-            className="text-muted-foreground transition-colors hover:text-foreground"
+            className="text-slate-600 hover:text-slate-900"
           >
-            <X className="size-3.5" />
+            <X className="size-5" />
           </button>
         </div>
       ) : null}

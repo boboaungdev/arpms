@@ -1,7 +1,6 @@
 import Link from "next/link"
 import { ArrowLeft, Edit3 } from "lucide-react"
 
-import { Badge } from "@/components/ui/badge"
 import {
   Table,
   TableBody,
@@ -148,9 +147,12 @@ export default async function SetupPropertiesPage({
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {propUnits.map((u) => (
-                      <Badge key={u.id} variant="outline" className="font-mono text-sm">
+                      <span
+                        key={u.id}
+                        className="inline-block border border-slate-400 bg-slate-100 px-2.5 py-0.5 font-mono text-sm font-bold text-slate-900"
+                      >
                         {u.unitLabel}
-                      </Badge>
+                      </span>
                     ))}
                   </div>
                   {p.notes ? (
@@ -223,13 +225,12 @@ export default async function SetupPropertiesPage({
                             </span>
                           ) : (
                             propUnits.map((u) => (
-                              <Badge
+                              <span
                                 key={u.id}
-                                variant="outline"
-                                className="font-mono text-sm"
+                                className="inline-block border border-slate-400 bg-slate-100 px-2.5 py-0.5 font-mono text-sm font-bold text-slate-900"
                               >
                                 {u.unitLabel}
-                              </Badge>
+                              </span>
                             ))
                           )}
                         </div>

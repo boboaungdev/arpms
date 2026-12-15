@@ -1,22 +1,22 @@
 import Link from "next/link"
-import { ArrowLeft, Download, Edit3, Printer } from "lucide-react"
-
+import { redirect } from "next/navigation"
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
+  ArrowLeft,
+  Download,
+  Edit3,
+  MinusCircle,
+  PlusCircle,
+  Printer,
+} from "lucide-react"
+
 import { PmsDeleteButton } from "@/features/arpms/components/pms-delete-button"
-import { PmsIncomeForm } from "@/features/arpms/components/pms-income-form"
 import { getPortfolioDataset } from "@/features/arpms/repositories/settings.repository"
 import {
   pickParam,
   resolveArpmsContext,
   type ArpmsSearchParams,
 } from "@/features/arpms/services/context.service"
+import { CATEGORY_LABELS } from "@/features/arpms/types/categories"
 import { requireSession } from "@/features/auth/services/session.service"
 import {
   formatDisplayDate,
@@ -26,12 +26,38 @@ import {
 import { formatMoneyFromGbp } from "@/lib/format/money"
 import { buildConsoleHref } from "@/lib/format/url"
 
-export default async function IncomeRecordsPage({
+type RecordTypeFilter = "all" | "income" | "expense"
+
+interface LedgerListRow {
+  id: string
+  kind: "income" | "expense"
+  entityType: "rent_payment" | "operational_entry"
+  entryDate: string
+  createdAt: string
+  title: string
+  subtitle: string
+  notes: string
+  amountMinorGbp: number
+  commissionMinorGbp: number
+  netMinorGbp: number
+  editHref: string
+}
+
+export default async function RecordsListPage({
   searchParams,
 }: {
-  searchParams: Promise<ArpmsSearchParams>
+  searchParams: Promise<ArpmsSearchParams & { type?: string | string[] }>
 }) {
   const sp = await searchParams
+
+  if (pickParam(sp.new) === "1") {
+    redirect("/ledger/add-income")
+  }
+  const editParam = pickParam(sp.edit)
+  if (editParam) {
+    redirect(`/ledger/add-income?edit=${encodeURIComponent(editParam)}`)
+  }
+
   const [, ctx] = await Promise.all([
     requireSession(),
     resolveArpmsContext({
@@ -42,11 +68,9 @@ export default async function IncomeRecordsPage({
 
   const dataset = await getPortfolioDataset(ctx.taxYear.id)
   const selectedUnitId = pickParam(sp.unit) || ""
-  const isAddingNew = pickParam(sp.new) === "1"
-  const editPaymentId = pickParam(sp.edit) || ""
-  const editingPayment = editPaymentId
-    ? dataset.allRentPayments.find((p) => p.id === editPaymentId)
-    : undefined
+  const rawType = pickParam(sp.type)
+  const recordType: RecordTypeFilter =
+    rawType === "income" || rawType === "expense" ? rawType : "all"
 
   const todayIso = getReferenceTodayIso()
   const thisMonthYm = getCurrentYearMonth()
@@ -55,40 +79,105 @@ export default async function IncomeRecordsPage({
   const unitMap = new Map(dataset.units.map((u) => [u.id, u]))
   const tenancyMap = new Map(dataset.tenancies.map((t) => [t.id, t]))
 
-  const rentPayments = dataset.allRentPayments
-    .filter((p) => !selectedUnitId || p.unitId === selectedUnitId)
-    .filter(
-      (p) =>
-        ctx.period.mode === "all" ||
-        (p.paymentDate >= ctx.period.startDate &&
-          p.paymentDate <= ctx.period.endDate)
-    )
-    .sort((a, b) => b.paymentDate.localeCompare(a.paymentDate))
+  const inPeriod = (isoDate: string) =>
+    ctx.period.mode === "all" ||
+    (isoDate >= ctx.period.startDate && isoDate <= ctx.period.endDate)
 
-  const totalCollectedMinor = rentPayments.reduce(
-    (s, p) => s + p.amountMinorGbp,
+  const incomeRows: LedgerListRow[] = dataset.allRentPayments
+    .filter((p) => !selectedUnitId || p.unitId === selectedUnitId)
+    .filter((p) => inPeriod(p.paymentDate))
+    .map((p) => {
+      const unit = unitMap.get(p.unitId)
+      const prop = unit ? propMap.get(unit.propertyId) : undefined
+      const tenant = p.tenancyId ? tenancyMap.get(p.tenancyId) : undefined
+      const comm = p.commissionMinorGbp ?? 0
+      const nett = p.netMinorGbp ?? Math.max(0, p.amountMinorGbp - comm)
+      return {
+        id: p.id,
+        kind: "income",
+        entityType: "rent_payment",
+        entryDate: p.paymentDate,
+        createdAt: p.createdAt,
+        title: tenant?.displayName ?? "Tenant",
+        subtitle: `${unit?.unitLabel ?? "—"} · ${prop?.name ?? ""}`,
+        notes: p.notes,
+        amountMinorGbp: p.amountMinorGbp,
+        commissionMinorGbp: comm,
+        netMinorGbp: nett,
+        editHref: `/ledger/add-income?edit=${p.id}`,
+      }
+    })
+
+  const expenseRows: LedgerListRow[] = dataset.operationalEntries
+    .filter((e) => e.kind === "expense")
+    .filter((e) => !selectedUnitId || e.unitId === selectedUnitId)
+    .filter((e) => inPeriod(e.entryDate))
+    .map((e) => {
+      const prop = propMap.get(e.propertyId)
+      const unit = e.unitId ? unitMap.get(e.unitId) : undefined
+      const catLabel = CATEGORY_LABELS[e.category] ?? "Expense"
+      const locLabel = unit
+        ? `${unit.unitLabel} · ${prop?.name ?? ""}`
+        : (prop?.name ?? "Property")
+      return {
+        id: e.id,
+        kind: "expense",
+        entityType: "operational_entry",
+        entryDate: e.entryDate,
+        createdAt: e.createdAt,
+        title: e.title,
+        subtitle: `${catLabel} · ${locLabel}${
+          e.holderOrVendor ? ` · ${e.holderOrVendor}` : ""
+        }`,
+        notes: e.notes,
+        amountMinorGbp: e.amountMinorGbp,
+        commissionMinorGbp: 0,
+        netMinorGbp: -e.amountMinorGbp,
+        editHref: `/ledger/add-expense?edit=${e.id}`,
+      }
+    })
+
+  const visibleRows = (
+    recordType === "income"
+      ? incomeRows
+      : recordType === "expense"
+        ? expenseRows
+        : [...incomeRows, ...expenseRows]
+  ).sort((a, b) => {
+    const byDate = b.entryDate.localeCompare(a.entryDate)
+    if (byDate !== 0) return byDate
+    return b.createdAt.localeCompare(a.createdAt)
+  })
+
+  const totalIncomeMinor = incomeRows.reduce((s, r) => s + r.amountMinorGbp, 0)
+  const totalCommissionMinor = incomeRows.reduce(
+    (s, r) => s + r.commissionMinorGbp,
     0
   )
-  const totalCommissionMinor = rentPayments.reduce(
-    (s, p) => s + (p.commissionMinorGbp ?? 0),
+  const totalExpenseMinor = expenseRows.reduce(
+    (s, r) => s + r.amountMinorGbp,
     0
   )
-  const totalNettMinor = Math.max(
-    0,
-    totalCollectedMinor - totalCommissionMinor
-  )
+  const totalNettMinor =
+    totalIncomeMinor - totalCommissionMinor - totalExpenseMinor
 
   const filterFrom =
     ctx.period.mode === "all" ? `${thisMonthYm}-01` : ctx.period.startDate
   const filterTo = ctx.period.mode === "all" ? todayIso : ctx.period.endDate
 
+  const printInc = recordType === "expense" ? "0" : "1"
+  const printExp = recordType === "income" ? "0" : "1"
+
   const printHref = buildConsoleHref("/reports", {
-    template: "income_ledger",
+    template: recordType === "income" ? "income_ledger" : "pnl_statement",
     mode: ctx.period.mode,
     month: ctx.period.yearMonth,
     from: ctx.period.startDate,
     to: ctx.period.endDate,
     scope: selectedUnitId ? `unit:${selectedUnitId}` : "all",
+    inc: printInc,
+    exp: printExp,
+    tax: "0",
   })
 
   const exportHref = buildConsoleHref("/api/export/cashbook", {
@@ -97,10 +186,21 @@ export default async function IncomeRecordsPage({
     from: ctx.period.startDate,
     to: ctx.period.endDate,
     scope: selectedUnitId ? `unit:${selectedUnitId}` : "all",
-    inc: "1",
-    exp: "0",
+    inc: printInc,
+    exp: printExp,
     tax: "0",
   })
+
+  function typeTabHref(nextType: RecordTypeFilter) {
+    return buildConsoleHref("/ledger", {
+      type: nextType,
+      mode: ctx.period.mode,
+      month: ctx.period.mode === "monthly" ? ctx.period.yearMonth : undefined,
+      from: ctx.period.mode === "custom" ? ctx.period.startDate : undefined,
+      to: ctx.period.mode === "custom" ? ctx.period.endDate : undefined,
+      unit: selectedUnitId || undefined,
+    })
+  }
 
   return (
     <div className="space-y-5">
@@ -114,18 +214,22 @@ export default async function IncomeRecordsPage({
             <ArrowLeft className="size-5" />
             HOME
           </Link>
-          <h1 className="text-2xl font-bold text-slate-900">INCOME LIST</h1>
+          <h1 className="text-2xl font-bold text-slate-900">RECORD LIST</h1>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          {!isAddingNew ? (
-            <Link
-              href="/ledger?new=1"
-              className="inline-flex h-11 items-center gap-2 bg-emerald-700 px-5 text-base font-bold text-white hover:bg-emerald-800"
-            >
-              + ADD INCOME
-            </Link>
-          ) : null}
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/ledger/add-income"
+            className="inline-flex h-11 items-center gap-2 bg-emerald-700 px-5 text-base font-bold text-white hover:bg-emerald-800"
+          >
+            <PlusCircle className="size-5" />+ ADD INCOME
+          </Link>
+          <Link
+            href="/ledger/add-expense"
+            className="inline-flex h-11 items-center gap-2 bg-red-700 px-5 text-base font-bold text-white hover:bg-red-800"
+          >
+            <MinusCircle className="size-5" />+ ADD EXPENSE
+          </Link>
           <Link
             href={printHref}
             className="inline-flex h-11 items-center gap-2 bg-slate-800 px-5 text-base font-bold text-white hover:bg-slate-900"
@@ -144,77 +248,103 @@ export default async function IncomeRecordsPage({
         </div>
       </div>
 
-      {/* Inline Add / Edit Form (No Dialog!) */}
-      {isAddingNew || editingPayment ? (
-        <PmsIncomeForm
-          mode={editingPayment ? "edit" : "create"}
-          taxYearId={ctx.taxYear.id}
-          existingPayment={editingPayment}
-          properties={dataset.properties}
-          units={dataset.units}
-          tenancies={dataset.tenancies}
-          existingPayments={dataset.allRentPayments}
-          defaultUnitId={selectedUnitId || undefined}
-          cancelHref="/ledger"
-        />
-      ) : null}
+      {/* Type & Any-Date Filter Bar */}
+      <div className="space-y-3 border-2 border-slate-300 bg-white p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {/* Type Tabs */}
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href={typeTabHref("all")}
+              className={`inline-flex h-11 items-center px-5 text-base font-bold ${
+                recordType === "all"
+                  ? "bg-slate-900 text-white"
+                  : "border-2 border-slate-300 bg-slate-100 text-slate-900 hover:bg-slate-200"
+              }`}
+            >
+              ALL ({incomeRows.length + expenseRows.length})
+            </Link>
+            <Link
+              href={typeTabHref("income")}
+              className={`inline-flex h-11 items-center px-5 text-base font-bold ${
+                recordType === "income"
+                  ? "bg-emerald-700 text-white"
+                  : "border-2 border-slate-300 bg-slate-100 text-slate-900 hover:bg-slate-200"
+              }`}
+            >
+              INCOME ({incomeRows.length})
+            </Link>
+            <Link
+              href={typeTabHref("expense")}
+              className={`inline-flex h-11 items-center px-5 text-base font-bold ${
+                recordType === "expense"
+                  ? "bg-red-700 text-white"
+                  : "border-2 border-slate-300 bg-slate-100 text-slate-900 hover:bg-slate-200"
+              }`}
+            >
+              EXPENSE ({expenseRows.length})
+            </Link>
+          </div>
 
-      {/* Any-Date & Flat Filter Bar */}
-      <div className="border-2 border-slate-300 bg-white p-4">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Link
-            href={buildConsoleHref("/ledger", {
-              mode: "all",
-              unit: selectedUnitId || undefined,
-            })}
-            className={`inline-flex h-10 items-center px-4 text-sm font-bold ${
-              ctx.period.mode === "all"
-                ? "bg-blue-700 text-white"
-                : "border-2 border-slate-300 bg-slate-100 text-slate-900 hover:bg-slate-200"
-            }`}
-          >
-            ALL DATES
-          </Link>
-          <Link
-            href={buildConsoleHref("/ledger", {
-              mode: "monthly",
-              month: thisMonthYm,
-              unit: selectedUnitId || undefined,
-            })}
-            className={`inline-flex h-10 items-center px-4 text-sm font-bold ${
-              ctx.period.mode === "monthly" &&
-              ctx.period.yearMonth === thisMonthYm
-                ? "bg-blue-700 text-white"
-                : "border-2 border-slate-300 bg-slate-100 text-slate-900 hover:bg-slate-200"
-            }`}
-          >
-            THIS MONTH
-          </Link>
-          <Link
-            href={buildConsoleHref("/ledger", {
-              mode: "custom",
-              from: todayIso,
-              to: todayIso,
-              unit: selectedUnitId || undefined,
-            })}
-            className={`inline-flex h-10 items-center px-4 text-sm font-bold ${
-              ctx.period.mode === "custom" &&
-              ctx.period.startDate === todayIso &&
-              ctx.period.endDate === todayIso
-                ? "bg-blue-700 text-white"
-                : "border-2 border-slate-300 bg-slate-100 text-slate-900 hover:bg-slate-200"
-            }`}
-          >
-            TODAY
-          </Link>
+          {/* Quick Date Presets */}
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href={buildConsoleHref("/ledger", {
+                type: recordType,
+                mode: "all",
+                unit: selectedUnitId || undefined,
+              })}
+              className={`inline-flex h-10 items-center px-4 text-sm font-bold ${
+                ctx.period.mode === "all"
+                  ? "bg-blue-700 text-white"
+                  : "border-2 border-slate-300 bg-slate-100 text-slate-900 hover:bg-slate-200"
+              }`}
+            >
+              ALL DATES
+            </Link>
+            <Link
+              href={buildConsoleHref("/ledger", {
+                type: recordType,
+                mode: "monthly",
+                month: thisMonthYm,
+                unit: selectedUnitId || undefined,
+              })}
+              className={`inline-flex h-10 items-center px-4 text-sm font-bold ${
+                ctx.period.mode === "monthly" &&
+                ctx.period.yearMonth === thisMonthYm
+                  ? "bg-blue-700 text-white"
+                  : "border-2 border-slate-300 bg-slate-100 text-slate-900 hover:bg-slate-200"
+              }`}
+            >
+              THIS MONTH
+            </Link>
+            <Link
+              href={buildConsoleHref("/ledger", {
+                type: recordType,
+                mode: "custom",
+                from: todayIso,
+                to: todayIso,
+                unit: selectedUnitId || undefined,
+              })}
+              className={`inline-flex h-10 items-center px-4 text-sm font-bold ${
+                ctx.period.mode === "custom" &&
+                ctx.period.startDate === todayIso &&
+                ctx.period.endDate === todayIso
+                  ? "bg-blue-700 text-white"
+                  : "border-2 border-slate-300 bg-slate-100 text-slate-900 hover:bg-slate-200"
+              }`}
+            >
+              TODAY
+            </Link>
+          </div>
         </div>
 
         <form
           action="/ledger"
           method="get"
-          className="mt-3 flex flex-wrap items-end gap-3 border-t-2 border-slate-200 pt-3"
+          className="flex flex-wrap items-end gap-3 border-t-2 border-slate-200 pt-3"
         >
           <input type="hidden" name="mode" value="custom" />
+          <input type="hidden" name="type" value={recordType} />
           <div>
             <label
               htmlFor="filter-from"
@@ -275,14 +405,14 @@ export default async function IncomeRecordsPage({
         </form>
       </div>
 
-      {/* 3 Big Totals */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      {/* 4 Big Totals */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="border-2 border-emerald-700 bg-white p-4">
           <div className="text-xs font-bold uppercase text-slate-600">
-            Collected ({rentPayments.length})
+            Income ({incomeRows.length})
           </div>
           <div className="mt-1 font-mono text-2xl font-bold text-emerald-700 tabular-nums sm:text-3xl">
-            {formatMoneyFromGbp(totalCollectedMinor)}
+            {formatMoneyFromGbp(totalIncomeMinor)}
           </div>
         </div>
         <div className="border-2 border-amber-600 bg-white p-4">
@@ -293,169 +423,221 @@ export default async function IncomeRecordsPage({
             {formatMoneyFromGbp(totalCommissionMinor)}
           </div>
         </div>
+        <div className="border-2 border-red-700 bg-white p-4">
+          <div className="text-xs font-bold uppercase text-slate-600">
+            Expense ({expenseRows.length})
+          </div>
+          <div className="mt-1 font-mono text-2xl font-bold text-red-700 tabular-nums sm:text-3xl">
+            {formatMoneyFromGbp(totalExpenseMinor)}
+          </div>
+        </div>
         <div className="border-2 border-blue-700 bg-white p-4">
           <div className="text-xs font-bold uppercase text-slate-600">
             Nett
           </div>
-          <div className="mt-1 font-mono text-2xl font-bold text-blue-700 tabular-nums sm:text-3xl">
-            {formatMoneyFromGbp(totalNettMinor)}
+          <div
+            className={`mt-1 font-mono text-2xl font-bold tabular-nums sm:text-3xl ${
+              totalNettMinor >= 0 ? "text-blue-700" : "text-red-700"
+            }`}
+          >
+            {formatMoneyFromGbp(totalNettMinor, { signed: totalNettMinor < 0 })}
           </div>
         </div>
       </div>
 
-      {/* Income List */}
+      {/* Unified Record List */}
       <div className="border-2 border-slate-300 bg-white">
         {/* Mobile Cards */}
         <div className="divide-y-2 divide-slate-200 md:hidden">
-          {rentPayments.length === 0 ? (
+          {visibleRows.length === 0 ? (
             <p className="py-10 text-center text-lg font-medium text-slate-500">
-              No income records.
+              No records found.
             </p>
           ) : (
-            rentPayments.map((p) => {
-              const unit = unitMap.get(p.unitId)
-              const prop = unit ? propMap.get(unit.propertyId) : undefined
-              const tenant = p.tenancyId
-                ? tenancyMap.get(p.tenancyId)
-                : undefined
-              const comm = p.commissionMinorGbp ?? 0
-              const nett = p.netMinorGbp ?? Math.max(0, p.amountMinorGbp - comm)
-              return (
-                <div key={p.id} className="space-y-2.5 p-4">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <div className="text-lg font-bold text-slate-900">
-                        {tenant?.displayName ?? "Tenant"}
-                      </div>
-                      <div className="text-sm font-medium text-slate-600">
-                        {unit?.unitLabel ?? "—"} · {prop?.name ?? ""} ·{" "}
-                        {formatDisplayDate(p.paymentDate)}
-                      </div>
+            visibleRows.map((row) => (
+              <div key={`${row.kind}-${row.id}`} className="space-y-2.5 p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className={`px-2 py-0.5 text-xs font-bold uppercase text-white ${
+                          row.kind === "income"
+                            ? "bg-emerald-700"
+                            : "bg-red-700"
+                        }`}
+                      >
+                        {row.kind}
+                      </span>
+                      <span className="font-mono text-sm font-bold text-slate-600">
+                        {formatDisplayDate(row.entryDate)}
+                      </span>
                     </div>
-                    <div className="text-right font-mono">
-                      <div className="text-lg font-bold text-emerald-700">
-                        {formatMoneyFromGbp(nett)}
-                      </div>
-                      <div className="text-xs font-semibold text-slate-600">
-                        Amt {formatMoneyFromGbp(p.amountMinorGbp)}
-                        {comm > 0 ? ` · Comm ${formatMoneyFromGbp(comm)}` : ""}
-                      </div>
+                    <div className="mt-1 text-lg font-bold text-slate-900">
+                      {row.title}
+                    </div>
+                    <div className="text-sm font-medium text-slate-600">
+                      {row.subtitle}
                     </div>
                   </div>
-                  {p.notes ? (
-                    <div className="text-sm text-slate-700">
-                      Notes: {p.notes}
-                    </div>
-                  ) : null}
-                  <div className="flex flex-wrap justify-end gap-2 pt-1">
-                    <Link
-                      href={`/ledger?edit=${p.id}`}
-                      className="inline-flex h-10 items-center gap-1.5 bg-blue-700 px-4 text-sm font-bold text-white hover:bg-blue-800"
+
+                  <div className="text-right font-mono">
+                    <div
+                      className={`text-lg font-bold ${
+                        row.kind === "income"
+                          ? "text-emerald-700"
+                          : "text-red-700"
+                      }`}
                     >
-                      <Edit3 className="size-4" />
-                      EDIT
-                    </Link>
-                    <PmsDeleteButton entityType="rent_payment" entityId={p.id} />
+                      {row.kind === "expense" ? "-" : ""}
+                      {formatMoneyFromGbp(row.amountMinorGbp)}
+                    </div>
+                    {row.kind === "income" && row.commissionMinorGbp > 0 ? (
+                      <div className="text-xs font-semibold text-slate-600">
+                        Comm {formatMoneyFromGbp(row.commissionMinorGbp)} · Nett{" "}
+                        {formatMoneyFromGbp(row.netMinorGbp)}
+                      </div>
+                    ) : null}
                   </div>
                 </div>
-              )
-            })
+
+                {row.notes ? (
+                  <div className="text-sm text-slate-700">
+                    Notes: {row.notes}
+                  </div>
+                ) : null}
+
+                <div className="flex flex-wrap justify-end gap-2 pt-1">
+                  <Link
+                    href={row.editHref}
+                    className="inline-flex h-10 items-center gap-1.5 bg-blue-700 px-4 text-sm font-bold text-white hover:bg-blue-800"
+                  >
+                    <Edit3 className="size-4" />
+                    EDIT
+                  </Link>
+                  <PmsDeleteButton
+                    entityType={row.entityType}
+                    entityId={row.id}
+                  />
+                </div>
+              </div>
+            ))
           )}
         </div>
 
         {/* Desktop Table */}
-        <div className="hidden md:block">
-          <Table>
-            <TableHeader>
-              <TableRow className="bg-slate-100">
-                <TableHead className="text-sm font-bold text-slate-900">
+        <div className="hidden overflow-x-auto md:block">
+          <table className="w-full border-collapse text-left">
+            <thead>
+              <tr className="border-b-2 border-slate-300 bg-slate-100">
+                <th className="p-3 text-sm font-bold uppercase text-slate-900">
                   DATE
-                </TableHead>
-                <TableHead className="text-sm font-bold text-slate-900">
-                  TENANT &amp; FLAT
-                </TableHead>
-                <TableHead className="text-right text-sm font-bold text-slate-900">
+                </th>
+                <th className="p-3 text-sm font-bold uppercase text-slate-900">
+                  TYPE
+                </th>
+                <th className="p-3 text-sm font-bold uppercase text-slate-900">
+                  DETAILS
+                </th>
+                <th className="p-3 text-right text-sm font-bold uppercase text-slate-900">
                   AMOUNT
-                </TableHead>
-                <TableHead className="text-right text-sm font-bold text-slate-900">
+                </th>
+                <th className="p-3 text-right text-sm font-bold uppercase text-slate-900">
                   COMMISSION
-                </TableHead>
-                <TableHead className="text-right text-sm font-bold text-slate-900">
+                </th>
+                <th className="p-3 text-right text-sm font-bold uppercase text-slate-900">
                   NETT
-                </TableHead>
-                <TableHead className="text-right text-sm font-bold text-slate-900">
+                </th>
+                <th className="p-3 text-right text-sm font-bold uppercase text-slate-900">
                   ACTIONS
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rentPayments.length === 0 ? (
-                <TableRow>
-                  <TableCell
-                    colSpan={6}
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-200">
+              {visibleRows.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={7}
                     className="py-10 text-center text-lg font-medium text-slate-500"
                   >
-                    No income records.
-                  </TableCell>
-                </TableRow>
+                    No records found.
+                  </td>
+                </tr>
               ) : (
-                rentPayments.map((p) => {
-                  const unit = unitMap.get(p.unitId)
-                  const prop = unit ? propMap.get(unit.propertyId) : undefined
-                  const tenant = p.tenancyId
-                    ? tenancyMap.get(p.tenancyId)
-                    : undefined
-                  const comm = p.commissionMinorGbp ?? 0
-                  const nett =
-                    p.netMinorGbp ?? Math.max(0, p.amountMinorGbp - comm)
-                  return (
-                    <TableRow key={p.id}>
-                      <TableCell className="font-mono text-base font-bold whitespace-nowrap">
-                        {formatDisplayDate(p.paymentDate)}
-                      </TableCell>
-                      <TableCell>
-                        <div className="text-base font-bold text-slate-900">
-                          {tenant?.displayName ?? "—"}
+                visibleRows.map((row) => (
+                  <tr key={`${row.kind}-${row.id}`} className="hover:bg-slate-50">
+                    <td className="p-3 font-mono text-base font-bold whitespace-nowrap text-slate-900">
+                      {formatDisplayDate(row.entryDate)}
+                    </td>
+                    <td className="p-3">
+                      <span
+                        className={`inline-block px-2.5 py-1 text-xs font-bold uppercase text-white ${
+                          row.kind === "income"
+                            ? "bg-emerald-700"
+                            : "bg-red-700"
+                        }`}
+                      >
+                        {row.kind}
+                      </span>
+                    </td>
+                    <td className="p-3">
+                      <div className="text-base font-bold text-slate-900">
+                        {row.title}
+                      </div>
+                      <div className="text-sm text-slate-700">
+                        {row.subtitle}
+                      </div>
+                      {row.notes ? (
+                        <div className="text-sm text-slate-600">
+                          Notes: {row.notes}
                         </div>
-                        <div className="text-sm text-slate-700">
-                          {unit?.unitLabel ?? "—"} · {prop?.name ?? ""}
-                        </div>
-                        {p.notes ? (
-                          <div className="text-sm text-slate-600">
-                            Notes: {p.notes}
-                          </div>
-                        ) : null}
-                      </TableCell>
-                      <TableCell className="text-right font-mono text-base font-bold tabular-nums">
-                        {formatMoneyFromGbp(p.amountMinorGbp)}
-                      </TableCell>
-                      <TableCell className="text-right font-mono text-base font-bold text-amber-700 tabular-nums">
-                        {comm > 0 ? formatMoneyFromGbp(comm) : "—"}
-                      </TableCell>
-                      <TableCell className="text-right font-mono text-base font-bold text-emerald-700 tabular-nums">
-                        {formatMoneyFromGbp(nett)}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <div className="inline-flex items-center justify-end gap-2">
-                          <Link
-                            href={`/ledger?edit=${p.id}`}
-                            className="inline-flex h-10 items-center gap-1.5 bg-blue-700 px-3.5 text-sm font-bold text-white hover:bg-blue-800"
-                          >
-                            <Edit3 className="size-4" />
-                            EDIT
-                          </Link>
-                          <PmsDeleteButton
-                            entityType="rent_payment"
-                            entityId={p.id}
-                          />
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  )
-                })
+                      ) : null}
+                    </td>
+                    <td
+                      className={`p-3 text-right font-mono text-base font-bold tabular-nums ${
+                        row.kind === "income"
+                          ? "text-slate-900"
+                          : "text-red-700"
+                      }`}
+                    >
+                      {row.kind === "expense" ? "-" : ""}
+                      {formatMoneyFromGbp(row.amountMinorGbp)}
+                    </td>
+                    <td className="p-3 text-right font-mono text-base font-bold text-amber-700 tabular-nums">
+                      {row.commissionMinorGbp > 0
+                        ? formatMoneyFromGbp(row.commissionMinorGbp)
+                        : "—"}
+                    </td>
+                    <td
+                      className={`p-3 text-right font-mono text-base font-bold tabular-nums ${
+                        row.netMinorGbp >= 0
+                          ? "text-emerald-700"
+                          : "text-red-700"
+                      }`}
+                    >
+                      {formatMoneyFromGbp(row.netMinorGbp, {
+                        signed: row.netMinorGbp < 0,
+                      })}
+                    </td>
+                    <td className="p-3 text-right">
+                      <div className="inline-flex items-center justify-end gap-2">
+                        <Link
+                          href={row.editHref}
+                          className="inline-flex h-10 items-center gap-1.5 bg-blue-700 px-3.5 text-sm font-bold text-white hover:bg-blue-800"
+                        >
+                          <Edit3 className="size-4" />
+                          EDIT
+                        </Link>
+                        <PmsDeleteButton
+                          entityType={row.entityType}
+                          entityId={row.id}
+                        />
+                      </div>
+                    </td>
+                  </tr>
+                ))
               )}
-            </TableBody>
-          </Table>
+            </tbody>
+          </table>
         </div>
       </div>
     </div>

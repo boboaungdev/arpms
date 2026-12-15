@@ -1,16 +1,6 @@
 import Link from "next/link"
 import { ArrowLeft, History } from "lucide-react"
 
-import { Badge } from "@/components/ui/badge"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
 import { pickParam } from "@/features/arpms/services/context.service"
 import { AuditLogFilters } from "@/features/audit/components/audit-filters"
 import { listAuditLogsService } from "@/features/audit/services/audit.service"
@@ -26,13 +16,17 @@ function formatUtcDateTime(iso: string): string {
   return iso.slice(0, 19).replace("T", " ")
 }
 
-function actionBadgeVariant(
-  action: AuditAction
-): "default" | "outline" | "secondary" | "destructive" {
-  if (action === "delete" || action === "vacate") return "destructive"
-  if (action === "create") return "default"
-  if (action === "login" || action === "logout") return "secondary"
-  return "outline"
+function actionBadgeClass(action: AuditAction): string {
+  if (action === "delete" || action === "vacate") {
+    return "bg-red-700 text-white"
+  }
+  if (action === "create") {
+    return "bg-emerald-700 text-white"
+  }
+  if (action === "login" || action === "logout") {
+    return "bg-slate-700 text-white"
+  }
+  return "bg-blue-700 text-white"
 }
 
 export default async function AuditLogPage({
@@ -81,91 +75,129 @@ export default async function AuditLogPage({
       <div className="flex flex-wrap items-center gap-3">
         <Link
           href="/"
-          className="inline-flex h-10 items-center gap-2 border-2 border-slate-400 bg-white px-4 text-sm font-bold text-slate-800 hover:bg-slate-100"
+          className="inline-flex h-11 items-center gap-2 border-2 border-slate-400 bg-white px-5 text-base font-bold text-slate-900 hover:bg-slate-100"
         >
-          <ArrowLeft className="size-4" />
-          BACK TO HOME
+          <ArrowLeft className="size-5" />
+          HOME
         </Link>
-        <h1 className="text-xl font-bold text-slate-900">
+        <h1 className="text-2xl font-bold text-slate-900">
           {isOwner ? "ALL LOGS (OWNER VIEW)" : "MY LOG"}
         </h1>
       </div>
 
-      <AuditLogFilters
-        usernames={usernames}
-        activeActor={activeActor}
-        activeEntity={activeEntity}
-        activeAction={activeAction}
-        activeQuery={activeQuery}
-      />
+      {isOwner ? (
+        <AuditLogFilters
+          usernames={usernames}
+          activeActor={activeActor}
+          activeEntity={activeEntity}
+          activeAction={activeAction}
+          activeQuery={activeQuery}
+        />
+      ) : null}
 
-      <Card>
-        <CardHeader className="border-b">
-          <CardTitle className="flex items-center gap-2 text-sm">
-            <History className="size-4" />
-            Recent Activity ({logs.length} event{logs.length === 1 ? "" : "s"})
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Timestamp (UTC)</TableHead>
-                <TableHead>User</TableHead>
-                <TableHead>Action</TableHead>
-                <TableHead>Module</TableHead>
-                <TableHead>Target</TableHead>
-                <TableHead>Details</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {logs.length === 0 ? (
-                <TableRow>
-                  <TableCell
-                    colSpan={6}
-                    className="py-8 text-center text-xs text-muted-foreground"
+      <div className="border-2 border-indigo-700 bg-white">
+        <div className="flex items-center gap-2 border-b-2 border-slate-200 bg-slate-100 px-4 py-3 text-lg font-bold text-slate-900">
+          <History className="size-5 text-indigo-700" />
+          ACTIVITY LOG ({logs.length})
+        </div>
+
+        {/* Mobile Cards */}
+        <div className="divide-y-2 divide-slate-200 md:hidden">
+          {logs.length === 0 ? (
+            <p className="py-10 text-center text-lg font-medium text-slate-500">
+              No activity found.
+            </p>
+          ) : (
+            logs.map((log) => (
+              <div key={log.id} className="space-y-2 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span
+                    className={`px-2.5 py-0.5 text-xs font-bold uppercase ${actionBadgeClass(log.action)}`}
                   >
-                    No audit activity matching the current filters yet.
-                  </TableCell>
-                </TableRow>
+                    {log.action.replace("_", " ")}
+                  </span>
+                  <span className="font-mono text-sm font-bold text-slate-600">
+                    {formatUtcDateTime(log.createdAt)}
+                  </span>
+                </div>
+                <div className="text-base font-bold text-slate-900">
+                  {log.entityLabel}
+                </div>
+                <div className="text-sm text-slate-700">{log.summary}</div>
+                <div className="font-mono text-xs font-bold uppercase text-slate-600">
+                  BY {log.actorUsername} ({log.actorRole})
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Desktop Table */}
+        <div className="hidden overflow-x-auto md:block">
+          <table className="w-full border-collapse text-left">
+            <thead>
+              <tr className="border-b-2 border-slate-300 bg-slate-50">
+                <th className="p-3 text-sm font-bold uppercase text-slate-900">
+                  TIME (UTC)
+                </th>
+                <th className="p-3 text-sm font-bold uppercase text-slate-900">
+                  USER
+                </th>
+                <th className="p-3 text-sm font-bold uppercase text-slate-900">
+                  ACTION
+                </th>
+                <th className="p-3 text-sm font-bold uppercase text-slate-900">
+                  TARGET
+                </th>
+                <th className="p-3 text-sm font-bold uppercase text-slate-900">
+                  DETAILS
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-200">
+              {logs.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={5}
+                    className="py-10 text-center text-lg font-medium text-slate-500"
+                  >
+                    No activity found.
+                  </td>
+                </tr>
               ) : (
                 logs.map((log) => (
-                  <TableRow key={log.id}>
-                    <TableCell className="whitespace-nowrap font-mono text-[11px] text-muted-foreground">
+                  <tr key={log.id} className="hover:bg-slate-50">
+                    <td className="p-3 font-mono text-sm font-bold whitespace-nowrap text-slate-700">
                       {formatUtcDateTime(log.createdAt)}
-                    </TableCell>
-                    <TableCell>
-                      <div className="font-mono text-xs font-semibold">
+                    </td>
+                    <td className="p-3">
+                      <div className="font-mono text-base font-bold text-slate-900">
                         {log.actorUsername}
                       </div>
-                      <div className="font-mono text-[10px] uppercase text-muted-foreground">
+                      <div className="font-mono text-xs font-bold uppercase text-slate-600">
                         {log.actorRole}
                       </div>
-                    </TableCell>
-                    <TableCell>
-                      <Badge
-                        variant={actionBadgeVariant(log.action)}
-                        className="font-mono text-[10px] uppercase"
+                    </td>
+                    <td className="p-3">
+                      <span
+                        className={`inline-block px-2.5 py-1 text-xs font-bold uppercase ${actionBadgeClass(log.action)}`}
                       >
                         {log.action.replace("_", " ")}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="font-mono text-[11px] uppercase text-muted-foreground">
-                      {log.entityType.replace("_", " ")}
-                    </TableCell>
-                    <TableCell className="text-xs font-medium">
+                      </span>
+                    </td>
+                    <td className="p-3 text-base font-bold text-slate-900">
                       {log.entityLabel}
-                    </TableCell>
-                    <TableCell className="max-w-md text-xs text-muted-foreground">
+                    </td>
+                    <td className="max-w-md p-3 text-base text-slate-700">
                       {log.summary}
-                    </TableCell>
-                  </TableRow>
+                    </td>
+                  </tr>
                 ))
               )}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+            </tbody>
+          </table>
+        </div>
+      </div>
     </div>
   )
 }

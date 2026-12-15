@@ -3,12 +3,15 @@
 import * as React from "react"
 import Link from "next/link"
 import { usePathname, useSearchParams } from "next/navigation"
-import { ArrowLeft, Building2, CalendarRange, Check, Download, Printer, ZoomIn } from "lucide-react"
-import { cn } from "cn"
+import {
+  ArrowLeft,
+  Building2,
+  CalendarRange,
+  Check,
+  Download,
+  Printer,
+} from "lucide-react"
 
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { AppSelect } from "@/features/arpms/components/app-select"
 import { useConsoleNavigation } from "@/features/arpms/components/navigation-transition"
 import { A4SheetSkeleton } from "@/features/arpms/components/page-skeletons"
 import type { TaxYear } from "@/features/arpms/types/domain"
@@ -88,12 +91,15 @@ export function ArpmsReportToolbar({
   const currentYearNum = new Date().getFullYear()
   const yearOptions = [
     ...taxYears.map((ty) => ({ value: ty.id, label: `${ty.label} (Tax Year)` })),
-    ...[currentYearNum, currentYearNum - 1, currentYearNum - 2, currentYearNum - 3].map(
-      (yr) => ({
-        value: String(yr),
-        label: `Calendar Year ${yr}`,
-      })
-    ),
+    ...[
+      currentYearNum,
+      currentYearNum - 1,
+      currentYearNum - 2,
+      currentYearNum - 3,
+    ].map((yr) => ({
+      value: String(yr),
+      label: `Calendar Year ${yr}`,
+    })),
   ]
 
   const isFinancialTemplate =
@@ -107,9 +113,9 @@ export function ArpmsReportToolbar({
     label: string
     active: boolean
   }> = [
-    { key: "inc", label: "Income", active: options.includeIncome },
-    { key: "exp", label: "Expenses", active: options.includeExpense },
-    { key: "tax", label: "Tax", active: options.includeTax },
+    { key: "inc", label: "INCOME", active: options.includeIncome },
+    { key: "exp", label: "EXPENSES", active: options.includeExpense },
+    { key: "tax", label: "TAX", active: options.includeTax },
   ]
 
   const sectionToggleItems: Array<{
@@ -117,38 +123,28 @@ export function ArpmsReportToolbar({
     label: string
     active: boolean
   }> = [
-    {
-      key: "cats",
-      label: "Category Summary",
-      active: options.showCategories,
-    },
+    { key: "cats", label: "CATEGORIES", active: options.showCategories },
     {
       key: "props",
-      label: "Property Table",
+      label: "PROPERTY TABLE",
       active: options.showPropertyBreakdown,
     },
-    {
-      key: "items",
-      label: "Itemized List",
-      active: options.showItemized,
-    },
-    {
-      key: "notes",
-      label: "Ref & Notes",
-      active: options.showNotes,
-    },
-    { key: "meta", label: "Recorded By", active: options.showRecordedBy },
+    { key: "items", label: "ITEM LIST", active: options.showItemized },
+    { key: "notes", label: "NOTES", active: options.showNotes },
+    { key: "meta", label: "USER NAME", active: options.showRecordedBy },
   ]
 
   const presets: Array<{
     id: string
     label: string
     active: boolean
+    activeBg: string
     params: Record<string, string>
   }> = [
     {
       id: "all",
-      label: "Contain All",
+      label: "CONTAIN ALL",
+      activeBg: "bg-blue-700 text-white",
       active:
         activeTemplate === "pnl_statement" &&
         options.includeIncome &&
@@ -169,7 +165,8 @@ export function ArpmsReportToolbar({
     },
     {
       id: "income_only",
-      label: "Income Only",
+      label: "INCOME ONLY",
+      activeBg: "bg-emerald-700 text-white",
       active:
         (activeTemplate === "pnl_statement" ||
           activeTemplate === "income_ledger") &&
@@ -185,7 +182,8 @@ export function ArpmsReportToolbar({
     },
     {
       id: "expense_only",
-      label: "Expenses Only",
+      label: "EXPENSES ONLY",
+      activeBg: "bg-red-700 text-white",
       active:
         activeTemplate === "pnl_statement" &&
         !options.includeIncome &&
@@ -200,7 +198,8 @@ export function ArpmsReportToolbar({
     },
     {
       id: "tax_only",
-      label: "Tax Only",
+      label: "TAX ONLY",
+      activeBg: "bg-amber-600 text-white",
       active:
         activeTemplate === "pnl_statement" &&
         !options.includeIncome &&
@@ -215,7 +214,8 @@ export function ArpmsReportToolbar({
     },
     {
       id: "expense_tax",
-      label: "Expenses & Tax",
+      label: "EXPENSES & TAX",
+      activeBg: "bg-slate-800 text-white",
       active:
         (activeTemplate === "pnl_statement" ||
           activeTemplate === "expense_tax") &&
@@ -245,37 +245,35 @@ export function ArpmsReportToolbar({
   })
 
   return (
-    <div className="print-reset-layout space-y-4">
+    <div className="print-reset-layout space-y-5">
       <style>{`@media print { @page { size: A4 ${options.orientation}; margin: 11mm 12mm; } }`}</style>
-      <div className="no-print space-y-3 border-2 border-slate-300 bg-white p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+
+      <div className="no-print space-y-4 border-2 border-slate-300 bg-white p-4">
+        {/* Top Row */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3">
             <Link
               href="/"
-              className="inline-flex h-10 items-center gap-2 border-2 border-slate-400 bg-white px-4 text-sm font-bold text-slate-800 hover:bg-slate-100"
+              className="inline-flex h-11 items-center gap-2 border-2 border-slate-400 bg-white px-5 text-base font-bold text-slate-900 hover:bg-slate-100"
             >
-              <ArrowLeft className="size-4" />
-              BACK TO HOME
+              <ArrowLeft className="size-5" />
+              HOME
             </Link>
-            <h1 className="text-lg font-bold text-slate-900">
-              PRINT A4 (INCOME)
-            </h1>
+            <h1 className="text-2xl font-bold text-slate-900">PRINT A4</h1>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex items-center gap-1 border border-border bg-muted/40 p-0.5 text-[11px]">
-              <ZoomIn className="ml-1.5 size-3 text-muted-foreground" />
+            <div className="inline-flex items-center border-2 border-slate-300 bg-slate-100 p-0.5">
               {(["75", "90", "100"] as const).map((pct) => (
                 <button
                   key={pct}
                   type="button"
                   onClick={() => setZoom(pct)}
-                  className={cn(
-                    "px-2 py-1 font-mono transition-colors",
+                  className={`h-9 px-3 font-mono text-sm font-bold transition-colors ${
                     zoom === pct
-                      ? "bg-primary text-primary-foreground"
-                      : "text-muted-foreground hover:text-foreground"
-                  )}
+                      ? "bg-blue-700 text-white"
+                      : "text-slate-700 hover:text-slate-900"
+                  }`}
                 >
                   {pct}%
                 </button>
@@ -283,32 +281,30 @@ export function ArpmsReportToolbar({
             </div>
 
             {canPrint ? (
-              <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  nativeButton={false}
-                  render={<a href={exportHref} download />}
-                  className="h-10 px-4 text-sm font-bold"
+              <>
+                <a
+                  href={exportHref}
+                  download
+                  className="inline-flex h-11 items-center gap-2 border-2 border-slate-400 bg-white px-4 text-base font-bold text-slate-900 hover:bg-slate-100"
                 >
-                  <Download className="size-4" />
+                  <Download className="size-5" />
                   CSV
-                </Button>
-                <Button
-                  size="sm"
+                </a>
+                <button
+                  type="button"
                   onClick={() => window.print()}
-                  className="h-10 bg-slate-800 px-5 text-sm font-bold text-white hover:bg-slate-900"
+                  className="inline-flex h-11 items-center gap-2 bg-slate-900 px-6 text-base font-bold text-white hover:bg-slate-800"
                 >
-                  <Printer className="size-4" />
+                  <Printer className="size-5" />
                   PRINT A4 / SAVE PDF
-                </Button>
-              </div>
+                </button>
+              </>
             ) : null}
           </div>
         </div>
 
-        {/* Templates */}
-        <div className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
+        {/* Report Type Buttons */}
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {ARPMS_REPORT_TEMPLATES.map((tpl) => {
             const selected = tpl.id === activeTemplate
             return (
@@ -316,54 +312,40 @@ export function ArpmsReportToolbar({
                 key={tpl.id}
                 type="button"
                 onClick={() => pushParams({ template: tpl.id })}
-                className={cn(
-                  "border px-2.5 py-2 text-left transition-colors",
+                className={`border-2 px-4 py-3 text-left text-base font-bold transition-colors ${
                   selected
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border bg-background hover:bg-muted/60"
-                )}
+                    ? "border-blue-700 bg-blue-700 text-white"
+                    : "border-slate-300 bg-slate-50 text-slate-900 hover:bg-slate-100"
+                }`}
               >
-                <div className="text-[11px] font-semibold">{tpl.shortLabel}</div>
-                <div
-                  className={cn(
-                    "mt-0.5 line-clamp-2 text-[10px]",
-                    selected
-                      ? "text-primary-foreground/80"
-                      : "text-muted-foreground"
-                  )}
-                >
-                  {tpl.description}
-                </div>
+                {tpl.shortLabel}
               </button>
             )
           })}
         </div>
 
-        {/* Flexible Date Window Controls */}
-        <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
-            <CalendarRange className="size-3.5" />
-            Date Range:
+        {/* Date Filter Row */}
+        <div className="flex flex-wrap items-center gap-3 border-t-2 border-slate-200 pt-3">
+          <span className="inline-flex items-center gap-1.5 text-sm font-bold uppercase text-slate-700">
+            <CalendarRange className="size-4" />
+            Date:
           </span>
 
-          <AppSelect
-            size="sm"
+          <select
+            aria-label="Date range mode"
             value={period.mode}
-            onValueChange={(nextMode) =>
-              pushParams({ mode: nextMode as PeriodMode })
-            }
-            triggerClassName="w-fit min-w-[130px]"
-            options={[
-              { value: "monthly", label: "Monthly" },
-              { value: "weekly", label: "Weekly (7 Days)" },
-              { value: "yearly", label: "Yearly" },
-              { value: "custom", label: "Custom Dates" },
-              { value: "all", label: "All Dates" },
-            ]}
-          />
+            onChange={(e) => pushParams({ mode: e.target.value as PeriodMode })}
+            className="h-10 border-2 border-slate-400 bg-white px-3 text-sm font-bold text-slate-900"
+          >
+            <option value="all">ALL DATES</option>
+            <option value="monthly">MONTHLY</option>
+            <option value="weekly">WEEKLY</option>
+            <option value="yearly">YEARLY</option>
+            <option value="custom">CUSTOM DATES</option>
+          </select>
 
           {period.mode === "monthly" ? (
-            <Input
+            <input
               type="month"
               value={period.yearMonth}
               onChange={(e) => {
@@ -371,79 +353,85 @@ export function ArpmsReportToolbar({
                   pushParams({ mode: "monthly", month: e.target.value })
                 }
               }}
-              className="h-7 w-40 font-mono text-xs"
+              className="h-10 border-2 border-slate-400 bg-white px-3 font-mono text-sm font-bold text-slate-900"
             />
           ) : null}
 
           {period.mode === "weekly" ? (
-            <div className="flex items-center gap-1.5">
-              <span className="text-[11px] text-muted-foreground">Week of:</span>
-              <Input
-                type="date"
-                value={period.weekStart}
-                onChange={(e) => {
-                  if (e.target.value) {
-                    pushParams({ mode: "weekly", week: e.target.value })
-                  }
-                }}
-                className="h-7 w-36 font-mono text-xs"
-              />
-            </div>
+            <input
+              type="date"
+              value={period.weekStart}
+              onChange={(e) => {
+                if (e.target.value) {
+                  pushParams({ mode: "weekly", week: e.target.value })
+                }
+              }}
+              className="h-10 border-2 border-slate-400 bg-white px-3 font-mono text-sm font-bold text-slate-900"
+            />
           ) : null}
 
           {period.mode === "yearly" ? (
-            <AppSelect
-              size="sm"
+            <select
+              aria-label="Select year"
               value={period.yearValue}
-              onValueChange={(val) => pushParams({ mode: "yearly", year: val })}
-              triggerClassName="w-fit min-w-[180px]"
-              options={yearOptions}
-            />
+              onChange={(e) =>
+                pushParams({ mode: "yearly", year: e.target.value })
+              }
+              className="h-10 border-2 border-slate-400 bg-white px-3 text-sm font-bold text-slate-900"
+            >
+              {yearOptions.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
           ) : null}
 
           {period.mode === "custom" ? (
             <form
               key={`${period.startDate}-${period.endDate}`}
               onSubmit={applyCustomDates}
-              className="flex flex-wrap items-center gap-1.5"
+              className="flex flex-wrap items-center gap-2"
             >
-              <Input
+              <input
                 ref={fromRef}
                 type="date"
                 aria-label="From date"
                 defaultValue={period.startDate}
-                className="h-7 w-36 font-mono text-xs"
+                className="h-10 border-2 border-slate-400 bg-white px-3 font-mono text-sm font-bold"
               />
-              <span className="text-xs text-muted-foreground">→</span>
-              <Input
+              <span className="font-bold text-slate-600">→</span>
+              <input
                 ref={toRef}
                 type="date"
                 aria-label="To date"
                 defaultValue={period.endDate}
-                className="h-7 w-36 font-mono text-xs"
+                className="h-10 border-2 border-slate-400 bg-white px-3 font-mono text-sm font-bold"
               />
-              <Button type="submit" size="xs" variant="outline">
-                Apply
-              </Button>
+              <button
+                type="submit"
+                className="h-10 bg-blue-700 px-4 text-sm font-bold text-white hover:bg-blue-800"
+              >
+                APPLY
+              </button>
             </form>
           ) : null}
 
           <div
             role="group"
             aria-label="Page orientation"
-            className="ml-auto inline-flex items-center border border-border bg-muted/40 p-0.5 text-[11px]"
+            className="ml-auto inline-flex border-2 border-slate-300 bg-slate-100 p-0.5"
           >
             {(["portrait", "landscape"] as const).map((o) => (
               <button
                 key={o}
                 type="button"
                 onClick={() => pushParams({ orient: o })}
-                className={cn(
-                  "px-2 py-0.5 capitalize transition-colors",
+                className={`h-9 px-3 text-xs font-bold uppercase transition-colors ${
                   options.orientation === o
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
+                    ? "bg-slate-900 text-white"
+                    : "text-slate-700 hover:text-slate-900"
+                }`}
               >
                 {o}
               </button>
@@ -451,25 +439,21 @@ export function ArpmsReportToolbar({
           </div>
         </div>
 
-        {/* Quick Print Style Presets + Section Toggles + Signatories */}
+        {/* Print Style Presets + Sections + Signatories */}
         {isFinancialTemplate ? (
-          <div className="space-y-2 border-t border-border pt-2.5">
+          <div className="space-y-3 border-t-2 border-slate-200 pt-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="mr-1 text-[11px] font-medium text-muted-foreground">
-                  Print Style:
-                </span>
+              <div className="flex flex-wrap items-center gap-2">
                 {presets.map((preset) => (
                   <button
                     key={preset.id}
                     type="button"
                     onClick={() => pushParams(preset.params)}
-                    className={cn(
-                      "inline-flex h-6 items-center border px-2.5 text-[11px] font-medium transition-colors",
+                    className={`inline-flex h-10 items-center px-4 text-sm font-bold transition-colors ${
                       preset.active
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground"
-                    )}
+                        ? preset.activeBg
+                        : "border-2 border-slate-300 bg-white text-slate-900 hover:bg-slate-100"
+                    }`}
                   >
                     {preset.label}
                   </button>
@@ -477,10 +461,7 @@ export function ArpmsReportToolbar({
               </div>
 
               {activeTemplate === "pnl_statement" ? (
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="mr-1 text-[11px] font-medium text-muted-foreground">
-                    Types:
-                  </span>
+                <div className="flex flex-wrap items-center gap-2">
                   {typeToggleItems.map((item) => (
                     <button
                       key={item.key}
@@ -488,18 +469,16 @@ export function ArpmsReportToolbar({
                       onClick={() =>
                         pushParams({ [item.key]: item.active ? "0" : "1" })
                       }
-                      className={cn(
-                        "inline-flex h-6 items-center gap-1 border px-2 text-[11px] transition-colors",
+                      className={`inline-flex h-9 items-center gap-1.5 border-2 px-3 text-xs font-bold ${
                         item.active
-                          ? "border-primary bg-primary/10 font-medium text-foreground"
-                          : "border-border bg-background text-muted-foreground hover:bg-muted"
-                      )}
+                          ? "border-blue-700 bg-blue-50 text-blue-900"
+                          : "border-slate-300 bg-white text-slate-500 hover:bg-slate-50"
+                      }`}
                     >
                       <Check
-                        className={cn(
-                          "size-3",
-                          item.active ? "opacity-100" : "opacity-25"
-                        )}
+                        className={`size-3.5 ${
+                          item.active ? "opacity-100" : "opacity-20"
+                        }`}
                       />
                       {item.label}
                     </button>
@@ -508,11 +487,8 @@ export function ArpmsReportToolbar({
               ) : null}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="mr-1 text-[11px] font-medium text-muted-foreground">
-                  Sections:
-                </span>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2">
                 {sectionToggleItems.map((item) => (
                   <button
                     key={item.key}
@@ -520,18 +496,16 @@ export function ArpmsReportToolbar({
                     onClick={() =>
                       pushParams({ [item.key]: item.active ? "0" : "1" })
                     }
-                    className={cn(
-                      "inline-flex h-6 items-center gap-1 border px-2 text-[11px] transition-colors",
+                    className={`inline-flex h-9 items-center gap-1.5 border-2 px-3 text-xs font-bold ${
                       item.active
-                        ? "border-primary bg-primary/10 font-medium text-foreground"
-                        : "border-border bg-background text-muted-foreground hover:bg-muted"
-                    )}
+                        ? "border-slate-700 bg-slate-100 text-slate-900"
+                        : "border-slate-300 bg-white text-slate-500 hover:bg-slate-50"
+                    }`}
                   >
                     <Check
-                      className={cn(
-                        "size-3",
-                        item.active ? "opacity-100" : "opacity-25"
-                      )}
+                      className={`size-3.5 ${
+                        item.active ? "opacity-100" : "opacity-20"
+                      }`}
                     />
                     {item.label}
                   </button>
@@ -540,77 +514,77 @@ export function ArpmsReportToolbar({
 
               <form
                 onSubmit={applySignatories}
-                className="flex flex-wrap items-center gap-2 text-xs"
+                className="flex flex-wrap items-center gap-2"
               >
-                <Input
+                <input
                   ref={prepRef}
                   defaultValue={preparedBy}
                   placeholder="Prepared by"
-                  className="h-7 w-36 text-xs"
+                  className="h-10 w-36 border-2 border-slate-400 bg-white px-2.5 text-sm font-medium"
                 />
-                <Input
+                <input
                   ref={apprRef}
                   defaultValue={approvedBy}
                   placeholder="Approved by"
-                  className="h-7 w-36 text-xs"
+                  className="h-10 w-36 border-2 border-slate-400 bg-white px-2.5 text-sm font-medium"
                 />
-                <Button type="submit" size="xs" variant="outline">
-                  Update Signatories
-                </Button>
+                <button
+                  type="submit"
+                  className="h-10 border-2 border-slate-400 bg-slate-100 px-3 text-sm font-bold text-slate-900 hover:bg-slate-200"
+                >
+                  UPDATE NAMES
+                </button>
                 {canPrint ? (
-                  <Button
-                    type="button"
-                    size="xs"
-                    variant="ghost"
-                    nativeButton={false}
-                    render={<Link href="/settings#company" />}
+                  <Link
+                    href="/settings#company"
+                    className="inline-flex h-10 items-center gap-1.5 border-2 border-slate-400 bg-white px-3 text-sm font-bold text-slate-900 hover:bg-slate-100"
                   >
-                    <Building2 className="size-3" />
-                    Edit Letterhead
-                  </Button>
+                    <Building2 className="size-4" />
+                    LETTERHEAD
+                  </Link>
                 ) : null}
               </form>
             </div>
           </div>
         ) : (
-          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-2.5">
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t-2 border-slate-200 pt-3">
             <form
               onSubmit={applySignatories}
-              className="flex flex-wrap items-center gap-2 text-xs"
+              className="flex flex-wrap items-center gap-2"
             >
-              <Input
+              <input
                 ref={prepRef}
                 defaultValue={preparedBy}
                 placeholder="Prepared by"
-                className="h-7 w-36 text-xs"
+                className="h-10 w-36 border-2 border-slate-400 bg-white px-2.5 text-sm font-medium"
               />
-              <Input
+              <input
                 ref={apprRef}
                 defaultValue={approvedBy}
                 placeholder="Approved by"
-                className="h-7 w-36 text-xs"
+                className="h-10 w-36 border-2 border-slate-400 bg-white px-2.5 text-sm font-medium"
               />
-              <Button type="submit" size="xs" variant="outline">
-                Update Signatories
-              </Button>
+              <button
+                type="submit"
+                className="h-10 border-2 border-slate-400 bg-slate-100 px-3 text-sm font-bold text-slate-900 hover:bg-slate-200"
+              >
+                UPDATE NAMES
+              </button>
               {canPrint ? (
-                <Button
-                  type="button"
-                  size="xs"
-                  variant="ghost"
-                  nativeButton={false}
-                  render={<Link href="/settings#company" />}
+                <Link
+                  href="/settings#company"
+                  className="inline-flex h-10 items-center gap-1.5 border-2 border-slate-400 bg-white px-3 text-sm font-bold text-slate-900 hover:bg-slate-100"
                 >
-                  <Building2 className="size-3" />
-                  Edit Letterhead
-                </Button>
+                  <Building2 className="size-4" />
+                  LETTERHEAD
+                </Link>
               ) : null}
             </form>
           </div>
         )}
       </div>
 
-      <div className="a4-stage print-reset-layout flex justify-center overflow-x-auto bg-muted/40 py-4 print:block print:overflow-visible print:bg-white print:p-0">
+      <div className="a4-stage print-reset-layout flex justify-center overflow-x-auto bg-slate-200/70 py-4 print:block print:overflow-visible print:bg-white print:p-0">
         <div
           className="print-reset-layout a4-zoom-frame"
           style={{

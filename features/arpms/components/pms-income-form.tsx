@@ -46,7 +46,8 @@ export function PmsIncomeForm({
   tenancies,
   existingPayments = [],
   defaultUnitId,
-  cancelHref = "/ledger",
+  cancelHref = "/ledger?type=income",
+  successRedirectHref = "/ledger?type=income",
 }: {
   mode: "create" | "edit"
   taxYearId: string
@@ -62,6 +63,7 @@ export function PmsIncomeForm({
   }>
   defaultUnitId?: string
   cancelHref?: string
+  successRedirectHref?: string
 }) {
   const router = useRouter()
   const { showToast } = useActionToast()
@@ -157,7 +159,7 @@ export function PmsIncomeForm({
           : await recordRentPaymentAction(prev, fd)
       if (res.ok) {
         showToast({ message: res.message })
-        router.push("/ledger")
+        router.push(successRedirectHref)
         router.refresh()
       }
       return res
