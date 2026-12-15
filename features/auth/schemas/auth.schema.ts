@@ -1,5 +1,7 @@
 import { z } from "zod"
 
+import { AUTH_CONSTANTS } from "@/lib/constants/auth"
+
 export const USER_ROLE_VALUES = ["owner", "admin"] as const
 
 export const loginSchema = z.object({
@@ -19,15 +21,21 @@ export const changePasswordSchema = z
     currentPassword: z
       .string()
       .min(1, "Current password is required.")
-      .max(128, "Password is too long."),
+      .max(AUTH_CONSTANTS.MAX_PASSWORD_LENGTH, "Password is too long."),
     newPassword: z
       .string()
-      .min(4, "New password must be at least 4 characters.")
-      .max(128, "New password is too long."),
+      .min(
+        AUTH_CONSTANTS.MIN_PASSWORD_LENGTH,
+        `New password must be at least ${AUTH_CONSTANTS.MIN_PASSWORD_LENGTH} characters.`
+      )
+      .max(AUTH_CONSTANTS.MAX_PASSWORD_LENGTH, "New password is too long."),
     confirmPassword: z
       .string()
-      .min(4, "Confirm password must be at least 4 characters.")
-      .max(128, "Confirm password is too long."),
+      .min(
+        AUTH_CONSTANTS.MIN_PASSWORD_LENGTH,
+        `Confirm password must be at least ${AUTH_CONSTANTS.MIN_PASSWORD_LENGTH} characters.`
+      )
+      .max(AUTH_CONSTANTS.MAX_PASSWORD_LENGTH, "Confirm password is too long."),
   })
   .refine((data) => data.newPassword === data.confirmPassword, {
     message: "New password and confirmation do not match.",
@@ -42,8 +50,14 @@ export const usernameFieldSchema = z
   .string()
   .trim()
   .toLowerCase()
-  .min(2, "Username must be at least 2 characters.")
-  .max(40, "Username must be at most 40 characters.")
+  .min(
+    AUTH_CONSTANTS.MIN_USERNAME_LENGTH,
+    `Username must be at least ${AUTH_CONSTANTS.MIN_USERNAME_LENGTH} characters.`
+  )
+  .max(
+    AUTH_CONSTANTS.MAX_USERNAME_LENGTH,
+    `Username must be at most ${AUTH_CONSTANTS.MAX_USERNAME_LENGTH} characters.`
+  )
   .regex(
     /^[a-z0-9._-]+$/,
     "Username may only contain letters, numbers, '.', '_' or '-'."
@@ -62,8 +76,11 @@ export const createUserSchema = z.object({
   username: usernameFieldSchema,
   password: z
     .string()
-    .min(4, "Initial password must be at least 4 characters.")
-    .max(128, "Password is too long."),
+    .min(
+      AUTH_CONSTANTS.MIN_PASSWORD_LENGTH,
+      `Initial password must be at least ${AUTH_CONSTANTS.MIN_PASSWORD_LENGTH} characters.`
+    )
+    .max(AUTH_CONSTANTS.MAX_PASSWORD_LENGTH, "Password is too long."),
   role: z.enum(USER_ROLE_VALUES),
 })
 
@@ -87,8 +104,11 @@ export const adminUpdatePasswordSchema = z.object({
   userId: targetUserIdSchema,
   newPassword: z
     .string()
-    .min(4, "Password must be at least 4 characters.")
-    .max(128, "Password is too long."),
+    .min(
+      AUTH_CONSTANTS.MIN_PASSWORD_LENGTH,
+      `Password must be at least ${AUTH_CONSTANTS.MIN_PASSWORD_LENGTH} characters.`
+    )
+    .max(AUTH_CONSTANTS.MAX_PASSWORD_LENGTH, "Password is too long."),
 })
 
 export type LoginInput = z.infer<typeof loginSchema>

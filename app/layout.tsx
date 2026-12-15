@@ -3,6 +3,7 @@ import { Geist_Mono, Inter } from "next/font/google"
 
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
+import { APP_CONSTANTS } from "@/lib/constants/app"
 import { cn } from "cn"
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-sans" })
@@ -13,9 +14,9 @@ const fontMono = Geist_Mono({
 })
 
 export const metadata: Metadata = {
-  title: "ARPMS — Automated Rental Property Management Systems",
+  title: `${APP_CONSTANTS.NAME} — ${APP_CONSTANTS.FULL_NAME}`,
   description:
-    "ARPMS (Automated Rental Property Management Systems) — Rental property setup, income, commission, nett, and A4 statements.",
+    `${APP_CONSTANTS.NAME} (${APP_CONSTANTS.FULL_NAME}) — Rental property setup, income, commission, nett, and A4 statements.`,
   icons: {
     icon: "/logo.png",
     shortcut: "/logo.png",

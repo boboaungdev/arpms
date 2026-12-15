@@ -6,6 +6,7 @@ import { Home, LogOut, User } from "lucide-react"
 
 import { logoutAction } from "@/features/auth/actions/auth.actions"
 import type { AuthUserDto } from "@/features/auth/types/auth.types"
+import { APP_CONSTANTS } from "@/lib/constants/app"
 
 export function PmsHeader({
   companyName,
@@ -29,13 +30,13 @@ export function PmsHeader({
           />
           <div className="leading-tight">
             <div className="text-base font-bold tracking-tight text-slate-900 sm:text-lg">
-              ARPMS{" "}
+              {APP_CONSTANTS.NAME}{" "}
               <span className="font-normal text-slate-500">
                 · {companyName}
               </span>
             </div>
             <div className="text-xs font-semibold text-slate-600">
-              Automated Rental Property Management Systems
+              {APP_CONSTANTS.FULL_NAME}
             </div>
           </div>
         </Link>

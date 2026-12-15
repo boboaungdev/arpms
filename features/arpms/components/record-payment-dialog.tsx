@@ -30,6 +30,7 @@ import {
 import type { ActionResult } from "@/features/arpms/types/actions"
 import type { Property, RentalUnit, Tenancy } from "@/features/arpms/types/domain"
 import type { BusinessLedgerRow } from "@/features/arpms/types/portfolio"
+import { APP_CONSTANTS } from "@/lib/constants/app"
 import {
   formatDisplayDate,
   formatMonthYear,
@@ -275,11 +276,14 @@ function RentPaymentForm({
     ? formatMajorInput(existingRow.amountMinorGbp)
     : formatMajorInput(getMonthlyMinorForUnit(initialUnit, tenancies))
   const [selectedPct, setSelectedPct] = React.useState<number | null>(
-    mode === "create" ? 10 : null
+    mode === "create" ? APP_CONSTANTS.DEFAULT_COMMISSION_PCT : null
   )
   const initialCommStr =
     mode === "create"
-      ? (((Number(initialAmtStr) || 0) * 10) / 100).toFixed(2)
+      ? (
+          ((Number(initialAmtStr) || 0) * APP_CONSTANTS.DEFAULT_COMMISSION_PCT) /
+          100
+        ).toFixed(2)
       : formatMajorInput(commissionMinorGbp ?? 0)
   const [amountVal, setAmountVal] = React.useState(initialAmtStr)
   const [commissionVal, setCommissionVal] = React.useState(initialCommStr)
@@ -483,7 +487,7 @@ function RentPaymentForm({
         <span className="text-xs font-medium text-muted-foreground">
           Commission %:
         </span>
-        {[0, 10, 12, 15].map((pct) => (
+        {APP_CONSTANTS.COMMISSION_PRESET_PCTS.map((pct) => (
           <button
             key={pct}
             type="button"

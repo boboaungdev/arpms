@@ -5,6 +5,7 @@ import type {
   AuthUserWithSecrets,
   UserRole,
 } from "@/features/auth/types/auth.types"
+import { AUTH_CONSTANTS } from "@/lib/constants/auth"
 import { getDb } from "@/lib/db/client"
 import { authUsers, loginAttempts } from "@/lib/db/schemas/auth"
 import {
@@ -239,9 +240,9 @@ export async function deleteAuthUserById(userId: string): Promise<boolean> {
   return deleted.length > 0
 }
 
-const LOGIN_WINDOW_MS = 15 * 60 * 1000
-const LOGIN_MAX_ATTEMPTS = 5
-const LOGIN_LOCKOUT_MS = 15 * 60 * 1000
+const LOGIN_WINDOW_MS = AUTH_CONSTANTS.LOGIN_WINDOW_MS
+const LOGIN_MAX_ATTEMPTS = AUTH_CONSTANTS.LOGIN_MAX_ATTEMPTS
+const LOGIN_LOCKOUT_MS = AUTH_CONSTANTS.LOGIN_LOCKOUT_MS
 
 export async function getLoginLockoutStatus(
   keys: string[]

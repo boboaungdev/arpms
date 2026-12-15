@@ -1,7 +1,8 @@
 import type { SessionPayload, UserRole } from "@/features/auth/types/auth.types"
+import { AUTH_CONSTANTS } from "@/lib/constants/auth"
 
-export const AUTH_COOKIE_NAME = "arpms_session"
-export const SESSION_TTL_MS = 24 * 60 * 60 * 1000 // 24 hours
+export const AUTH_COOKIE_NAME = AUTH_CONSTANTS.COOKIE_NAME
+export const SESSION_TTL_MS = AUTH_CONSTANTS.SESSION_TTL_MS
 
 const encoder = new TextEncoder()
 const decoder = new TextDecoder()
@@ -9,9 +10,9 @@ const decoder = new TextDecoder()
 function getAuthSecret(): string {
   const secret = process.env.AUTH_SECRET?.trim()
   if (process.env.NODE_ENV === "production") {
-    if (!secret || secret.length < 32) {
+    if (!secret || secret.length < AUTH_CONSTANTS.MIN_SECRET_LENGTH_PROD) {
       throw new Error(
-        "AUTH_SECRET environment variable must be at least 32 characters in production."
+        `AUTH_SECRET environment variable must be at least ${AUTH_CONSTANTS.MIN_SECRET_LENGTH_PROD} characters in production.`
       )
     }
     return secret

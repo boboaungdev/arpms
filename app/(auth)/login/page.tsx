@@ -4,6 +4,7 @@ import { redirect } from "next/navigation"
 import { getCompanyProfile } from "@/features/arpms/repositories/settings.repository"
 import { LoginForm } from "@/features/auth/components/login-form"
 import { checkSessionStatus } from "@/features/auth/services/session.service"
+import { APP_CONSTANTS } from "@/lib/constants/app"
 
 export const dynamic = "force-dynamic"
 
@@ -24,7 +25,8 @@ export default async function LoginPage({
   }
 
   const companyProfile = await getCompanyProfile().catch(() => null)
-  const companyName = companyProfile?.companyName || "21 Century Co., Ltd"
+  const companyName =
+    companyProfile?.companyName || APP_CONSTANTS.DEFAULT_COMPANY_NAME
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-100 p-4">
@@ -41,10 +43,10 @@ export default async function LoginPage({
           />
           <div>
             <div className="text-lg font-bold tracking-tight text-slate-900">
-              ARPMS
+              {APP_CONSTANTS.NAME}
             </div>
             <div className="text-xs font-semibold text-slate-600">
-              Automated Rental Property Management Systems
+              {APP_CONSTANTS.FULL_NAME}
             </div>
           </div>
         </div>
