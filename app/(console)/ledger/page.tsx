@@ -4,8 +4,6 @@ import {
   ArrowLeft,
   Download,
   Edit3,
-  MinusCircle,
-  PlusCircle,
   Printer,
 } from "lucide-react"
 
@@ -223,18 +221,6 @@ export default async function RecordsListPage({
         </div>
 
         <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
-          <Link
-            href="/ledger/add-income"
-            className="inline-flex h-11 items-center justify-center gap-1.5 bg-emerald-700 px-4 text-sm font-bold text-white hover:bg-emerald-800 sm:px-5 sm:text-base"
-          >
-            <PlusCircle className="size-5" />+ ADD INCOME
-          </Link>
-          <Link
-            href="/ledger/add-expense"
-            className="inline-flex h-11 items-center justify-center gap-1.5 bg-red-700 px-4 text-sm font-bold text-white hover:bg-red-800 sm:px-5 sm:text-base"
-          >
-            <MinusCircle className="size-5" />+ ADD EXPENSE
-          </Link>
           <a
             href={exportHref}
             download
