@@ -274,7 +274,13 @@ function RentPaymentForm({
   const initialAmtStr = existingRow
     ? formatMajorInput(existingRow.amountMinorGbp)
     : formatMajorInput(getMonthlyMinorForUnit(initialUnit, tenancies))
-  const initialCommStr = formatMajorInput(commissionMinorGbp ?? 0)
+  const [selectedPct, setSelectedPct] = React.useState<number | null>(
+    mode === "create" ? 10 : null
+  )
+  const initialCommStr =
+    mode === "create"
+      ? (((Number(initialAmtStr) || 0) * 10) / 100).toFixed(2)
+      : formatMajorInput(commissionMinorGbp ?? 0)
   const [amountVal, setAmountVal] = React.useState(initialAmtStr)
   const [commissionVal, setCommissionVal] = React.useState(initialCommStr)
   const [netVal, setNetVal] = React.useState(() => {
@@ -288,6 +294,18 @@ function RentPaymentForm({
     const amt = Number(nextAmtStr) || 0
     const comm = Number(nextCommStr) || 0
     setNetVal(Math.max(0, amt - comm).toFixed(2))
+  }
+
+  function applyAmountChange(nextAmtStr: string) {
+    setAmountVal(nextAmtStr)
+    if (selectedPct !== null) {
+      const amt = Number(nextAmtStr) || 0
+      const nextComm = ((amt * selectedPct) / 100).toFixed(2)
+      setCommissionVal(nextComm)
+      recomputeNet(nextAmtStr, nextComm)
+    } else {
+      recomputeNet(nextAmtStr, commissionVal)
+    }
   }
 
   const selectedUnit = units.find((u) => u.id === selectedUnitId) ?? units[0]
@@ -316,8 +334,7 @@ function RentPaymentForm({
       const nextAmt = formatMajorInput(
         getMonthlyMinorForUnit(nextUnit, tenancies)
       )
-      setAmountVal(nextAmt)
-      recomputeNet(nextAmt, commissionVal)
+      applyAmountChange(nextAmt)
     }
   }
 
@@ -420,10 +437,7 @@ function RentPaymentForm({
             step="0.01"
             min="0.01"
             value={amountVal}
-            onChange={(e) => {
-              setAmountVal(e.target.value)
-              recomputeNet(e.target.value, commissionVal)
-            }}
+            onChange={(e) => applyAmountChange(e.target.value)}
             required
             className="font-mono text-sm font-semibold"
           />
@@ -441,6 +455,7 @@ function RentPaymentForm({
             min="0"
             value={commissionVal}
             onChange={(e) => {
+              setSelectedPct(null)
               setCommissionVal(e.target.value)
               recomputeNet(amountVal, e.target.value)
             }}
@@ -464,18 +479,25 @@ function RentPaymentForm({
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-[10px] text-muted-foreground">Commission %:</span>
+        <span className="text-xs font-medium text-muted-foreground">
+          Commission %:
+        </span>
         {[0, 10, 12, 15].map((pct) => (
           <button
             key={pct}
             type="button"
             onClick={() => {
+              setSelectedPct(pct)
               const amt = Number(amountVal) || 0
               const nextComm = ((amt * pct) / 100).toFixed(2)
               setCommissionVal(nextComm)
               recomputeNet(amountVal, nextComm)
             }}
-            className="border border-border bg-muted/50 px-2 py-0.5 font-mono text-[10px] hover:bg-muted"
+            className={`border px-2.5 py-1 font-mono text-xs font-semibold transition-colors ${
+              selectedPct === pct
+                ? "border-amber-600 bg-amber-600 text-white"
+                : "border-border bg-muted/50 hover:bg-muted"
+            }`}
           >
             {pct}%
           </button>
@@ -484,20 +506,22 @@ function RentPaymentForm({
 
       {selectedUnit && monthlyMinor > 0 ? (
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[10px] text-muted-foreground">Quick fill:</span>
+          <span className="text-xs font-medium text-muted-foreground">
+            Quick fill:
+          </span>
           <button
             type="button"
-            onClick={() => setAmountVal(formatMajorInput(monthlyMinor))}
-            className="border border-border bg-muted/50 px-2 py-0.5 font-mono text-[10px] hover:bg-muted"
+            onClick={() => applyAmountChange(formatMajorInput(monthlyMinor))}
+            className="border border-border bg-muted/50 px-2.5 py-1 font-mono text-xs hover:bg-muted"
           >
-            1 Month / PCM (£{(monthlyMinor / 100).toFixed(2)})
+            1 Month (£{(monthlyMinor / 100).toFixed(2)})
           </button>
           <button
             type="button"
             onClick={() =>
-              setAmountVal(formatMajorInput(Math.round(monthlyMinor / 2)))
+              applyAmountChange(formatMajorInput(Math.round(monthlyMinor / 2)))
             }
-            className="border border-border bg-muted/50 px-2 py-0.5 font-mono text-[10px] hover:bg-muted"
+            className="border border-border bg-muted/50 px-2.5 py-1 font-mono text-xs hover:bg-muted"
           >
             Half Month (£{(Math.round(monthlyMinor / 2) / 100).toFixed(2)})
           </button>
