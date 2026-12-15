@@ -24,6 +24,7 @@ import {
 } from "@/features/arpms/actions/payment.actions"
 import { useActionToast } from "@/features/arpms/components/action-toast"
 import { GroupedUnitOptions } from "@/features/arpms/components/grouped-unit-options"
+import { PmsDateInput } from "@/features/arpms/components/pms-date-input"
 import { PmsFieldLabel } from "@/features/arpms/components/pms-field-label"
 import type { ActionResult } from "@/features/arpms/types/actions"
 import type {
@@ -285,23 +286,18 @@ export function PmsIncomeForm({
                 icon={Calendar}
                 iconClassName="text-blue-700"
               >
-                Date
+                Date (DD/MM/YYYY)
               </PmsFieldLabel>
-              <input
-                id="pms-inc-date"
-                name="paymentDate"
-                type="date"
-                max={todayIso}
-                value={paymentDate}
-                onChange={(e) => setPaymentDate(e.target.value)}
-                required
-                className="mt-1.5 h-12 w-full border-2 border-slate-400 bg-white px-3 font-mono text-lg font-bold text-slate-900"
-              />
-              {paymentDate > todayIso ? (
-                <p className="mt-1 text-sm font-bold text-red-700">
-                  Future dates are not allowed.
-                </p>
-              ) : null}
+              <div className="mt-1.5">
+                <PmsDateInput
+                  id="pms-inc-date"
+                  name="paymentDate"
+                  value={paymentDate}
+                  onChange={setPaymentDate}
+                  disableFuture
+                  required
+                />
+              </div>
             </div>
           </div>
 

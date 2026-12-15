@@ -15,6 +15,7 @@ import {
 
 import { GroupedUnitOptions } from "@/features/arpms/components/grouped-unit-options"
 import { useConsoleNavigation } from "@/features/arpms/components/navigation-transition"
+import { PmsDateInput } from "@/features/arpms/components/pms-date-input"
 import { PmsFieldLabel } from "@/features/arpms/components/pms-field-label"
 import type { Property, RentalUnit } from "@/features/arpms/types/domain"
 import {
@@ -75,6 +76,18 @@ export function PmsFilterBar({
   const filterFrom =
     period.mode === "all" ? `${thisMonthYm}-01` : period.startDate
   const filterTo = period.mode === "all" ? todayIso : period.endDate
+
+  const [customFrom, setCustomFrom] = React.useState(filterFrom)
+  const [customTo, setCustomTo] = React.useState(filterTo)
+  const [lastFilterKey, setLastFilterKey] = React.useState(
+    `${filterFrom}:${filterTo}`
+  )
+  const filterRangeKey = `${filterFrom}:${filterTo}`
+  if (filterRangeKey !== lastFilterKey) {
+    setLastFilterKey(filterRangeKey)
+    setCustomFrom(filterFrom)
+    setCustomTo(filterTo)
+  }
 
   function buildHref(overrides: Record<string, string | undefined>) {
     return buildConsoleHref(basePath, {
@@ -251,16 +264,19 @@ export function PmsFilterBar({
               iconClassName="text-blue-700"
               className="flex items-center gap-1.5 text-xs font-bold uppercase text-slate-700"
             >
-              From Date
+              From Date (DD/MM/YYYY)
             </PmsFieldLabel>
-            <input
-              id="pms-custom-from"
-              name="from"
-              type="date"
-              defaultValue={filterFrom}
-              required
-              className="mt-1 h-11 w-full border-2 border-slate-400 bg-white px-3 font-mono text-base font-bold text-slate-900"
-            />
+            <div className="mt-1">
+              <PmsDateInput
+                id="pms-custom-from"
+                name="from"
+                value={customFrom}
+                onChange={setCustomFrom}
+                disableFuture={false}
+                required
+                inputClassName="h-11"
+              />
+            </div>
           </div>
 
           <div>
@@ -270,21 +286,25 @@ export function PmsFilterBar({
               iconClassName="text-blue-700"
               className="flex items-center gap-1.5 text-xs font-bold uppercase text-slate-700"
             >
-              To Date
+              To Date (DD/MM/YYYY)
             </PmsFieldLabel>
-            <input
-              id="pms-custom-to"
-              name="to"
-              type="date"
-              defaultValue={filterTo}
-              required
-              className="mt-1 h-11 w-full border-2 border-slate-400 bg-white px-3 font-mono text-base font-bold text-slate-900"
-            />
+            <div className="mt-1">
+              <PmsDateInput
+                id="pms-custom-to"
+                name="to"
+                value={customTo}
+                onChange={setCustomTo}
+                disableFuture={false}
+                required
+                inputClassName="h-11"
+              />
+            </div>
           </div>
 
           <button
             type="submit"
-            className="inline-flex h-11 w-full items-center justify-center gap-2 bg-blue-700 px-6 text-base font-bold text-white hover:bg-blue-800"
+            disabled={!customFrom || !customTo}
+            className="inline-flex h-11 w-full items-center justify-center gap-2 bg-blue-700 px-6 text-base font-bold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Check className="size-5" />
             <span>APPLY DATES</span>

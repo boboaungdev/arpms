@@ -1,6 +1,7 @@
 "use server"
 
 import { invalidateArpmsCaches } from "@/features/arpms/services/cache.service"
+import { normalizeDateInputToIso } from "@/lib/format/date"
 
 import {
   createComplianceRecordSchema,
@@ -147,7 +148,7 @@ export async function createOperationalEntryAction(
   const parsed = createOperationalEntrySchema.safeParse({
     propertyId: cleanStr(formData.get("propertyId")),
     unitId: cleanStr(formData.get("unitId")) || undefined,
-    entryDate: cleanStr(formData.get("entryDate")),
+    entryDate: normalizeDateInputToIso(cleanStr(formData.get("entryDate"))),
     kind: cleanStr(formData.get("kind")) || "expense",
     category: cleanStr(formData.get("category")) || "general",
     title: cleanStr(formData.get("title")),
@@ -180,7 +181,7 @@ export async function updateOperationalEntryAction(
     entryId: cleanStr(formData.get("entryId")),
     propertyId: cleanStr(formData.get("propertyId")),
     unitId: cleanStr(formData.get("unitId")) || undefined,
-    entryDate: cleanStr(formData.get("entryDate")),
+    entryDate: normalizeDateInputToIso(cleanStr(formData.get("entryDate"))),
     kind: cleanStr(formData.get("kind")) || "expense",
     category: cleanStr(formData.get("category")) || "general",
     title: cleanStr(formData.get("title")),

@@ -5,6 +5,7 @@ import {
   endOfMonth,
   format,
   isValid,
+  parse,
   parseISO,
   startOfMonth,
   startOfWeek,
@@ -48,6 +49,52 @@ export function isValidIsoDate(value?: string | null): value is string {
 export function isNotFutureIsoDate(value?: string | null): boolean {
   if (!isValidIsoDate(value)) return false
   return value <= getReferenceTodayIso()
+}
+
+export function parseDmyToIso(raw?: string | null): string | null {
+  if (!raw) return null
+  const trimmed = raw.trim()
+  if (!trimmed) return null
+
+  if (ISO_DATE_RE.test(trimmed)) {
+    return isValidIsoDate(trimmed) ? trimmed : null
+  }
+
+  let dayStr = ""
+  let monthStr = ""
+  let yearStr = ""
+
+  const sepMatch = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/.exec(trimmed)
+  if (sepMatch) {
+    dayStr = sepMatch[1]!
+    monthStr = sepMatch[2]!
+    yearStr = sepMatch[3]!
+  } else {
+    const compactMatch = /^(\d{2})(\d{2})(\d{4})$/.exec(trimmed)
+    if (!compactMatch) return null
+    dayStr = compactMatch[1]!
+    monthStr = compactMatch[2]!
+    yearStr = compactMatch[3]!
+  }
+
+  const d = Number(dayStr)
+  const m = Number(monthStr)
+  const y = Number(yearStr)
+  if (y < 1900 || y > 2100 || m < 1 || m > 12 || d < 1 || d > 31) {
+    return null
+  }
+
+  const normalizedDmy = `${String(d).padStart(2, "0")}/${String(m).padStart(2, "0")}/${y}`
+  const parsed = parse(normalizedDmy, "dd/MM/yyyy", new Date())
+  if (!isValid(parsed)) return null
+  if (format(parsed, "dd/MM/yyyy") !== normalizedDmy) return null
+
+  return format(parsed, "yyyy-MM-dd")
+}
+
+export function normalizeDateInputToIso(raw?: string | null): string {
+  const trimmed = (raw ?? "").trim()
+  return parseDmyToIso(trimmed) ?? trimmed
 }
 
 export function isValidYearMonth(value?: string | null): value is string {
@@ -176,18 +223,20 @@ export function resolvePeriodRange(params: {
   }
 
   if (mode === "custom") {
-    const rawFrom = isValidIsoDate(params.from)
-      ? params.from
+    const normalizedFrom = normalizeDateInputToIso(params.from)
+    const normalizedTo = normalizeDateInputToIso(params.to)
+    const rawFrom = isValidIsoDate(normalizedFrom)
+      ? normalizedFrom
       : `${todayIso.slice(0, 7)}-01`
-    const rawTo = isValidIsoDate(params.to) ? params.to : todayIso
+    const rawTo = isValidIsoDate(normalizedTo) ? normalizedTo : todayIso
     const [startDate, endDate] =
       rawFrom <= rawTo ? [rawFrom, rawTo] : [rawTo, rawFrom]
     return {
       mode: "custom",
       startDate,
       endDate,
-      label: `${format(parseISO(startDate), "dd MMM yyyy")} → ${format(parseISO(endDate), "dd MMM yyyy")}`,
-      shortLabel: `${format(parseISO(startDate), "dd MMM")} – ${format(parseISO(endDate), "dd MMM")}`,
+      label: `${format(parseISO(startDate), "dd/MM/yyyy")} → ${format(parseISO(endDate), "dd/MM/yyyy")}`,
+      shortLabel: `${format(parseISO(startDate), "dd/MM")} – ${format(parseISO(endDate), "dd/MM")}`,
       yearMonth: endDate.slice(0, 7),
       weekStart: safeWeek,
       yearValue: safeYearVal,
@@ -209,12 +258,12 @@ export function resolvePeriodRange(params: {
 
 export function formatDisplayDate(isoDate: string): string {
   if (!isValidIsoDate(isoDate)) return isoDate
-  return format(parseISO(isoDate), "dd MMM yyyy")
+  return format(parseISO(isoDate), "dd/MM/yyyy")
 }
 
 export function formatShortDate(isoDate: string): string {
   if (!isValidIsoDate(isoDate)) return isoDate
-  return format(parseISO(isoDate), "dd MMM")
+  return format(parseISO(isoDate), "dd/MM")
 }
 
 export function formatMonthYear(yearMonth: string): string {

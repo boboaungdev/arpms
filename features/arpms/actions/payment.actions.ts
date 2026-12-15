@@ -1,6 +1,7 @@
 "use server"
 
 import { invalidateArpmsCaches } from "@/features/arpms/services/cache.service"
+import { normalizeDateInputToIso } from "@/lib/format/date"
 
 import {
   deleteRentPaymentSchema,
@@ -28,7 +29,7 @@ export async function recordRentPaymentAction(
   const parsed = recordRentPaymentSchema.safeParse({
     taxYearId: cleanStr(formData.get("taxYearId")) || undefined,
     unitId: cleanStr(formData.get("unitId")),
-    paymentDate: cleanStr(formData.get("paymentDate")),
+    paymentDate: normalizeDateInputToIso(cleanStr(formData.get("paymentDate"))),
     weekCommencing: cleanStr(formData.get("weekCommencing")) || undefined,
     amountMajor: formData.get("amountMajor"),
     commissionMajor:
@@ -68,7 +69,7 @@ export async function updateRentPaymentAction(
   const parsed = updateRentPaymentSchema.safeParse({
     paymentId: cleanStr(formData.get("paymentId")),
     unitId: cleanStr(formData.get("unitId")),
-    paymentDate: cleanStr(formData.get("paymentDate")),
+    paymentDate: normalizeDateInputToIso(cleanStr(formData.get("paymentDate"))),
     weekCommencing: cleanStr(formData.get("weekCommencing")) || undefined,
     amountMajor: formData.get("amountMajor"),
     commissionMajor:
