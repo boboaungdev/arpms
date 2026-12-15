@@ -284,8 +284,15 @@ export default async function SetupPropertiesPage({
                       Tenant: {tenancy?.displayName ?? "Empty"}
                     </div>
                   </div>
-                  <div className="font-mono text-base font-bold">
-                    {formatMoneyFromGbp(monthlyMinor)}
+                  <div className="text-right font-mono">
+                    <div className="text-base font-bold">
+                      {formatMoneyFromGbp(monthlyMinor)}
+                    </div>
+                    {tenancy ? (
+                      <div className="text-xs font-bold text-slate-600">
+                        Dep: {formatMoneyFromGbp(tenancy.depositMinorGbp)}
+                      </div>
+                    ) : null}
                   </div>
                 </div>
                 <div className="flex flex-wrap justify-end gap-2 pt-1">
@@ -329,6 +336,9 @@ export default async function SetupPropertiesPage({
                   RENT
                 </TableHead>
                 <TableHead className="text-right text-sm font-bold text-slate-900">
+                  DEPOSIT
+                </TableHead>
+                <TableHead className="text-right text-sm font-bold text-slate-900">
                   ACTIONS
                 </TableHead>
               </TableRow>
@@ -337,7 +347,7 @@ export default async function SetupPropertiesPage({
               {dataset.units.length === 0 ? (
                 <TableRow>
                   <TableCell
-                    colSpan={5}
+                    colSpan={6}
                     className="py-8 text-center text-lg text-slate-500"
                   >
                     No flats yet.
@@ -376,6 +386,11 @@ export default async function SetupPropertiesPage({
                       </TableCell>
                       <TableCell className="text-right font-mono text-base font-bold tabular-nums">
                         {formatMoneyFromGbp(monthlyMinor)}
+                      </TableCell>
+                      <TableCell className="text-right font-mono text-base font-bold text-blue-700 tabular-nums">
+                        {tenancy
+                          ? formatMoneyFromGbp(tenancy.depositMinorGbp)
+                          : "—"}
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="inline-flex items-center justify-end gap-2">

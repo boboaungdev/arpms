@@ -15,6 +15,7 @@ import {
   moveInTenancyAction,
   updateTenancyAction,
 } from "@/features/arpms/actions/tenancy.actions"
+import { APP_CONSTANTS } from "@/constants/app"
 import { useActionToast } from "@/features/arpms/components/action-toast"
 import { GroupedUnitOptions } from "@/features/arpms/components/grouped-unit-options"
 import type { ActionResult } from "@/features/arpms/types/actions"
@@ -426,11 +427,16 @@ export function PmsTenantForm({
               <input type="hidden" name="billingCadence" value="pcm" />
               <input type="hidden" name="paymentSource" value="tenant" />
               <input type="hidden" name="openingBalanceMajor" value="0" />
-              <input type="hidden" name="depositMajor" value="0" />
             </>
           )}
 
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div
+            className={`grid gap-4 ${
+              tenancy
+                ? "sm:grid-cols-3"
+                : "sm:grid-cols-2 lg:grid-cols-4"
+            }`}
+          >
             {!tenancy ? (
               <div>
                 <label
@@ -451,7 +457,7 @@ export function PmsTenantForm({
               </div>
             ) : null}
 
-            <div className={tenancy ? "sm:col-span-2" : undefined}>
+            <div>
               <label
                 htmlFor="pms-ten-name"
                 className="block text-sm font-bold uppercase text-slate-700"
@@ -462,6 +468,7 @@ export function PmsTenantForm({
                 id="pms-ten-name"
                 name="tenantNamesRaw"
                 defaultValue={tenancy?.displayName ?? ""}
+                minLength={2}
                 maxLength={200}
                 placeholder="e.g. J & R Stilles"
                 required
@@ -474,7 +481,7 @@ export function PmsTenantForm({
                 htmlFor="pms-ten-rent"
                 className="block text-sm font-bold uppercase text-slate-700"
               >
-                Monthly Rent (£)
+                Monthly Rent ({APP_CONSTANTS.CURRENCY_SYMBOL})
               </label>
               <input
                 id="pms-ten-rent"
@@ -485,6 +492,27 @@ export function PmsTenantForm({
                 defaultValue={defaultRentMajor}
                 required
                 className="mt-1.5 h-12 w-full border-2 border-slate-400 bg-white px-3 font-mono text-lg font-bold text-slate-900"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="pms-ten-deposit"
+                className="block text-sm font-bold uppercase text-slate-700"
+              >
+                Deposit ({APP_CONSTANTS.CURRENCY_SYMBOL})
+              </label>
+              <input
+                id="pms-ten-deposit"
+                name="depositMajor"
+                type="number"
+                step="0.01"
+                min="0"
+                defaultValue={
+                  tenancy ? formatMajorInput(tenancy.depositMinorGbp) : "0.00"
+                }
+                required
+                className="mt-1.5 h-12 w-full border-2 border-slate-400 bg-white px-3 font-mono text-lg font-bold text-blue-700"
               />
             </div>
           </div>
@@ -512,18 +540,18 @@ export function PmsTenantForm({
             </div>
           ) : null}
 
-          <div className="flex flex-wrap gap-3 pt-2">
+          <div className="flex flex-col gap-3 pt-2 sm:flex-row">
             <button
               type="submit"
               disabled={pending}
-              className="inline-flex h-13 flex-1 items-center justify-center gap-2 bg-emerald-700 px-6 text-lg font-bold text-white hover:bg-emerald-800 disabled:opacity-60"
+              className="inline-flex h-13 w-full items-center justify-center gap-2 bg-emerald-700 px-6 text-lg font-bold text-white hover:bg-emerald-800 disabled:opacity-60 sm:flex-1"
             >
               <Check className="size-5" />
               {pending ? "SAVING..." : "SAVE TENANT"}
             </button>
             <Link
               href="/properties"
-              className="inline-flex h-13 items-center justify-center bg-slate-200 px-6 text-lg font-bold text-slate-900 hover:bg-slate-300"
+              className="inline-flex h-13 w-full items-center justify-center bg-slate-200 px-6 text-lg font-bold text-slate-900 hover:bg-slate-300 sm:w-auto"
             >
               CANCEL
             </Link>

@@ -334,7 +334,7 @@ export function PropertiesSkeleton() {
     <div aria-busy="true" className="space-y-6">
       <PageHeaderSkeleton actionCount={3} />
       <TableCardSkeleton columns={4} rows={3} />
-      <TableCardSkeleton columns={5} rows={4} />
+      <TableCardSkeleton columns={6} rows={4} />
     </div>
   )
 }
