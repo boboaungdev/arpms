@@ -367,6 +367,11 @@ export function SettingsSkeleton() {
           <Skeleton className="h-12 w-full" />
         </div>
       </div>
+      <div className="space-y-4 border-2 border-slate-300 bg-white p-6">
+        <Skeleton className="h-6 w-52" />
+        <Skeleton className="h-12 w-full" />
+        <Skeleton className="h-12 w-full" />
+      </div>
     </div>
   )
 }
