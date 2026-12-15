@@ -8,7 +8,7 @@ import {
   PmsFilterBar,
   type PmsRecordType,
 } from "@/features/arpms/components/pms-filter-bar"
-import type { RentalUnit } from "@/features/arpms/types/domain"
+import type { Property, RentalUnit } from "@/features/arpms/types/domain"
 import { type ResolvedPeriodRange } from "@/lib/format/date"
 import { buildConsoleHref } from "@/lib/format/url"
 
@@ -17,6 +17,7 @@ export type PrintRecordType = PmsRecordType
 export function ArpmsReportToolbar({
   recordType,
   period,
+  properties,
   units,
   selectedUnitId,
   canPrint,
@@ -24,6 +25,7 @@ export function ArpmsReportToolbar({
 }: {
   recordType: PrintRecordType
   period: ResolvedPeriodRange
+  properties: Property[]
   units: RentalUnit[]
   selectedUnitId: string
   canPrint: boolean
@@ -115,6 +117,7 @@ export function ArpmsReportToolbar({
             commission: "COMMISSION",
           }}
           period={period}
+          properties={properties}
           units={units}
           selectedUnitId={selectedUnitId}
         />

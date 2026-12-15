@@ -9,8 +9,13 @@ import {
   Printer,
 } from "lucide-react"
 
+import { APP_CONSTANTS } from "@/constants/app"
 import { PmsDeleteButton } from "@/features/arpms/components/pms-delete-button"
 import { PmsFilterBar } from "@/features/arpms/components/pms-filter-bar"
+import {
+  paginateItems,
+  PmsPagination,
+} from "@/features/arpms/components/pms-pagination"
 import { getPortfolioDataset } from "@/features/arpms/repositories/settings.repository"
 import {
   pickParam,
@@ -43,7 +48,13 @@ interface LedgerListRow {
 export default async function RecordsListPage({
   searchParams,
 }: {
-  searchParams: Promise<ArpmsSearchParams & { type?: string | string[] }>
+  searchParams: Promise<
+    ArpmsSearchParams & {
+      type?: string | string[]
+      page?: string | string[]
+      custom?: string | string[]
+    }
+  >
 }) {
   const sp = await searchParams
 
@@ -149,6 +160,10 @@ export default async function RecordsListPage({
     return b.createdAt.localeCompare(a.createdAt)
   })
 
+  const pageSize = APP_CONSTANTS.DEFAULT_PAGE_SIZE
+  const paginated = paginateItems(visibleRows, pickParam(sp.page), pageSize)
+  const pagedRows = paginated.items
+
   const totalIncomeMinor = incomeRows.reduce((s, r) => s + r.amountMinorGbp, 0)
   const totalCommissionMinor = incomeRows.reduce(
     (s, r) => s + r.commissionMinorGbp,
@@ -246,6 +261,7 @@ export default async function RecordsListPage({
           commission: `COMMISSION (${commissionRows.length})`,
         }}
         period={ctx.period}
+        properties={dataset.properties}
         units={dataset.units}
         selectedUnitId={selectedUnitId}
       />
@@ -294,12 +310,12 @@ export default async function RecordsListPage({
       <div className="border-2 border-slate-300 bg-white">
         {/* Mobile Cards */}
         <div className="divide-y-2 divide-slate-200 md:hidden">
-          {visibleRows.length === 0 ? (
+          {pagedRows.length === 0 ? (
             <p className="py-10 text-center text-lg font-medium text-slate-500">
               No records found.
             </p>
           ) : (
-            visibleRows.map((row) => (
+            pagedRows.map((row) => (
               <div key={`${row.kind}-${row.id}`} className="space-y-2.5 p-4">
                 <div className="flex items-start justify-between gap-2">
                   <div>
@@ -398,7 +414,7 @@ export default async function RecordsListPage({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200">
-              {visibleRows.length === 0 ? (
+              {pagedRows.length === 0 ? (
                 <tr>
                   <td
                     colSpan={7}
@@ -408,7 +424,7 @@ export default async function RecordsListPage({
                   </td>
                 </tr>
               ) : (
-                visibleRows.map((row) => (
+                pagedRows.map((row) => (
                   <tr key={`${row.kind}-${row.id}`} className="hover:bg-slate-50">
                     <td className="p-2.5 font-mono text-sm font-bold whitespace-nowrap text-slate-900 lg:p-3 lg:text-base">
                       {formatDisplayDate(row.entryDate)}
@@ -484,6 +500,27 @@ export default async function RecordsListPage({
             </tbody>
           </table>
         </div>
+
+        <PmsPagination
+          currentPage={paginated.currentPage}
+          totalItems={paginated.totalItems}
+          pageSize={pageSize}
+          itemLabel="records"
+          buildPageHref={(nextPage) =>
+            buildConsoleHref("/ledger", {
+              type: recordType,
+              mode: ctx.period.mode,
+              month:
+                ctx.period.mode === "monthly" ? ctx.period.yearMonth : undefined,
+              from:
+                ctx.period.mode === "custom" ? ctx.period.startDate : undefined,
+              to: ctx.period.mode === "custom" ? ctx.period.endDate : undefined,
+              custom: pickParam(sp.custom) === "1" ? "1" : undefined,
+              unit: selectedUnitId || undefined,
+              page: String(nextPage),
+            })
+          }
+        />
       </div>
     </div>
   )

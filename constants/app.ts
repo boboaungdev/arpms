@@ -7,4 +7,5 @@ export const APP_CONSTANTS = {
   CURRENCY_SYMBOL: "£",
   DEFAULT_COMMISSION_PCT: 10,
   COMMISSION_PRESET_PCTS: [0, 10, 12, 15] as const,
+  DEFAULT_PAGE_SIZE: 25,
 } as const

@@ -1,6 +1,11 @@
 import Link from "next/link"
 import { ArrowLeft, History } from "lucide-react"
 
+import { APP_CONSTANTS } from "@/constants/app"
+import {
+  paginateItems,
+  PmsPagination,
+} from "@/features/arpms/components/pms-pagination"
 import { pickParam } from "@/features/arpms/services/context.service"
 import { AuditLogFilters } from "@/features/audit/components/audit-filters"
 import { listAuditLogsService } from "@/features/audit/services/audit.service"
@@ -11,6 +16,7 @@ import type {
 import { requireAdminSession } from "@/features/auth/services/session.service"
 import { listAuthUsersService } from "@/features/auth/services/user-management.service"
 import { isOwnerRole } from "@/features/auth/types/auth.types"
+import { buildConsoleHref } from "@/lib/format/url"
 
 function formatUtcDateTime(iso: string): string {
   return iso.slice(0, 19).replace("T", " ")
@@ -37,6 +43,7 @@ export default async function AuditLogPage({
     entity?: string | string[]
     action?: string | string[]
     q?: string | string[]
+    page?: string | string[]
   }>
 }) {
   const session = await requireAdminSession()
@@ -56,10 +63,14 @@ export default async function AuditLogPage({
       entityType: (activeEntity || undefined) as AuditEntityType | undefined,
       action: (activeAction || undefined) as AuditAction | undefined,
       query: activeQuery || undefined,
-      limit: 150,
+      limit: 500,
     }),
     isOwner ? listAuthUsersService() : Promise.resolve([]),
   ])
+
+  const pageSize = APP_CONSTANTS.DEFAULT_PAGE_SIZE
+  const paginated = paginateItems(logs, pickParam(sp.page), pageSize)
+  const pagedLogs = paginated.items
 
   const usernames = isOwner
     ? Array.from(
@@ -103,12 +114,12 @@ export default async function AuditLogPage({
 
         {/* Mobile Cards */}
         <div className="divide-y-2 divide-slate-200 md:hidden">
-          {logs.length === 0 ? (
+          {pagedLogs.length === 0 ? (
             <p className="py-10 text-center text-lg font-medium text-slate-500">
               No activity found.
             </p>
           ) : (
-            logs.map((log) => (
+            pagedLogs.map((log) => (
               <div key={log.id} className="space-y-2 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span
@@ -155,7 +166,7 @@ export default async function AuditLogPage({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200">
-              {logs.length === 0 ? (
+              {pagedLogs.length === 0 ? (
                 <tr>
                   <td
                     colSpan={5}
@@ -165,7 +176,7 @@ export default async function AuditLogPage({
                   </td>
                 </tr>
               ) : (
-                logs.map((log) => (
+                pagedLogs.map((log) => (
                   <tr key={log.id} className="hover:bg-slate-50">
                     <td className="p-2.5 font-mono text-xs font-bold whitespace-nowrap text-slate-700 lg:p-3 lg:text-sm">
                       {formatUtcDateTime(log.createdAt)}
@@ -197,6 +208,22 @@ export default async function AuditLogPage({
             </tbody>
           </table>
         </div>
+
+        <PmsPagination
+          currentPage={paginated.currentPage}
+          totalItems={paginated.totalItems}
+          pageSize={pageSize}
+          itemLabel="logs"
+          buildPageHref={(nextPage) =>
+            buildConsoleHref("/audit", {
+              actor: activeActor || undefined,
+              entity: activeEntity || undefined,
+              action: activeAction || undefined,
+              q: activeQuery || undefined,
+              page: String(nextPage),
+            })
+          }
+        />
       </div>
     </div>
   )

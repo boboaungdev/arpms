@@ -30,7 +30,7 @@ export function AuditLogFilters({
     searchParams.forEach((v, k) => {
       current[k] = v
     })
-    push(buildConsoleHref(pathname, current, updates))
+    push(buildConsoleHref(pathname, current, { page: undefined, ...updates }))
   }
 
   function handleSearchSubmit(e: React.FormEvent) {

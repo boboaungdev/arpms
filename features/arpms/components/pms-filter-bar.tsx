@@ -5,8 +5,9 @@ import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import { Calendar } from "lucide-react"
 
+import { GroupedUnitOptions } from "@/features/arpms/components/grouped-unit-options"
 import { useConsoleNavigation } from "@/features/arpms/components/navigation-transition"
-import type { RentalUnit } from "@/features/arpms/types/domain"
+import type { Property, RentalUnit } from "@/features/arpms/types/domain"
 import {
   getCurrentYearMonth,
   getReferenceTodayIso,
@@ -21,6 +22,7 @@ export function PmsFilterBar({
   recordType,
   typeLabels,
   period,
+  properties,
   units,
   selectedUnitId,
 }: {
@@ -33,6 +35,7 @@ export function PmsFilterBar({
     commission: string
   }
   period: ResolvedPeriodRange
+  properties: Property[]
   units: RentalUnit[]
   selectedUnitId: string
 }) {
@@ -73,6 +76,7 @@ export function PmsFilterBar({
       to: period.mode === "custom" ? period.endDate : undefined,
       custom: isCustomActive ? "1" : undefined,
       unit: selectedUnitId || undefined,
+      page: undefined,
       ...overrides,
     })
   }
@@ -199,11 +203,7 @@ export function PmsFilterBar({
             className="h-10 w-full border-2 border-slate-400 bg-white px-3 text-sm font-bold text-slate-900 sm:w-auto sm:min-w-44"
           >
             <option value="">All Flats</option>
-            {units.map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.displayName}
-              </option>
-            ))}
+            <GroupedUnitOptions properties={properties} units={units} />
           </select>
         </div>
       </div>

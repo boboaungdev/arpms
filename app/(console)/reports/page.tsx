@@ -216,6 +216,7 @@ export default async function ReportsPage({
       <ArpmsReportToolbar
         recordType={recordType}
         period={ctx.period}
+        properties={dataset.properties}
         units={dataset.units}
         selectedUnitId={selectedUnitId}
         canPrint={canPrint}

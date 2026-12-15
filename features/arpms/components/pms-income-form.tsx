@@ -11,6 +11,7 @@ import {
   updateRentPaymentAction,
 } from "@/features/arpms/actions/payment.actions"
 import { useActionToast } from "@/features/arpms/components/action-toast"
+import { GroupedUnitOptions } from "@/features/arpms/components/grouped-unit-options"
 import type { ActionResult } from "@/features/arpms/types/actions"
 import type {
   Property,
@@ -132,7 +133,6 @@ export function PmsIncomeForm({
     }
   }
 
-  const propMap = new Map(properties.map((p) => [p.id, p]))
   const selectedUnit = units.find((u) => u.id === selectedUnitId) ?? units[0]
   const activeTenancy = tenancies.find(
     (t) =>
@@ -232,18 +232,16 @@ export function PmsIncomeForm({
                 required
                 className="mt-1.5 h-12 w-full border-2 border-slate-400 bg-white px-3 text-base font-bold text-slate-900"
               >
-                {units.map((u) => {
-                  const prop = propMap.get(u.propertyId)
-                  const ten = tenancies.find(
-                    (t) => t.unitId === u.id && t.status !== "ended"
-                  )
-                  return (
-                    <option key={u.id} value={u.id}>
-                      {prop?.name ?? ""} — {u.unitLabel}{" "}
-                      {ten ? `(${ten.displayName})` : "(Empty)"}
-                    </option>
-                  )
-                })}
+                <GroupedUnitOptions
+                  properties={properties}
+                  units={units}
+                  formatUnitLabel={(u) => {
+                    const ten = tenancies.find(
+                      (t) => t.unitId === u.id && t.status !== "ended"
+                    )
+                    return `${u.unitLabel} ${ten ? `(${ten.displayName})` : "(Empty)"}`
+                  }}
+                />
               </select>
               <div className="mt-1 text-base font-bold text-blue-700">
                 Tenant: {activeTenancy ? activeTenancy.displayName : "Empty"}

@@ -16,6 +16,7 @@ import {
   updateTenancyAction,
 } from "@/features/arpms/actions/tenancy.actions"
 import { useActionToast } from "@/features/arpms/components/action-toast"
+import { GroupedUnitOptions } from "@/features/arpms/components/grouped-unit-options"
 import type { ActionResult } from "@/features/arpms/types/actions"
 import type {
   Property,
@@ -368,7 +369,6 @@ export function PmsTenantForm({
   const router = useRouter()
   const { showToast } = useActionToast()
   const isEdit = Boolean(tenancy)
-  const propMap = new Map(properties.map((p) => [p.id, p]))
 
   const [state, formAction, pending] = React.useActionState(
     async (prev: ActionResult | null, fd: FormData) => {
@@ -446,11 +446,7 @@ export function PmsTenantForm({
                   required
                   className="mt-1.5 h-12 w-full border-2 border-slate-400 bg-white px-3 text-base font-bold text-slate-900"
                 >
-                  {units.map((u) => (
-                    <option key={u.id} value={u.id}>
-                      {propMap.get(u.propertyId)?.name ?? ""} — {u.unitLabel}
-                    </option>
-                  ))}
+                  <GroupedUnitOptions properties={properties} units={units} />
                 </select>
               </div>
             ) : null}
