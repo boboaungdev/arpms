@@ -39,6 +39,12 @@ export interface ArpmsSearchParams {
   orient?: string | string[]
   preparedBy?: string | string[]
   approvedBy?: string | string[]
+  new?: string | string[]
+  edit?: string | string[]
+  add?: string | string[]
+  editProperty?: string | string[]
+  editUnit?: string | string[]
+  editTenant?: string | string[]
 }
 
 export function pickParam(value?: string | string[]): string | undefined {
