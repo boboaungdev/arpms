@@ -8,14 +8,6 @@ import {
   UserPlus,
 } from "lucide-react"
 
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
 import { PmsDeleteButton } from "@/features/arpms/components/pms-delete-button"
 import {
   PmsFlatForm,
@@ -188,47 +180,47 @@ export default async function SetupPropertiesPage({
         </div>
 
         <div className="hidden md:block">
-          <Table>
-            <TableHeader>
-              <TableRow className="bg-slate-50">
-                <TableHead className="text-sm font-bold text-slate-900">
+          <table className="w-full border-collapse text-left">
+            <thead>
+              <tr className="border-b-2 border-slate-300 bg-slate-50">
+                <th className="p-2.5 text-xs font-bold uppercase text-slate-900 lg:p-3 lg:text-sm">
                   ADDRESS
-                </TableHead>
-                <TableHead className="text-sm font-bold text-slate-900">
+                </th>
+                <th className="p-2.5 text-xs font-bold uppercase text-slate-900 lg:p-3 lg:text-sm">
                   FLATS
-                </TableHead>
-                <TableHead className="text-sm font-bold text-slate-900">
+                </th>
+                <th className="p-2.5 text-xs font-bold uppercase text-slate-900 lg:p-3 lg:text-sm">
                   NOTES
-                </TableHead>
-                <TableHead className="text-right text-sm font-bold text-slate-900">
+                </th>
+                <th className="p-2.5 text-right text-xs font-bold uppercase text-slate-900 lg:p-3 lg:text-sm">
                   ACTIONS
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-200">
               {dataset.properties.length === 0 ? (
-                <TableRow>
-                  <TableCell
+                <tr>
+                  <td
                     colSpan={4}
                     className="py-8 text-center text-lg text-slate-500"
                   >
                     No properties yet.
-                  </TableCell>
-                </TableRow>
+                  </td>
+                </tr>
               ) : (
                 dataset.properties.map((p) => {
                   const propUnits = unitsByProperty.get(p.id) ?? []
                   return (
-                    <TableRow key={p.id}>
-                      <TableCell>
-                        <div className="text-base font-bold text-slate-900">
+                    <tr key={p.id} className="hover:bg-slate-50">
+                      <td className="min-w-0 p-2.5 lg:p-3">
+                        <div className="text-sm font-bold text-slate-900 lg:text-base">
                           {p.name}
                         </div>
-                        <div className="text-sm text-slate-700">
+                        <div className="text-xs text-slate-700 lg:text-sm">
                           {p.street}, {p.city} {p.postcode}
                         </div>
-                      </TableCell>
-                      <TableCell>
+                      </td>
+                      <td className="p-2.5 lg:p-3">
                         <div className="flex flex-wrap gap-1.5">
                           {propUnits.length === 0 ? (
                             <span className="text-sm text-slate-500">
@@ -238,22 +230,22 @@ export default async function SetupPropertiesPage({
                             propUnits.map((u) => (
                               <span
                                 key={u.id}
-                                className="inline-block border border-slate-400 bg-slate-100 px-2.5 py-0.5 font-mono text-sm font-bold text-slate-900"
+                                className="inline-block border border-slate-400 bg-slate-100 px-2.5 py-0.5 font-mono text-xs font-bold text-slate-900 lg:text-sm"
                               >
                                 {u.unitLabel}
                               </span>
                             ))
                           )}
                         </div>
-                      </TableCell>
-                      <TableCell className="text-sm text-slate-700">
+                      </td>
+                      <td className="min-w-0 p-2.5 text-xs text-slate-700 lg:p-3 lg:text-sm">
                         {p.notes || "—"}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <div className="inline-flex items-center justify-end gap-2">
+                      </td>
+                      <td className="p-2.5 text-right lg:p-3">
+                        <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
                           <Link
                             href={`/properties?editProperty=${p.id}`}
-                            className="inline-flex h-10 items-center gap-1.5 bg-blue-700 px-3.5 text-sm font-bold text-white hover:bg-blue-800"
+                            className="inline-flex h-10 items-center gap-1.5 bg-blue-700 px-3 text-xs font-bold text-white hover:bg-blue-800 lg:px-3.5 lg:text-sm"
                           >
                             <Edit3 className="size-4" />
                             EDIT
@@ -263,13 +255,13 @@ export default async function SetupPropertiesPage({
                             entityId={p.id}
                           />
                         </div>
-                      </TableCell>
-                    </TableRow>
+                      </td>
+                    </tr>
                   )
                 })
               )}
-            </TableBody>
-          </Table>
+            </tbody>
+          </table>
         </div>
       </div>
 
@@ -332,39 +324,39 @@ export default async function SetupPropertiesPage({
         </div>
 
         <div className="hidden md:block">
-          <Table>
-            <TableHeader>
-              <TableRow className="bg-slate-50">
-                <TableHead className="text-sm font-bold text-slate-900">
+          <table className="w-full border-collapse text-left">
+            <thead>
+              <tr className="border-b-2 border-slate-300 bg-slate-50">
+                <th className="p-2.5 text-xs font-bold uppercase text-slate-900 lg:p-3 lg:text-sm">
                   FLAT
-                </TableHead>
-                <TableHead className="text-sm font-bold text-slate-900">
+                </th>
+                <th className="p-2.5 text-xs font-bold uppercase text-slate-900 lg:p-3 lg:text-sm">
                   PROPERTY
-                </TableHead>
-                <TableHead className="text-sm font-bold text-slate-900">
+                </th>
+                <th className="p-2.5 text-xs font-bold uppercase text-slate-900 lg:p-3 lg:text-sm">
                   TENANT
-                </TableHead>
-                <TableHead className="text-right text-sm font-bold text-slate-900">
+                </th>
+                <th className="p-2.5 text-right text-xs font-bold uppercase text-slate-900 lg:p-3 lg:text-sm">
                   RENT
-                </TableHead>
-                <TableHead className="text-right text-sm font-bold text-slate-900">
+                </th>
+                <th className="p-2.5 text-right text-xs font-bold uppercase text-slate-900 lg:p-3 lg:text-sm">
                   DEPOSIT
-                </TableHead>
-                <TableHead className="text-right text-sm font-bold text-slate-900">
+                </th>
+                <th className="p-2.5 text-right text-xs font-bold uppercase text-slate-900 lg:p-3 lg:text-sm">
                   ACTIONS
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-200">
               {dataset.units.length === 0 ? (
-                <TableRow>
-                  <TableCell
+                <tr>
+                  <td
                     colSpan={6}
                     className="py-8 text-center text-lg text-slate-500"
                   >
                     No flats yet.
-                  </TableCell>
-                </TableRow>
+                  </td>
+                </tr>
               ) : (
                 dataset.units.map((u) => {
                   const prop = propById.get(u.propertyId)
@@ -373,21 +365,21 @@ export default async function SetupPropertiesPage({
                     (u.weeklyRentMinorGbp * 52) / 12
                   )
                   return (
-                    <TableRow key={u.id}>
-                      <TableCell>
-                        <div className="text-base font-bold text-slate-900">
+                    <tr key={u.id} className="hover:bg-slate-50">
+                      <td className="min-w-0 p-2.5 lg:p-3">
+                        <div className="text-sm font-bold text-slate-900 lg:text-base">
                           {u.unitLabel}
                         </div>
                         {u.notes ? (
-                          <div className="text-sm text-slate-600">
+                          <div className="text-xs text-slate-600 lg:text-sm">
                             {u.notes}
                           </div>
                         ) : null}
-                      </TableCell>
-                      <TableCell className="text-base text-slate-800">
+                      </td>
+                      <td className="min-w-0 p-2.5 text-sm text-slate-800 lg:p-3 lg:text-base">
                         {prop?.name ?? "—"}
-                      </TableCell>
-                      <TableCell className="text-base">
+                      </td>
+                      <td className="min-w-0 p-2.5 text-sm lg:p-3 lg:text-base">
                         {tenancy ? (
                           <span className="font-bold text-blue-700">
                             {tenancy.displayName}
@@ -395,21 +387,21 @@ export default async function SetupPropertiesPage({
                         ) : (
                           <span className="text-slate-500">Empty</span>
                         )}
-                      </TableCell>
-                      <TableCell className="text-right font-mono text-base font-bold tabular-nums">
+                      </td>
+                      <td className="p-2.5 text-right font-mono text-sm font-bold whitespace-nowrap tabular-nums lg:p-3 lg:text-base">
                         {formatMoneyFromGbp(monthlyMinor)}
-                      </TableCell>
-                      <TableCell className="text-right font-mono text-base font-bold text-blue-700 tabular-nums">
+                      </td>
+                      <td className="p-2.5 text-right font-mono text-sm font-bold whitespace-nowrap text-blue-700 tabular-nums lg:p-3 lg:text-base">
                         {tenancy
                           ? formatMoneyFromGbp(tenancy.depositMinorGbp)
                           : "—"}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <div className="inline-flex items-center justify-end gap-2">
+                      </td>
+                      <td className="p-2.5 text-right lg:p-3">
+                        <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
                           {tenancy ? (
                             <Link
                               href={`/properties?editTenant=${tenancy.id}`}
-                              className="inline-flex h-10 items-center gap-1.5 bg-emerald-700 px-3.5 text-sm font-bold text-white hover:bg-emerald-800"
+                              className="inline-flex h-10 items-center gap-1.5 bg-emerald-700 px-3 text-xs font-bold text-white hover:bg-emerald-800 lg:px-3.5 lg:text-sm"
                             >
                               <Edit3 className="size-4" />
                               TENANT
@@ -417,20 +409,20 @@ export default async function SetupPropertiesPage({
                           ) : null}
                           <Link
                             href={`/properties?editUnit=${u.id}`}
-                            className="inline-flex h-10 items-center gap-1.5 bg-blue-700 px-3.5 text-sm font-bold text-white hover:bg-blue-800"
+                            className="inline-flex h-10 items-center gap-1.5 bg-blue-700 px-3 text-xs font-bold text-white hover:bg-blue-800 lg:px-3.5 lg:text-sm"
                           >
                             <Edit3 className="size-4" />
                             FLAT
                           </Link>
                           <PmsDeleteButton entityType="unit" entityId={u.id} />
                         </div>
-                      </TableCell>
-                    </TableRow>
+                      </td>
+                    </tr>
                   )
                 })
               )}
-            </TableBody>
-          </Table>
+            </tbody>
+          </table>
         </div>
       </div>
     </div>
