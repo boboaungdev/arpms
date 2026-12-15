@@ -92,7 +92,7 @@ export default async function TenanciesPage({
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Card size="sm">
           <CardContent className="space-y-1 py-1">
-            <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <div className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
               Active Tenants
             </div>
             <div className="font-mono text-xl font-semibold">
@@ -103,7 +103,7 @@ export default async function TenanciesPage({
 
         <Card size="sm">
           <CardContent className="space-y-1 py-1">
-            <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <div className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
               Total Monthly Rent
             </div>
             <div className="font-mono text-xl font-semibold text-emerald-600 tabular-nums dark:text-emerald-400">
@@ -114,7 +114,7 @@ export default async function TenanciesPage({
 
         <Card size="sm">
           <CardContent className="space-y-1 py-1">
-            <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <div className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
               Total Deposits Held
             </div>
             <div className="font-mono text-xl font-semibold text-sky-600 tabular-nums dark:text-sky-400">
@@ -201,7 +201,9 @@ export default async function TenanciesPage({
                 <TableRow>
                   <TableHead>Name</TableHead>
                   <TableHead>Flat &amp; Address</TableHead>
-                  <TableHead className="text-right">Rent &amp; Deposit</TableHead>
+                  <TableHead className="text-right">
+                    Rent &amp; Deposit
+                  </TableHead>
                   <TableHead>Notes</TableHead>
                   {canEdit ? (
                     <TableHead className="text-right">Actions</TableHead>
@@ -246,7 +248,9 @@ export default async function TenanciesPage({
                           </div>
                           <div className="font-mono text-xs text-muted-foreground">
                             From {formatDisplayDate(t.startDate)}
-                            {t.endDate ? ` → ${formatDisplayDate(t.endDate)}` : ""}
+                            {t.endDate
+                              ? ` → ${formatDisplayDate(t.endDate)}`
+                              : ""}
                           </div>
                         </TableCell>
                         <TableCell>

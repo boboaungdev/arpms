@@ -105,7 +105,9 @@ export async function verifySessionToken(
     const payloadBytes = fromBase64Url(encodedPayload)
     if (!payloadBytes) return null
 
-    const parsed = JSON.parse(decoder.decode(payloadBytes)) as Partial<SessionPayload>
+    const parsed = JSON.parse(
+      decoder.decode(payloadBytes)
+    ) as Partial<SessionPayload>
     if (
       typeof parsed.userId !== "string" ||
       typeof parsed.username !== "string" ||

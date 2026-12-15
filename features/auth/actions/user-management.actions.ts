@@ -38,7 +38,10 @@ export async function createUserAction(
   const rawRole = cleanStr(formData.get("role"))
   const parsed = createUserSchema.safeParse({
     username: cleanStr(formData.get("username")),
-    password: typeof formData.get("password") === "string" ? formData.get("password") : "",
+    password:
+      typeof formData.get("password") === "string"
+        ? formData.get("password")
+        : "",
     role: USER_ROLE_VALUES.includes(rawRole as UserRole) ? rawRole : "admin",
   })
 

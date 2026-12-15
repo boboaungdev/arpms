@@ -67,9 +67,7 @@ export function buildAllBusinessLedgerRows(params: {
   const unitSet = params.allowedUnitIds ? new Set(params.allowedUnitIds) : null
   const allowedPropIds = unitSet
     ? new Set(
-        params.units
-          .filter((u) => unitSet.has(u.id))
-          .map((u) => u.propertyId)
+        params.units.filter((u) => unitSet.has(u.id)).map((u) => u.propertyId)
       )
     : null
 
@@ -119,7 +117,11 @@ export function buildAllBusinessLedgerRows(params: {
 
   for (const entry of params.operationalEntries) {
     if (entry.unitId && unitSet && !unitSet.has(entry.unitId)) continue
-    if (!entry.unitId && allowedPropIds && !allowedPropIds.has(entry.propertyId)) {
+    if (
+      !entry.unitId &&
+      allowedPropIds &&
+      !allowedPropIds.has(entry.propertyId)
+    ) {
       continue
     }
     const prop = propMap.get(entry.propertyId)
@@ -190,7 +192,12 @@ export async function buildBusinessPnlSummary(params: {
 
   const catTotals = new Map<
     string,
-    { category: OperationalCategory; kind: "income" | "expense" | "tax"; total: number; count: number }
+    {
+      category: OperationalCategory
+      kind: "income" | "expense" | "tax"
+      total: number
+      count: number
+    }
   >()
 
   for (const row of transactions) {

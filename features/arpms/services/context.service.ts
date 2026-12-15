@@ -81,9 +81,7 @@ export function resolveScopeContextFromLists(
   }
 
   if (rawScope === "type:flat") {
-    const flatIds = units
-      .filter((u) => u.unitType === "flat")
-      .map((u) => u.id)
+    const flatIds = units.filter((u) => u.unitType === "flat").map((u) => u.id)
     return {
       scopeKey: "type:flat",
       scopeType: "unit_type",
@@ -94,9 +92,7 @@ export function resolveScopeContextFromLists(
   }
 
   if (rawScope === "type:shop") {
-    const shopIds = units
-      .filter((u) => u.unitType === "shop")
-      .map((u) => u.id)
+    const shopIds = units.filter((u) => u.unitType === "shop").map((u) => u.id)
     return {
       scopeKey: "type:shop",
       scopeType: "unit_type",
@@ -176,7 +172,9 @@ export async function resolveArpmsContext(
     taxYears[0]
 
   const rawYear = pickParam(rawSearchParams.year)
-  const matchedYearFy = rawYear ? taxYears.find((y) => y.id === rawYear) : undefined
+  const matchedYearFy = rawYear
+    ? taxYears.find((y) => y.id === rawYear)
+    : undefined
 
   const period = resolvePeriodRange({
     mode: pickParam(rawSearchParams.mode),

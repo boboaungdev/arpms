@@ -74,9 +74,7 @@ export function parseLegacyDirectoryCsv(csvText: string): CsvParseResult {
     const numericRent = Number(third.replace(/[£,]/g, ""))
     if (!first || !Number.isFinite(numericRent) || numericRent <= 0) {
       if (first) {
-        warnings.push(
-          `Skipped "${first}" — invalid weekly rent "${third}".`
-        )
+        warnings.push(`Skipped "${first}" — invalid weekly rent "${third}".`)
       }
       continue
     }

@@ -88,22 +88,19 @@ export default async function SetupPropertiesPage({
             href="/properties?add=property"
             className="inline-flex h-11 items-center justify-center gap-1.5 bg-amber-600 px-4 text-sm font-bold text-white hover:bg-amber-700 sm:px-5 sm:text-base"
           >
-            <PlusCircle className="size-5" />
-            + ADD PROPERTY
+            <PlusCircle className="size-5" />+ ADD PROPERTY
           </Link>
           <Link
             href="/properties?add=unit"
             className="inline-flex h-11 items-center justify-center gap-1.5 bg-blue-700 px-4 text-sm font-bold text-white hover:bg-blue-800 sm:px-5 sm:text-base"
           >
-            <DoorOpen className="size-5" />
-            + ADD FLAT
+            <DoorOpen className="size-5" />+ ADD FLAT
           </Link>
           <Link
             href="/properties?add=tenant"
             className="inline-flex h-11 items-center justify-center gap-1.5 bg-emerald-700 px-4 text-sm font-bold text-white hover:bg-emerald-800 sm:px-5 sm:text-base"
           >
-            <UserPlus className="size-5" />
-            + ADD TENANT
+            <UserPlus className="size-5" />+ ADD TENANT
           </Link>
         </div>
       </div>
@@ -183,16 +180,16 @@ export default async function SetupPropertiesPage({
           <table className="w-full border-collapse text-left">
             <thead>
               <tr className="border-b-2 border-slate-300 bg-slate-50">
-                <th className="p-2.5 text-xs font-bold uppercase text-slate-900 lg:p-3 lg:text-sm">
+                <th className="p-2.5 text-xs font-bold text-slate-900 uppercase lg:p-3 lg:text-sm">
                   ADDRESS
                 </th>
-                <th className="p-2.5 text-xs font-bold uppercase text-slate-900 lg:p-3 lg:text-sm">
+                <th className="p-2.5 text-xs font-bold text-slate-900 uppercase lg:p-3 lg:text-sm">
                   FLATS
                 </th>
-                <th className="p-2.5 text-xs font-bold uppercase text-slate-900 lg:p-3 lg:text-sm">
+                <th className="p-2.5 text-xs font-bold text-slate-900 uppercase lg:p-3 lg:text-sm">
                   NOTES
                 </th>
-                <th className="p-2.5 text-right text-xs font-bold uppercase text-slate-900 lg:p-3 lg:text-sm">
+                <th className="p-2.5 text-right text-xs font-bold text-slate-900 uppercase lg:p-3 lg:text-sm">
                   ACTIONS
                 </th>
               </tr>
@@ -327,22 +324,22 @@ export default async function SetupPropertiesPage({
           <table className="w-full border-collapse text-left">
             <thead>
               <tr className="border-b-2 border-slate-300 bg-slate-50">
-                <th className="p-2.5 text-xs font-bold uppercase text-slate-900 lg:p-3 lg:text-sm">
+                <th className="p-2.5 text-xs font-bold text-slate-900 uppercase lg:p-3 lg:text-sm">
                   FLAT
                 </th>
-                <th className="p-2.5 text-xs font-bold uppercase text-slate-900 lg:p-3 lg:text-sm">
+                <th className="p-2.5 text-xs font-bold text-slate-900 uppercase lg:p-3 lg:text-sm">
                   PROPERTY
                 </th>
-                <th className="p-2.5 text-xs font-bold uppercase text-slate-900 lg:p-3 lg:text-sm">
+                <th className="p-2.5 text-xs font-bold text-slate-900 uppercase lg:p-3 lg:text-sm">
                   TENANT
                 </th>
-                <th className="p-2.5 text-right text-xs font-bold uppercase text-slate-900 lg:p-3 lg:text-sm">
+                <th className="p-2.5 text-right text-xs font-bold text-slate-900 uppercase lg:p-3 lg:text-sm">
                   RENT
                 </th>
-                <th className="p-2.5 text-right text-xs font-bold uppercase text-slate-900 lg:p-3 lg:text-sm">
+                <th className="p-2.5 text-right text-xs font-bold text-slate-900 uppercase lg:p-3 lg:text-sm">
                   DEPOSIT
                 </th>
-                <th className="p-2.5 text-right text-xs font-bold uppercase text-slate-900 lg:p-3 lg:text-sm">
+                <th className="p-2.5 text-right text-xs font-bold text-slate-900 uppercase lg:p-3 lg:text-sm">
                   ACTIONS
                 </th>
               </tr>

@@ -231,8 +231,7 @@ export function PmsIncomeForm({
             >
               <AlertTriangle className="size-5 shrink-0 text-amber-600" />
               <span>
-                Already recorded{" "}
-                {APP_CONSTANTS.CURRENCY_SYMBOL}
+                Already recorded {APP_CONSTANTS.CURRENCY_SYMBOL}
                 {(sameMonthExistingMinor / 100).toFixed(2)} for{" "}
                 {selectedUnit?.unitLabel} in {formatMonthYear(paymentYm)}.
               </span>
@@ -372,7 +371,7 @@ export function PmsIncomeForm({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <span className="flex items-center gap-1.5 text-sm font-bold uppercase text-slate-700">
+            <span className="flex items-center gap-1.5 text-sm font-bold text-slate-700 uppercase">
               <Percent className="size-4 text-amber-700" />
               <span>Commission %:</span>
             </span>

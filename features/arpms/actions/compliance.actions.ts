@@ -85,8 +85,7 @@ export async function updateComplianceRecordAction(
   if (!parsed.success) {
     return {
       ok: false,
-      message:
-        parsed.error.issues[0]?.message ?? "Invalid compliance update.",
+      message: parsed.error.issues[0]?.message ?? "Invalid compliance update.",
     }
   }
 

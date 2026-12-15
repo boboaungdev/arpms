@@ -66,7 +66,9 @@ function PropertyFormDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>
-            {isEdit ? `Edit Property (${property?.name})` : "Add Rental Property"}
+            {isEdit
+              ? `Edit Property (${property?.name})`
+              : "Add Rental Property"}
           </DialogTitle>
           <DialogDescription>
             {isEdit
@@ -109,144 +111,144 @@ function PropertyFormInner({
   return (
     <form action={formAction}>
       <fieldset disabled={pending} className="space-y-3 disabled:opacity-65">
-      {property ? (
-        <input type="hidden" name="propertyId" value={property.id} />
-      ) : null}
-
-      <div className={isEdit ? "grid gap-3 sm:grid-cols-3" : undefined}>
         {property ? (
-          <div className="space-y-1.5">
-            <Label htmlFor="prop-code">Code</Label>
+          <input type="hidden" name="propertyId" value={property.id} />
+        ) : null}
+
+        <div className={isEdit ? "grid gap-3 sm:grid-cols-3" : undefined}>
+          {property ? (
+            <div className="space-y-1.5">
+              <Label htmlFor="prop-code">Code</Label>
+              <Input
+                id="prop-code"
+                name="code"
+                defaultValue={property.code}
+                maxLength={24}
+                required
+                className="font-mono"
+              />
+            </div>
+          ) : null}
+          <div className={isEdit ? "space-y-1.5 sm:col-span-2" : "space-y-1.5"}>
+            <Label htmlFor="prop-name">Property Label</Label>
             <Input
-              id="prop-code"
-              name="code"
-              defaultValue={property.code}
-              maxLength={24}
+              id="prop-name"
+              name="name"
+              defaultValue={property?.name ?? ""}
+              maxLength={120}
+              placeholder="e.g. 42 Victoria Ave"
               required
+            />
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="prop-street">Street Address</Label>
+          <Input
+            id="prop-street"
+            name="street"
+            defaultValue={property?.street ?? ""}
+            maxLength={200}
+            placeholder="e.g. 42 Victoria Avenue"
+            required
+          />
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="prop-city">City</Label>
+            <Input
+              id="prop-city"
+              name="city"
+              defaultValue={property?.city ?? "Blackpool"}
+              maxLength={80}
+              required
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="prop-post">Postcode</Label>
+            <Input
+              id="prop-post"
+              name="postcode"
+              defaultValue={property?.postcode ?? ""}
+              maxLength={24}
+              placeholder="e.g. FY1 2HL"
+              required
+            />
+          </div>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-3">
+          <div className="space-y-1.5">
+            <Label htmlFor="prop-lender">Mortgage Lender</Label>
+            <Input
+              id="prop-lender"
+              name="mortgageLender"
+              defaultValue={property?.mortgageLender ?? ""}
+              maxLength={120}
+              placeholder="e.g. Barclays"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="prop-mortgage-amt">Mortgage Amount (£)</Label>
+            <Input
+              id="prop-mortgage-amt"
+              name="mortgageAmountMajor"
+              type="number"
+              step="0.01"
+              min="0"
+              defaultValue={
+                property?.mortgageAmountMinorGbp
+                  ? formatMajorInput(property.mortgageAmountMinorGbp)
+                  : ""
+              }
+              placeholder="0.00"
               className="font-mono"
             />
           </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="prop-mortgage-term">Term</Label>
+            <Input
+              id="prop-mortgage-term"
+              name="mortgageTerm"
+              defaultValue={property?.mortgageTerm ?? ""}
+              maxLength={80}
+              placeholder="e.g. 25 yrs"
+            />
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="prop-notes">Notes</Label>
+          <Textarea
+            id="prop-notes"
+            name="notes"
+            rows={2}
+            maxLength={2000}
+            defaultValue={property?.notes ?? ""}
+          />
+        </div>
+
+        {state?.message && !state.ok ? (
+          <p className="text-xs text-destructive">{state.message}</p>
         ) : null}
-        <div className={isEdit ? "space-y-1.5 sm:col-span-2" : "space-y-1.5"}>
-          <Label htmlFor="prop-name">Property Label</Label>
-          <Input
-            id="prop-name"
-            name="name"
-            defaultValue={property?.name ?? ""}
-            maxLength={120}
-            placeholder="e.g. 42 Victoria Ave"
-            required
-          />
-        </div>
-      </div>
 
-      <div className="space-y-1.5">
-        <Label htmlFor="prop-street">Street Address</Label>
-        <Input
-          id="prop-street"
-          name="street"
-          defaultValue={property?.street ?? ""}
-          maxLength={200}
-          placeholder="e.g. 42 Victoria Avenue"
-          required
-        />
-      </div>
-
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="space-y-1.5">
-          <Label htmlFor="prop-city">City</Label>
-          <Input
-            id="prop-city"
-            name="city"
-            defaultValue={property?.city ?? "Blackpool"}
-            maxLength={80}
-            required
-          />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="prop-post">Postcode</Label>
-          <Input
-            id="prop-post"
-            name="postcode"
-            defaultValue={property?.postcode ?? ""}
-            maxLength={24}
-            placeholder="e.g. FY1 2HL"
-            required
-          />
-        </div>
-      </div>
-
-      <div className="grid gap-3 sm:grid-cols-3">
-        <div className="space-y-1.5">
-          <Label htmlFor="prop-lender">Mortgage Lender</Label>
-          <Input
-            id="prop-lender"
-            name="mortgageLender"
-            defaultValue={property?.mortgageLender ?? ""}
-            maxLength={120}
-            placeholder="e.g. Barclays"
-          />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="prop-mortgage-amt">Mortgage Amount (£)</Label>
-          <Input
-            id="prop-mortgage-amt"
-            name="mortgageAmountMajor"
-            type="number"
-            step="0.01"
-            min="0"
-            defaultValue={
-              property?.mortgageAmountMinorGbp
-                ? formatMajorInput(property.mortgageAmountMinorGbp)
-                : ""
-            }
-            placeholder="0.00"
-            className="font-mono"
-          />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="prop-mortgage-term">Term</Label>
-          <Input
-            id="prop-mortgage-term"
-            name="mortgageTerm"
-            defaultValue={property?.mortgageTerm ?? ""}
-            maxLength={80}
-            placeholder="e.g. 25 yrs"
-          />
-        </div>
-      </div>
-
-      <div className="space-y-1.5">
-        <Label htmlFor="prop-notes">Notes</Label>
-        <Textarea
-          id="prop-notes"
-          name="notes"
-          rows={2}
-          maxLength={2000}
-          defaultValue={property?.notes ?? ""}
-        />
-      </div>
-
-      {state?.message && !state.ok ? (
-        <p className="text-xs text-destructive">{state.message}</p>
-      ) : null}
-
-      <DialogFooter>
-        <Button type="submit" disabled={pending}>
-          {isEdit ? (
-            pending ? (
-              "Saving..."
+        <DialogFooter>
+          <Button type="submit" disabled={pending}>
+            {isEdit ? (
+              pending ? (
+                "Saving..."
+              ) : (
+                "Save Property"
+              )
             ) : (
-              "Save Property"
-            )
-          ) : (
-            <>
-              <Plus className="size-3.5" />
-              {pending ? "Creating..." : "Create Property"}
-            </>
-          )}
-        </Button>
-      </DialogFooter>
+              <>
+                <Plus className="size-3.5" />
+                {pending ? "Creating..." : "Create Property"}
+              </>
+            )}
+          </Button>
+        </DialogFooter>
       </fieldset>
     </form>
   )
@@ -307,7 +309,9 @@ function UnitFormDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>
-            {isEdit ? `Edit Unit (${unit?.displayName})` : "Add Rental Flat or Shop"}
+            {isEdit
+              ? `Edit Unit (${unit?.displayName})`
+              : "Add Rental Flat or Shop"}
           </DialogTitle>
           <DialogDescription>
             {isEdit
@@ -353,111 +357,111 @@ function UnitFormInner({
   return (
     <form action={formAction}>
       <fieldset disabled={pending} className="space-y-3 disabled:opacity-65">
-      {unit ? <input type="hidden" name="unitId" value={unit.id} /> : null}
+        {unit ? <input type="hidden" name="unitId" value={unit.id} /> : null}
 
-      <div className="space-y-1.5">
-        <Label htmlFor="unit-prop">Property</Label>
-        <AppSelect
-          id="unit-prop"
-          name="propertyId"
-          defaultValue={unit?.propertyId ?? properties[0]?.id}
-          placeholder="Add a property first"
-          options={properties.map((p) => ({
-            value: p.id,
-            label: `${p.name} (${p.city})`,
-          }))}
-        />
-      </div>
-
-      <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label htmlFor="unit-label">Unit Label</Label>
-          <Input
-            id="unit-label"
-            name="unitLabel"
-            defaultValue={unit?.unitLabel ?? ""}
-            maxLength={120}
-            placeholder="e.g. Flat 6 or Shop"
-            required
-          />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="unit-type">Unit Type</Label>
+          <Label htmlFor="unit-prop">Property</Label>
           <AppSelect
-            id="unit-type"
-            name="unitType"
-            defaultValue={unit?.unitType ?? "flat"}
-            options={[
-              { value: "flat", label: "Residential Flat" },
-              { value: "shop", label: "Commercial Shop" },
-            ]}
+            id="unit-prop"
+            name="propertyId"
+            defaultValue={unit?.propertyId ?? properties[0]?.id}
+            placeholder="Add a property first"
+            options={properties.map((p) => ({
+              value: p.id,
+              label: `${p.name} (${p.city})`,
+            }))}
           />
         </div>
-      </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="unit-label">Unit Label</Label>
+            <Input
+              id="unit-label"
+              name="unitLabel"
+              defaultValue={unit?.unitLabel ?? ""}
+              maxLength={120}
+              placeholder="e.g. Flat 6 or Shop"
+              required
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="unit-type">Unit Type</Label>
+            <AppSelect
+              id="unit-type"
+              name="unitType"
+              defaultValue={unit?.unitType ?? "flat"}
+              options={[
+                { value: "flat", label: "Residential Flat" },
+                { value: "shop", label: "Commercial Shop" },
+              ]}
+            />
+          </div>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="unit-floor">Floor</Label>
+            <Input
+              id="unit-floor"
+              name="floor"
+              defaultValue={unit?.floor ?? "Ground Floor"}
+              maxLength={80}
+              required
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="unit-rent">Monthly Rent (PCM £)</Label>
+            <Input
+              id="unit-rent"
+              name="monthlyRentMajor"
+              type="number"
+              step="0.01"
+              min="0.01"
+              defaultValue={
+                unit
+                  ? formatMajorInput(
+                      Math.round((unit.weeklyRentMinorGbp * 52) / 12)
+                    )
+                  : "450.00"
+              }
+              required
+              className="font-mono"
+            />
+          </div>
+        </div>
+
         <div className="space-y-1.5">
-          <Label htmlFor="unit-floor">Floor</Label>
+          <Label htmlFor="unit-notes">Notes</Label>
           <Input
-            id="unit-floor"
-            name="floor"
-            defaultValue={unit?.floor ?? "Ground Floor"}
-            maxLength={80}
-            required
+            id="unit-notes"
+            name="notes"
+            defaultValue={unit?.notes ?? ""}
+            maxLength={2000}
+            placeholder="Optional notes"
           />
         </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="unit-rent">Monthly Rent (PCM £)</Label>
-          <Input
-            id="unit-rent"
-            name="monthlyRentMajor"
-            type="number"
-            step="0.01"
-            min="0.01"
-            defaultValue={
-              unit
-                ? formatMajorInput(
-                    Math.round((unit.weeklyRentMinorGbp * 52) / 12)
-                  )
-                : "450.00"
-            }
-            required
-            className="font-mono"
-          />
-        </div>
-      </div>
 
-      <div className="space-y-1.5">
-        <Label htmlFor="unit-notes">Notes</Label>
-        <Input
-          id="unit-notes"
-          name="notes"
-          defaultValue={unit?.notes ?? ""}
-          maxLength={2000}
-          placeholder="Optional notes"
-        />
-      </div>
+        {state?.message && !state.ok ? (
+          <p className="text-xs text-destructive">{state.message}</p>
+        ) : null}
 
-      {state?.message && !state.ok ? (
-        <p className="text-xs text-destructive">{state.message}</p>
-      ) : null}
-
-      <DialogFooter>
-        <Button type="submit" disabled={pending}>
-          {isEdit ? (
-            pending ? (
-              "Saving..."
+        <DialogFooter>
+          <Button type="submit" disabled={pending}>
+            {isEdit ? (
+              pending ? (
+                "Saving..."
+              ) : (
+                "Save Unit"
+              )
             ) : (
-              "Save Unit"
-            )
-          ) : (
-            <>
-              <Plus className="size-3.5" />
-              {pending ? "Adding..." : "Create Unit"}
-            </>
-          )}
-        </Button>
-      </DialogFooter>
+              <>
+                <Plus className="size-3.5" />
+                {pending ? "Adding..." : "Create Unit"}
+              </>
+            )}
+          </Button>
+        </DialogFooter>
       </fieldset>
     </form>
   )
@@ -492,7 +496,11 @@ export function EditUnitDialog({
       unit={unit}
       trigger={
         trigger ?? (
-          <Button size="xs" variant="outline" aria-label={`Edit ${unit.displayName}`}>
+          <Button
+            size="xs"
+            variant="outline"
+            aria-label={`Edit ${unit.displayName}`}
+          >
             <Edit3 className="size-3" />
           </Button>
         )
@@ -608,9 +616,7 @@ function MoveInForm({
   )
   const [monthlyMajor, setMonthlyMajor] = React.useState(
     initialUnit
-      ? formatMajorInput(
-          Math.round((initialUnit.weeklyRentMinorGbp * 52) / 12)
-        )
+      ? formatMajorInput(Math.round((initialUnit.weeklyRentMinorGbp * 52) / 12))
       : "450.00"
   )
 
@@ -639,130 +645,130 @@ function MoveInForm({
   return (
     <form action={formAction}>
       <fieldset disabled={pending} className="space-y-3 disabled:opacity-65">
-      <div className="space-y-1.5">
-        <Label htmlFor="mi-unit">Unit</Label>
-        <AppSelect
-          id="mi-unit"
-          name="unitId"
-          value={selectedUnitId}
-          placeholder="No rental units available"
-          onValueChange={handleUnitChange}
-          groups={buildUnitGroupsForMoveIn(units, properties)}
-        />
-      </div>
-      <div className="space-y-1.5">
-        <Label htmlFor="mi-names">Tenant Name(s)</Label>
-        <Input
-          id="mi-names"
-          name="tenantNamesRaw"
-          maxLength={200}
-          placeholder="e.g. Sarah Jenkins & Tom Hale"
-          required
-        />
-      </div>
-      <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label htmlFor="mi-start">Move-In Date</Label>
-          <Input
-            id="mi-start"
-            name="startDate"
-            type="date"
-            defaultValue={getReferenceTodayIso()}
-            required
-            className="font-mono"
-          />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="mi-rent">Monthly Rent (PCM £)</Label>
-          <Input
-            id="mi-rent"
-            name="monthlyRentMajor"
-            type="number"
-            step="0.01"
-            min="0.01"
-            value={monthlyMajor}
-            onChange={(e) => setMonthlyMajor(e.target.value)}
-            required
-            className="font-mono"
-          />
-        </div>
-      </div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="space-y-1.5">
-          <Label htmlFor="mi-cadence">Billing Frequency</Label>
+          <Label htmlFor="mi-unit">Unit</Label>
           <AppSelect
-            id="mi-cadence"
-            name="billingCadence"
-            defaultValue="pcm"
-            options={[
-              { value: "pcm", label: "Calendar Monthly (PCM)" },
-              { value: "four_weekly", label: "4-Weekly" },
-              { value: "weekly", label: "Weekly" },
-            ]}
+            id="mi-unit"
+            name="unitId"
+            value={selectedUnitId}
+            placeholder="No rental units available"
+            onValueChange={handleUnitChange}
+            groups={buildUnitGroupsForMoveIn(units, properties)}
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="mi-source">Payment Source</Label>
-          <AppSelect
-            id="mi-source"
-            name="paymentSource"
-            defaultValue="tenant"
-            options={[
-              { value: "tenant", label: "Tenant Direct" },
-              {
-                value: "housing_benefit",
-                label: "Housing Benefit / Universal Credit (UC)",
-              },
-              { value: "mixed", label: "Mixed (Benefit + Top-up)" },
-            ]}
-          />
-        </div>
-      </div>
-      <div className="grid gap-3 sm:grid-cols-3">
-        <div className="space-y-1.5">
-          <Label htmlFor="mi-open">Opening Balance</Label>
+          <Label htmlFor="mi-names">Tenant Name(s)</Label>
           <Input
-            id="mi-open"
-            name="openingBalanceMajor"
-            type="number"
-            step="0.01"
-            defaultValue="0.00"
-            className="font-mono"
+            id="mi-names"
+            name="tenantNamesRaw"
+            maxLength={200}
+            placeholder="e.g. Sarah Jenkins & Tom Hale"
+            required
           />
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="mi-start">Move-In Date</Label>
+            <Input
+              id="mi-start"
+              name="startDate"
+              type="date"
+              defaultValue={getReferenceTodayIso()}
+              required
+              className="font-mono"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="mi-rent">Monthly Rent (PCM £)</Label>
+            <Input
+              id="mi-rent"
+              name="monthlyRentMajor"
+              type="number"
+              step="0.01"
+              min="0.01"
+              value={monthlyMajor}
+              onChange={(e) => setMonthlyMajor(e.target.value)}
+              required
+              className="font-mono"
+            />
+          </div>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="mi-cadence">Billing Frequency</Label>
+            <AppSelect
+              id="mi-cadence"
+              name="billingCadence"
+              defaultValue="pcm"
+              options={[
+                { value: "pcm", label: "Calendar Monthly (PCM)" },
+                { value: "four_weekly", label: "4-Weekly" },
+                { value: "weekly", label: "Weekly" },
+              ]}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="mi-source">Payment Source</Label>
+            <AppSelect
+              id="mi-source"
+              name="paymentSource"
+              defaultValue="tenant"
+              options={[
+                { value: "tenant", label: "Tenant Direct" },
+                {
+                  value: "housing_benefit",
+                  label: "Housing Benefit / Universal Credit (UC)",
+                },
+                { value: "mixed", label: "Mixed (Benefit + Top-up)" },
+              ]}
+            />
+          </div>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <div className="space-y-1.5">
+            <Label htmlFor="mi-open">Opening Balance</Label>
+            <Input
+              id="mi-open"
+              name="openingBalanceMajor"
+              type="number"
+              step="0.01"
+              defaultValue="0.00"
+              className="font-mono"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="mi-dep">Deposit / Bond</Label>
+            <Input
+              id="mi-dep"
+              name="depositMajor"
+              type="number"
+              step="0.01"
+              defaultValue="300.00"
+              className="font-mono"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="mi-holder">Deposit Holder</Label>
+            <Input
+              id="mi-holder"
+              name="depositHolder"
+              maxLength={140}
+              defaultValue="DPS / Scheme"
+            />
+          </div>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="mi-dep">Deposit / Bond</Label>
-          <Input
-            id="mi-dep"
-            name="depositMajor"
-            type="number"
-            step="0.01"
-            defaultValue="300.00"
-            className="font-mono"
-          />
+          <Label htmlFor="mi-notes">Tenancy Notes</Label>
+          <Textarea id="mi-notes" name="notes" rows={2} maxLength={2000} />
         </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="mi-holder">Deposit Holder</Label>
-          <Input
-            id="mi-holder"
-            name="depositHolder"
-            maxLength={140}
-            defaultValue="DPS / Scheme"
-          />
-        </div>
-      </div>
-      <div className="space-y-1.5">
-        <Label htmlFor="mi-notes">Tenancy Notes</Label>
-        <Textarea id="mi-notes" name="notes" rows={2} maxLength={2000} />
-      </div>
-      {state?.message && !state.ok ? (
-        <p className="text-xs text-destructive">{state.message}</p>
-      ) : null}
-      <DialogFooter>
-        <Button type="submit" disabled={pending}>
-          {pending ? "Moving In..." : "Start Tenancy"}
-        </Button>
-      </DialogFooter>
+        {state?.message && !state.ok ? (
+          <p className="text-xs text-destructive">{state.message}</p>
+        ) : null}
+        <DialogFooter>
+          <Button type="submit" disabled={pending}>
+            {pending ? "Moving In..." : "Start Tenancy"}
+          </Button>
+        </DialogFooter>
       </fieldset>
     </form>
   )

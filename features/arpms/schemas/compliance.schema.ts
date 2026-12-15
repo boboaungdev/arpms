@@ -76,9 +76,11 @@ export const createComplianceRecordSchema = z.object({
   notes: z.string().trim().max(2000).optional(),
 })
 
-export const updateComplianceRecordSchema = createComplianceRecordSchema.extend({
-  recordId: z.string().trim().min(1, "Certificate ID is required.").max(128),
-})
+export const updateComplianceRecordSchema = createComplianceRecordSchema.extend(
+  {
+    recordId: z.string().trim().min(1, "Certificate ID is required.").max(128),
+  }
+)
 
 export const markComplianceRenewedSchema = z.object({
   recordId: z.string().trim().min(1, "Certificate ID is required.").max(128),

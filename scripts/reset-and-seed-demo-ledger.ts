@@ -204,7 +204,8 @@ async function main() {
   const extraIncomes: Array<{
     propIdx: number
     date: string
-    category: "service_charge" | "parking_storage" | "deposit_retained" | "other_income"
+    category:
+      "service_charge" | "parking_storage" | "deposit_retained" | "other_income"
     title: string
     amountMinor: number
     party: string
@@ -950,14 +951,14 @@ async function main() {
       entityId: activeTaxYear.id,
       entityLabel: `${activeTaxYear.label} Financial Ledger`,
       summary: `Reset ledger and populated fresh Apr–Dec 2026 dataset (${rentPaymentRows.length} rent receipts, ${extraIncomes.length} extra incomes, ${expenseItems.length} expenses, ${taxItems.length} tax payments, ${allProps.length} notes, ${certRows.length} certificates).`,
-      metadata: ({
+      metadata: {
         rentPayments: rentPaymentRows.length,
         extraIncomes: extraIncomes.length,
         expenses: expenseItems.length,
         taxes: taxItems.length,
         notes: allProps.length,
         complianceCertificates: certRows.length,
-      }),
+      },
     })
   }
 

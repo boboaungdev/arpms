@@ -1,4 +1,9 @@
-import type { ComplianceRecord, OperationalEntry, Property, RentalUnit } from "./domain"
+import type {
+  ComplianceRecord,
+  OperationalEntry,
+  Property,
+  RentalUnit,
+} from "./domain"
 
 export interface ComplianceView {
   record: ComplianceRecord

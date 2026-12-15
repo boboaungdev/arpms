@@ -166,7 +166,8 @@ export async function updateUnitFields(
   const updateData: Partial<typeof rentalUnits.$inferInsert> = {}
   if (patch.propertyId !== undefined) updateData.propertyId = patch.propertyId
   if (patch.unitLabel !== undefined) updateData.unitLabel = patch.unitLabel
-  if (patch.displayName !== undefined) updateData.displayName = patch.displayName
+  if (patch.displayName !== undefined)
+    updateData.displayName = patch.displayName
   if (patch.unitType !== undefined) updateData.unitType = patch.unitType
   if (patch.floor !== undefined) updateData.floor = patch.floor
   if (patch.weeklyRentMinorGbp !== undefined) {

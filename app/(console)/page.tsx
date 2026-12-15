@@ -41,7 +41,7 @@ export default async function PmsHomePage() {
       {/* 4 Big Summary Boxes */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
         <div className="border-2 border-emerald-700 bg-white p-4 sm:p-5">
-          <div className="text-sm font-bold uppercase tracking-wider text-slate-600">
+          <div className="text-sm font-bold tracking-wider text-slate-600 uppercase">
             Income
           </div>
           <div className="mt-1 font-mono text-2xl font-bold text-emerald-700 tabular-nums sm:text-3xl">
@@ -50,7 +50,7 @@ export default async function PmsHomePage() {
         </div>
 
         <div className="border-2 border-amber-600 bg-white p-4 sm:p-5">
-          <div className="text-sm font-bold uppercase tracking-wider text-slate-600">
+          <div className="text-sm font-bold tracking-wider text-slate-600 uppercase">
             Commission
           </div>
           <div className="mt-1 font-mono text-2xl font-bold text-amber-700 tabular-nums sm:text-3xl">
@@ -59,7 +59,7 @@ export default async function PmsHomePage() {
         </div>
 
         <div className="border-2 border-red-700 bg-white p-4 sm:p-5">
-          <div className="text-sm font-bold uppercase tracking-wider text-slate-600">
+          <div className="text-sm font-bold tracking-wider text-slate-600 uppercase">
             Expense
           </div>
           <div className="mt-1 font-mono text-2xl font-bold text-red-700 tabular-nums sm:text-3xl">
@@ -68,7 +68,7 @@ export default async function PmsHomePage() {
         </div>
 
         <div className="border-2 border-blue-700 bg-white p-4 sm:p-5">
-          <div className="text-sm font-bold uppercase tracking-wider text-slate-600">
+          <div className="text-sm font-bold tracking-wider text-slate-600 uppercase">
             Nett
           </div>
           <div

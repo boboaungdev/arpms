@@ -28,7 +28,11 @@ import {
   type AppSelectGroup,
 } from "@/features/arpms/components/app-select"
 import type { ActionResult } from "@/features/arpms/types/actions"
-import type { Property, RentalUnit, Tenancy } from "@/features/arpms/types/domain"
+import type {
+  Property,
+  RentalUnit,
+  Tenancy,
+} from "@/features/arpms/types/domain"
 import type { BusinessLedgerRow } from "@/features/arpms/types/portfolio"
 import { APP_CONSTANTS } from "@/constants/app"
 import {
@@ -281,7 +285,8 @@ function RentPaymentForm({
   const initialCommStr =
     mode === "create"
       ? (
-          ((Number(initialAmtStr) || 0) * APP_CONSTANTS.DEFAULT_COMMISSION_PCT) /
+          ((Number(initialAmtStr) || 0) *
+            APP_CONSTANTS.DEFAULT_COMMISSION_PCT) /
           100
         ).toFixed(2)
       : formatMajorInput(commissionMinorGbp ?? 0)
@@ -362,10 +367,10 @@ function RentPaymentForm({
         showToast({
           message: res.message,
           detail: detailParts.join(" · ") || undefined,
-          actionHref: ym ? `/ledger?mode=monthly&month=${ym}` : "/ledger?mode=all",
-          actionLabel: ym
-            ? `View ${formatMonthYear(ym)}`
-            : "View in Cashbook",
+          actionHref: ym
+            ? `/ledger?mode=monthly&month=${ym}`
+            : "/ledger?mode=all",
+          actionLabel: ym ? `View ${formatMonthYear(ym)}` : "View in Cashbook",
         })
         onClose()
         router.refresh()
@@ -378,244 +383,246 @@ function RentPaymentForm({
   return (
     <form action={formAction} className="p-4">
       <fieldset disabled={pending} className="space-y-4 disabled:opacity-65">
-      {taxYearId ? (
-        <input type="hidden" name="taxYearId" value={taxYearId} />
-      ) : null}
-      {existingRow ? (
-        <input type="hidden" name="paymentId" value={existingRow.id} />
-      ) : null}
+        {taxYearId ? (
+          <input type="hidden" name="taxYearId" value={taxYearId} />
+        ) : null}
+        {existingRow ? (
+          <input type="hidden" name="paymentId" value={existingRow.id} />
+        ) : null}
 
-      {sameMonthExistingMinor > 0 ? (
-        <div
-          role="alert"
-          className="flex items-start gap-2 border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-900 dark:text-amber-200"
-        >
-          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600" />
-          <span>
-            Note: <strong>£{(sameMonthExistingMinor / 100).toFixed(2)}</strong>{" "}
-            was already recorded for{" "}
-            <strong>{selectedUnit?.unitLabel}</strong> in{" "}
-            <strong>{formatMonthYear(paymentYm)}</strong>. Check before saving
-            so you don&apos;t record it twice.
-          </span>
-        </div>
-      ) : null}
+        {sameMonthExistingMinor > 0 ? (
+          <div
+            role="alert"
+            className="flex items-start gap-2 border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-900 dark:text-amber-200"
+          >
+            <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600" />
+            <span>
+              Note:{" "}
+              <strong>£{(sameMonthExistingMinor / 100).toFixed(2)}</strong> was
+              already recorded for <strong>{selectedUnit?.unitLabel}</strong> in{" "}
+              <strong>{formatMonthYear(paymentYm)}</strong>. Check before saving
+              so you don&apos;t record it twice.
+            </span>
+          </div>
+        ) : null}
 
-      <div className="space-y-1.5">
-        <Label htmlFor="pay-unit">Flat / Unit</Label>
-        <AppSelect
-          id="pay-unit"
-          name="unitId"
-          value={selectedUnitId}
-          placeholder="No rental units available"
-          onValueChange={handleUnitChange}
-          groups={buildPaymentUnitGroups(units, tenancies, properties)}
-        />
-        <p className="text-[11px] text-muted-foreground">
-          Current tenant:{" "}
-          <strong className="text-foreground">
-            {activeTenancy ? activeTenancy.displayName : "Vacant Unit (Void)"}
-          </strong>
-        </p>
-      </div>
-
-      <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label htmlFor="pay-date">Payment Date</Label>
+          <Label htmlFor="pay-unit">Flat / Unit</Label>
+          <AppSelect
+            id="pay-unit"
+            name="unitId"
+            value={selectedUnitId}
+            placeholder="No rental units available"
+            onValueChange={handleUnitChange}
+            groups={buildPaymentUnitGroups(units, tenancies, properties)}
+          />
+          <p className="text-[11px] text-muted-foreground">
+            Current tenant:{" "}
+            <strong className="text-foreground">
+              {activeTenancy ? activeTenancy.displayName : "Vacant Unit (Void)"}
+            </strong>
+          </p>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="pay-date">Payment Date</Label>
+            <Input
+              id="pay-date"
+              name="paymentDate"
+              type="date"
+              value={paymentDate}
+              onChange={(e) => setPaymentDate(e.target.value)}
+              required
+              className="font-mono"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="pay-amount">Amount (£)</Label>
+            <Input
+              id="pay-amount"
+              name="amountMajor"
+              type="number"
+              step="0.01"
+              min="0.01"
+              value={amountVal}
+              onChange={(e) => applyAmountChange(e.target.value)}
+              required
+              className="font-mono text-sm font-semibold"
+            />
+          </div>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="pay-commission">Commission (£)</Label>
+            <Input
+              id="pay-commission"
+              name="commissionMajor"
+              type="number"
+              step="0.01"
+              min="0"
+              value={commissionVal}
+              onChange={(e) => {
+                setSelectedPct(null)
+                setCommissionVal(e.target.value)
+                recomputeNet(amountVal, e.target.value)
+              }}
+              className="font-mono text-sm"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="pay-net">Nett (£)</Label>
+            <Input
+              id="pay-net"
+              name="netMajor"
+              type="number"
+              step="0.01"
+              min="0"
+              value={netVal}
+              onChange={(e) => setNetVal(e.target.value)}
+              className="font-mono text-sm font-semibold text-emerald-700 dark:text-emerald-400"
+            />
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-xs font-medium text-muted-foreground">
+            Commission %:
+          </span>
+          {APP_CONSTANTS.COMMISSION_PRESET_PCTS.map((pct) => (
+            <button
+              key={pct}
+              type="button"
+              onClick={() => {
+                setSelectedPct(pct)
+                const amt = Number(amountVal) || 0
+                const nextComm = ((amt * pct) / 100).toFixed(2)
+                setCommissionVal(nextComm)
+                recomputeNet(amountVal, nextComm)
+              }}
+              className={`border px-2.5 py-1 font-mono text-xs font-semibold transition-colors ${
+                selectedPct === pct
+                  ? "border-amber-600 bg-amber-600 text-white"
+                  : "border-border bg-muted/50 hover:bg-muted"
+              }`}
+            >
+              {pct}%
+            </button>
+          ))}
+        </div>
+
+        {selectedUnit && monthlyMinor > 0 ? (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-xs font-medium text-muted-foreground">
+              Quick fill:
+            </span>
+            <button
+              type="button"
+              onClick={() => applyAmountChange(formatMajorInput(monthlyMinor))}
+              className="border border-border bg-muted/50 px-2.5 py-1 font-mono text-xs hover:bg-muted"
+            >
+              1 Month (£{(monthlyMinor / 100).toFixed(2)})
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                applyAmountChange(
+                  formatMajorInput(Math.round(monthlyMinor / 2))
+                )
+              }
+              className="border border-border bg-muted/50 px-2.5 py-1 font-mono text-xs hover:bg-muted"
+            >
+              Half Month (£{(Math.round(monthlyMinor / 2) / 100).toFixed(2)})
+            </button>
+          </div>
+        ) : null}
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="pay-method">Payment Method</Label>
+            <AppSelect
+              id="pay-method"
+              name="paymentMethod"
+              defaultValue={existingRow?.paymentMethod ?? "bank_transfer"}
+              options={[
+                { value: "bank_transfer", label: "Bank Transfer" },
+                { value: "standing_order", label: "Standing Order" },
+                {
+                  value: "housing_benefit",
+                  label: "Housing Benefit / Universal Credit (UC)",
+                },
+                { value: "cash", label: "Cash" },
+                { value: "card", label: "Card" },
+                { value: "agency", label: "Letting Agency" },
+              ]}
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="pay-payer">Paid By</Label>
+            <AppSelect
+              id="pay-payer"
+              name="payerType"
+              defaultValue={existingRow?.payerType ?? "tenant"}
+              options={[
+                { value: "tenant", label: "Tenant Direct" },
+                {
+                  value: "benefit_authority",
+                  label: "Council / Universal Credit (UC)",
+                },
+                { value: "agent", label: "Letting Agent" },
+              ]}
+            />
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="pay-ref">Reference Number (Ref) — Optional</Label>
           <Input
-            id="pay-date"
-            name="paymentDate"
-            type="date"
-            value={paymentDate}
-            onChange={(e) => setPaymentDate(e.target.value)}
-            required
+            id="pay-ref"
+            name="referenceNo"
+            defaultValue={existingRow?.referenceNo ?? ""}
+            placeholder="e.g. RENT-2026-12-F1"
             className="font-mono"
           />
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="pay-amount">Amount (£)</Label>
-          <Input
-            id="pay-amount"
-            name="amountMajor"
-            type="number"
-            step="0.01"
-            min="0.01"
-            value={amountVal}
-            onChange={(e) => applyAmountChange(e.target.value)}
-            required
-            className="font-mono text-sm font-semibold"
-          />
-        </div>
-      </div>
-
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="space-y-1.5">
-          <Label htmlFor="pay-commission">Commission (£)</Label>
-          <Input
-            id="pay-commission"
-            name="commissionMajor"
-            type="number"
-            step="0.01"
-            min="0"
-            value={commissionVal}
-            onChange={(e) => {
-              setSelectedPct(null)
-              setCommissionVal(e.target.value)
-              recomputeNet(amountVal, e.target.value)
-            }}
-            className="font-mono text-sm"
+          <Label htmlFor="pay-notes">Notes — Optional</Label>
+          <Textarea
+            id="pay-notes"
+            name="notes"
+            rows={2}
+            defaultValue={existingRow?.notes ?? ""}
+            placeholder="e.g. December monthly rent received via bank transfer"
           />
         </div>
 
-        <div className="space-y-1.5">
-          <Label htmlFor="pay-net">Nett (£)</Label>
-          <Input
-            id="pay-net"
-            name="netMajor"
-            type="number"
-            step="0.01"
-            min="0"
-            value={netVal}
-            onChange={(e) => setNetVal(e.target.value)}
-            className="font-mono text-sm font-semibold text-emerald-700 dark:text-emerald-400"
-          />
-        </div>
-      </div>
+        {state?.message && !state.ok ? (
+          <p className="text-xs text-destructive">{state.message}</p>
+        ) : null}
 
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-xs font-medium text-muted-foreground">
-          Commission %:
-        </span>
-        {APP_CONSTANTS.COMMISSION_PRESET_PCTS.map((pct) => (
-          <button
-            key={pct}
+        <DialogFooter className="flex-row gap-2 border-t px-0 pt-3">
+          <Button
             type="button"
-            onClick={() => {
-              setSelectedPct(pct)
-              const amt = Number(amountVal) || 0
-              const nextComm = ((amt * pct) / 100).toFixed(2)
-              setCommissionVal(nextComm)
-              recomputeNet(amountVal, nextComm)
-            }}
-            className={`border px-2.5 py-1 font-mono text-xs font-semibold transition-colors ${
-              selectedPct === pct
-                ? "border-amber-600 bg-amber-600 text-white"
-                : "border-border bg-muted/50 hover:bg-muted"
-            }`}
+            variant="outline"
+            disabled={pending}
+            onClick={onClose}
+            className="flex-1"
           >
-            {pct}%
-          </button>
-        ))}
-      </div>
-
-      {selectedUnit && monthlyMinor > 0 ? (
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-xs font-medium text-muted-foreground">
-            Quick fill:
-          </span>
-          <button
-            type="button"
-            onClick={() => applyAmountChange(formatMajorInput(monthlyMinor))}
-            className="border border-border bg-muted/50 px-2.5 py-1 font-mono text-xs hover:bg-muted"
-          >
-            1 Month (£{(monthlyMinor / 100).toFixed(2)})
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              applyAmountChange(formatMajorInput(Math.round(monthlyMinor / 2)))
-            }
-            className="border border-border bg-muted/50 px-2.5 py-1 font-mono text-xs hover:bg-muted"
-          >
-            Half Month (£{(Math.round(monthlyMinor / 2) / 100).toFixed(2)})
-          </button>
-        </div>
-      ) : null}
-
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="space-y-1.5">
-          <Label htmlFor="pay-method">Payment Method</Label>
-          <AppSelect
-            id="pay-method"
-            name="paymentMethod"
-            defaultValue={existingRow?.paymentMethod ?? "bank_transfer"}
-            options={[
-              { value: "bank_transfer", label: "Bank Transfer" },
-              { value: "standing_order", label: "Standing Order" },
-              {
-                value: "housing_benefit",
-                label: "Housing Benefit / Universal Credit (UC)",
-              },
-              { value: "cash", label: "Cash" },
-              { value: "card", label: "Card" },
-              { value: "agency", label: "Letting Agency" },
-            ]}
-          />
-        </div>
-
-        <div className="space-y-1.5">
-          <Label htmlFor="pay-payer">Paid By</Label>
-          <AppSelect
-            id="pay-payer"
-            name="payerType"
-            defaultValue={existingRow?.payerType ?? "tenant"}
-            options={[
-              { value: "tenant", label: "Tenant Direct" },
-              {
-                value: "benefit_authority",
-                label: "Council / Universal Credit (UC)",
-              },
-              { value: "agent", label: "Letting Agent" },
-            ]}
-          />
-        </div>
-      </div>
-
-      <div className="space-y-1.5">
-        <Label htmlFor="pay-ref">Reference Number (Ref) — Optional</Label>
-        <Input
-          id="pay-ref"
-          name="referenceNo"
-          defaultValue={existingRow?.referenceNo ?? ""}
-          placeholder="e.g. RENT-2026-12-F1"
-          className="font-mono"
-        />
-      </div>
-
-      <div className="space-y-1.5">
-        <Label htmlFor="pay-notes">Notes — Optional</Label>
-        <Textarea
-          id="pay-notes"
-          name="notes"
-          rows={2}
-          defaultValue={existingRow?.notes ?? ""}
-          placeholder="e.g. December monthly rent received via bank transfer"
-        />
-      </div>
-
-      {state?.message && !state.ok ? (
-        <p className="text-xs text-destructive">{state.message}</p>
-      ) : null}
-
-      <DialogFooter className="flex-row gap-2 border-t px-0 pt-3">
-        <Button
-          type="button"
-          variant="outline"
-          disabled={pending}
-          onClick={onClose}
-          className="flex-1"
-        >
-          Cancel
-        </Button>
-        <Button type="submit" disabled={pending} className="flex-1">
-          {pending
-            ? "Saving..."
-            : mode === "edit"
-              ? "Save Changes"
-              : "Save Income"}
-        </Button>
-      </DialogFooter>
+            Cancel
+          </Button>
+          <Button type="submit" disabled={pending} className="flex-1">
+            {pending
+              ? "Saving..."
+              : mode === "edit"
+                ? "Save Changes"
+                : "Save Income"}
+          </Button>
+        </DialogFooter>
       </fieldset>
     </form>
   )

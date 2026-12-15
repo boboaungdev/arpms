@@ -229,7 +229,7 @@ export default async function UnitDetailPage({
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <Card size="sm">
           <CardContent className="space-y-1 py-1">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <div className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
               Monthly Rent (PCM)
             </div>
             <div className="font-mono text-lg font-semibold tabular-nums">
@@ -245,7 +245,7 @@ export default async function UnitDetailPage({
 
         <Card size="sm">
           <CardContent className="space-y-1 py-1">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <div className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
               Total Income ({ctx.taxYear.label})
             </div>
             <div className="font-mono text-lg font-semibold text-emerald-600 tabular-nums dark:text-emerald-400">
@@ -264,7 +264,7 @@ export default async function UnitDetailPage({
 
         <Card size="sm">
           <CardContent className="space-y-1 py-1">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <div className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
               Expenses &amp; Tax ({ctx.taxYear.label})
             </div>
             <div className="font-mono text-lg font-semibold text-rose-600 tabular-nums dark:text-rose-400">
@@ -282,7 +282,7 @@ export default async function UnitDetailPage({
 
         <Card size="sm">
           <CardContent className="space-y-1 py-1">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <div className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
               Net Profit ({ctx.taxYear.label})
             </div>
             <div
@@ -304,7 +304,7 @@ export default async function UnitDetailPage({
 
         <Card size="sm">
           <CardContent className="space-y-1 py-1">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <div className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
               Tenant Balance / Vacancy Loss (Void)
             </div>
             <div
@@ -336,7 +336,9 @@ export default async function UnitDetailPage({
       {/* Tenancy Spells & Deposits */}
       <Card>
         <CardHeader className="border-b">
-          <CardTitle className="text-sm">Tenancy History &amp; Deposits</CardTitle>
+          <CardTitle className="text-sm">
+            Tenancy History &amp; Deposits
+          </CardTitle>
           <CardDescription className="text-xs">
             Each tenancy tracks its own Opening Balance, Charged Rent, Rent
             Paid, Closing Balance, and Deposit / Bond separately.

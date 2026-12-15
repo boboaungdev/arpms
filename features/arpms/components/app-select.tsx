@@ -88,13 +88,13 @@ export function AppSelect({
       ? internalValue
       : fallbackExternal
 
-  const currentInternal =
-    allOptions.some((o) => o.value === currentExternal)
-      ? toInternal(currentExternal)
-      : undefined
+  const currentInternal = allOptions.some((o) => o.value === currentExternal)
+    ? toInternal(currentExternal)
+    : undefined
 
   const matchedOption = allOptions.find((o) => o.value === currentExternal)
-  const selectedLabel = matchedOption?.selectedLabel ?? matchedOption?.label ?? ""
+  const selectedLabel =
+    matchedOption?.selectedLabel ?? matchedOption?.label ?? ""
 
   function handleChange(next: string | null) {
     const ext = toExternal(next)
@@ -156,7 +156,7 @@ export function AppSelect({
               <React.Fragment key={grp.label}>
                 {options.length > 0 || idx > 0 ? <SelectSeparator /> : null}
                 <SelectGroup>
-                  <SelectLabel className="bg-muted/60 px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-foreground/80">
+                  <SelectLabel className="bg-muted/60 px-2 py-1 text-[10px] font-semibold tracking-wider text-foreground/80 uppercase">
                     {grp.label}
                   </SelectLabel>
                   {grp.options.map((opt) => (

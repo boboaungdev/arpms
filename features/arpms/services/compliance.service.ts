@@ -34,9 +34,7 @@ export function buildComplianceViewsFromData(params: {
   const unitSet = params.allowedUnitIds ? new Set(params.allowedUnitIds) : null
   const allowedPropIds = unitSet
     ? new Set(
-        params.units
-          .filter((u) => unitSet.has(u.id))
-          .map((u) => u.propertyId)
+        params.units.filter((u) => unitSet.has(u.id)).map((u) => u.propertyId)
       )
     : null
   const propMap = new Map(params.properties.map((p) => [p.id, p]))
@@ -82,9 +80,7 @@ export function buildOperationalEntryViewsFromData(params: {
   const unitSet = params.allowedUnitIds ? new Set(params.allowedUnitIds) : null
   const allowedPropIds = unitSet
     ? new Set(
-        params.units
-          .filter((u) => unitSet.has(u.id))
-          .map((u) => u.propertyId)
+        params.units.filter((u) => unitSet.has(u.id)).map((u) => u.propertyId)
       )
     : null
   const propMap = new Map(params.properties.map((p) => [p.id, p]))

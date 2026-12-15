@@ -33,11 +33,7 @@ export function ConfirmDeleteDialog({
   trigger,
 }: {
   entityType:
-    | "property"
-    | "unit"
-    | "tenancy"
-    | "rent_payment"
-    | "operational_entry"
+    "property" | "unit" | "tenancy" | "rent_payment" | "operational_entry"
   entityId: string
   title: string
   description: string

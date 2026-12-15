@@ -288,7 +288,9 @@ export async function updateRentPaymentFields(
   return updated ? mapDbPayment(updated) : null
 }
 
-export async function deleteRentPaymentById(paymentId: string): Promise<boolean> {
+export async function deleteRentPaymentById(
+  paymentId: string
+): Promise<boolean> {
   const db = getDb()
   const deleted = await db
     .delete(rentPayments)

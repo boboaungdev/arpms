@@ -97,8 +97,10 @@ export async function updateTenancyFields(
 ): Promise<Tenancy | null> {
   const db = getDb()
   const updateData: Partial<typeof tenancies.$inferInsert> = {}
-  if (patch.tenantNames !== undefined) updateData.tenantNames = patch.tenantNames
-  if (patch.displayName !== undefined) updateData.displayName = patch.displayName
+  if (patch.tenantNames !== undefined)
+    updateData.tenantNames = patch.tenantNames
+  if (patch.displayName !== undefined)
+    updateData.displayName = patch.displayName
   if (patch.status !== undefined) updateData.status = patch.status
   if (patch.startDate !== undefined) updateData.startDate = patch.startDate
   if ("noticeLeaveDate" in patch) {

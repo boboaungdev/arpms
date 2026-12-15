@@ -1,8 +1,4 @@
-import type {
-  OperationalEntry,
-  RentPayment,
-  Tenancy,
-} from "./domain"
+import type { OperationalEntry, RentPayment, Tenancy } from "./domain"
 
 export interface WeeklyLedgerRow {
   chargeId: string

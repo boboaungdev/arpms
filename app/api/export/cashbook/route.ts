@@ -16,7 +16,10 @@ export async function GET(request: NextRequest) {
   }
   if (!canPrintReports(auth.user.role)) {
     return NextResponse.json(
-      { error: "Permission denied: Viewer accounts cannot export financial data." },
+      {
+        error:
+          "Permission denied: Viewer accounts cannot export financial data.",
+      },
       { status: 403 }
     )
   }

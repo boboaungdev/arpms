@@ -88,7 +88,7 @@ export function ActionToastProvider({
                 <Link
                   href={toast.actionHref}
                   onClick={dismissToast}
-                  className="inline-flex h-9 items-center gap-1.5 bg-emerald-700 px-3 text-xs font-bold uppercase text-white hover:bg-emerald-800"
+                  className="inline-flex h-9 items-center gap-1.5 bg-emerald-700 px-3 text-xs font-bold text-white uppercase hover:bg-emerald-800"
                 >
                   {toast.actionLabel}
                   <ArrowRight className="size-3.5" />

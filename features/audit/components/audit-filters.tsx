@@ -51,7 +51,7 @@ export function AuditLogFilters({
               htmlFor="audit-search"
               icon={Search}
               iconClassName="text-blue-700"
-              className="flex items-center gap-1.5 text-xs font-bold uppercase text-slate-700"
+              className="flex items-center gap-1.5 text-xs font-bold text-slate-700 uppercase"
             >
               Search
             </PmsFieldLabel>
@@ -80,7 +80,7 @@ export function AuditLogFilters({
             htmlFor="audit-actor"
             icon={User}
             iconClassName="text-indigo-700"
-            className="flex items-center gap-1.5 text-xs font-bold uppercase text-slate-700"
+            className="flex items-center gap-1.5 text-xs font-bold text-slate-700 uppercase"
           >
             User
           </PmsFieldLabel>
@@ -104,14 +104,16 @@ export function AuditLogFilters({
             htmlFor="audit-entity"
             icon={Layers}
             iconClassName="text-indigo-700"
-            className="flex items-center gap-1.5 text-xs font-bold uppercase text-slate-700"
+            className="flex items-center gap-1.5 text-xs font-bold text-slate-700 uppercase"
           >
             Section
           </PmsFieldLabel>
           <select
             id="audit-entity"
             value={activeEntity}
-            onChange={(e) => pushFilter({ entity: e.target.value || undefined })}
+            onChange={(e) =>
+              pushFilter({ entity: e.target.value || undefined })
+            }
             className="mt-1 h-11 w-full border-2 border-slate-400 bg-white px-3 text-base font-bold text-slate-900"
           >
             <option value="">All Sections</option>
@@ -131,7 +133,7 @@ export function AuditLogFilters({
               htmlFor="audit-action"
               icon={Activity}
               iconClassName="text-indigo-700"
-              className="flex items-center gap-1.5 text-xs font-bold uppercase text-slate-700"
+              className="flex items-center gap-1.5 text-xs font-bold text-slate-700 uppercase"
             >
               Action
             </PmsFieldLabel>

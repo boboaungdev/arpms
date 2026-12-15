@@ -57,11 +57,7 @@ export const updateCompanyProfileSchema = z.object({
     .trim()
     .max(240, "Address cannot exceed 240 characters.")
     .default(""),
-  phone: z
-    .string()
-    .trim()
-    .max(50, "Phone number is too long.")
-    .default(""),
+  phone: z.string().trim().max(50, "Phone number is too long.").default(""),
   email: z
     .string()
     .trim()

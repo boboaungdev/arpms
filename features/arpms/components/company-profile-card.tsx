@@ -22,11 +22,7 @@ import { PmsFieldLabel } from "@/features/arpms/components/pms-field-label"
 import type { ActionResult } from "@/features/arpms/types/actions"
 import type { CompanyProfile } from "@/features/arpms/types/domain"
 
-export function CompanyProfileCard({
-  profile,
-}: {
-  profile: CompanyProfile
-}) {
+export function CompanyProfileCard({ profile }: { profile: CompanyProfile }) {
   const router = useRouter()
   const { showToast } = useActionToast()
 
@@ -65,7 +61,7 @@ export function CompanyProfileCard({
           </div>
         </div>
         {profile.updatedBy ? (
-          <span className="border border-slate-300 bg-white px-2.5 py-1 font-mono text-xs font-bold uppercase text-slate-700">
+          <span className="border border-slate-300 bg-white px-2.5 py-1 font-mono text-xs font-bold text-slate-700 uppercase">
             UPDATED BY {profile.updatedBy}
           </span>
         ) : null}
@@ -105,7 +101,7 @@ export function CompanyProfileCard({
                 minLength={1}
                 maxLength={6}
                 required
-                className="h-12 w-full border-2 border-slate-400 bg-white px-3 font-mono text-base font-bold uppercase text-slate-900"
+                className="h-12 w-full border-2 border-slate-400 bg-white px-3 font-mono text-base font-bold text-slate-900 uppercase"
               />
             </div>
 

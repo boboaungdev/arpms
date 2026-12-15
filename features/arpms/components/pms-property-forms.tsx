@@ -40,11 +40,7 @@ import type {
 import { getReferenceTodayIso } from "@/lib/format/date"
 import { formatMajorInput } from "@/lib/format/money"
 
-export function PmsPropertyForm({
-  property,
-}: {
-  property?: Property
-}) {
+export function PmsPropertyForm({ property }: { property?: Property }) {
   const router = useRouter()
   const { showToast } = useActionToast()
   const isEdit = Boolean(property)
@@ -268,7 +264,11 @@ export function PmsFlatForm({
       <form action={formAction}>
         <fieldset disabled={pending} className="space-y-4 disabled:opacity-65">
           {unit ? <input type="hidden" name="unitId" value={unit.id} /> : null}
-          <input type="hidden" name="unitType" value={unit?.unitType ?? "flat"} />
+          <input
+            type="hidden"
+            name="unitType"
+            value={unit?.unitType ?? "flat"}
+          />
           <input
             type="hidden"
             name="floor"
@@ -471,9 +471,7 @@ export function PmsTenantForm({
 
           <div
             className={`grid gap-4 ${
-              tenancy
-                ? "sm:grid-cols-3"
-                : "sm:grid-cols-2 lg:grid-cols-4"
+              tenancy ? "sm:grid-cols-3" : "sm:grid-cols-2 lg:grid-cols-4"
             }`}
           >
             {!tenancy ? (

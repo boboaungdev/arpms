@@ -125,7 +125,8 @@ export function listYearMonthsInRange(
   if (!isValidIsoDate(startDate) || !isValidIsoDate(endDate)) return []
   const startMonth = startOfMonth(parseISO(startDate))
   const endMonth = startOfMonth(parseISO(endDate))
-  const out: Array<{ yearMonth: string; shortLabel: string; label: string }> = []
+  const out: Array<{ yearMonth: string; shortLabel: string; label: string }> =
+    []
   let cursor = startMonth
   while (cursor <= endMonth && out.length < maxMonths) {
     out.push({
@@ -150,7 +151,8 @@ export function resolvePeriodRange(params: {
   const todayIso = getReferenceTodayIso()
   const defaultYm = getCurrentYearMonth()
   const defaultWeek = getCurrentWeekStartIso()
-  const defaultYearValue = params.fallbackTaxYear?.id ?? String(new Date().getFullYear())
+  const defaultYearValue =
+    params.fallbackTaxYear?.id ?? String(new Date().getFullYear())
 
   const rawMode = params.mode
   const mode: PeriodMode =
@@ -205,7 +207,9 @@ export function resolvePeriodRange(params: {
         yearValue: safeYearVal,
       }
     }
-    const fyStartYear = Number(params.fallbackTaxYear?.startDate.slice(0, 4)) || getCurrentUkTaxYearStartYear()
+    const fyStartYear =
+      Number(params.fallbackTaxYear?.startDate.slice(0, 4)) ||
+      getCurrentUkTaxYearStartYear()
     const startDate = `${fyStartYear}-04-01`
     const endDate = `${fyStartYear + 1}-03-31`
     return {
@@ -215,7 +219,9 @@ export function resolvePeriodRange(params: {
       label: params.fallbackTaxYear?.label
         ? `${params.fallbackTaxYear.label} (Apr ${fyStartYear} – Mar ${fyStartYear + 1})`
         : `Apr ${fyStartYear} – Mar ${fyStartYear + 1}`,
-      shortLabel: params.fallbackTaxYear?.label ?? `${fyStartYear}–${String(fyStartYear + 1).slice(-2)}`,
+      shortLabel:
+        params.fallbackTaxYear?.label ??
+        `${fyStartYear}–${String(fyStartYear + 1).slice(-2)}`,
       yearMonth: safeYm,
       weekStart: safeWeek,
       yearValue: safeYearVal,
@@ -324,7 +330,9 @@ export interface UkTaxYearMonth {
   label: string // e.g. "April 2020"
 }
 
-export function getCurrentUkTaxYearStartYear(referenceDate = new Date()): number {
+export function getCurrentUkTaxYearStartYear(
+  referenceDate = new Date()
+): number {
   const year = referenceDate.getUTCFullYear()
   const month = referenceDate.getUTCMonth() + 1 // 1..12
   return month >= 4 ? year : year - 1
@@ -385,7 +393,10 @@ export function snapToThursdayWcomm(isoDate: string): string {
 
 export function daysUntilDate(targetIso: string, fromIso?: string): number {
   if (!isValidIsoDate(targetIso)) return 999
-  const base = fromIso && isValidIsoDate(fromIso) ? parseISO(fromIso) : parseISO(getReferenceTodayIso())
+  const base =
+    fromIso && isValidIsoDate(fromIso)
+      ? parseISO(fromIso)
+      : parseISO(getReferenceTodayIso())
   return differenceInCalendarDays(parseISO(targetIso), base)
 }
 

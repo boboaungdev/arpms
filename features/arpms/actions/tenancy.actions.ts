@@ -45,7 +45,8 @@ export async function moveInTenancyAction(
     billingCadence: cleanStr(formData.get("billingCadence")) || "pcm",
     openingBalanceMajor: formData.get("openingBalanceMajor") || 0,
     depositMajor: formData.get("depositMajor") || 0,
-    depositHolder: cleanStr(formData.get("depositHolder")) || "Landlord Deposit",
+    depositHolder:
+      cleanStr(formData.get("depositHolder")) || "Landlord Deposit",
     paymentSource: cleanStr(formData.get("paymentSource")) || "tenant",
     notes: cleanStr(formData.get("notes")) || undefined,
   })
@@ -91,10 +92,7 @@ export async function updateTenancyAction(
         : undefined,
     billingCadence: (rawCadence || undefined) as BillingCadence | undefined,
     paymentSource: (rawSource || undefined) as
-      | "tenant"
-      | "housing_benefit"
-      | "mixed"
-      | undefined,
+      "tenant" | "housing_benefit" | "mixed" | undefined,
     depositMajor:
       depositVal !== null && String(depositVal).trim() !== ""
         ? depositVal

@@ -49,7 +49,11 @@ export const moveInTenancySchema = z
 
 export const updateTenancySchema = z.object({
   tenancyId: z.string().trim().min(1, "Tenancy ID is required.").max(128),
-  tenantNamesRaw: z.string().trim().min(2, "Tenant name(s) are required.").max(200),
+  tenantNamesRaw: z
+    .string()
+    .trim()
+    .min(2, "Tenant name(s) are required.")
+    .max(200),
   status: z.enum(["active", "notice_given", "ended"]),
   startDate: z
     .string()
@@ -84,7 +88,9 @@ export const updateTenancySchema = z.object({
 
 export const vacateUnitSchema = z.object({
   tenancyId: z.string().trim().min(1, "Tenancy ID is required.").max(128),
-  leaveDateIso: z.string().refine(isValidIsoDate, "Valid checkout date required."),
+  leaveDateIso: z
+    .string()
+    .refine(isValidIsoDate, "Valid checkout date required."),
 })
 
 export const deleteTenancySchema = z.object({

@@ -71,8 +71,7 @@ export function PmsExpenseForm({
   const router = useRouter()
   const { showToast } = useActionToast()
 
-  const initialPropertyId =
-    existingEntry?.propertyId ?? defaultPropertyId ?? ""
+  const initialPropertyId = existingEntry?.propertyId ?? defaultPropertyId ?? ""
   const initialUnitChoice = existingEntry
     ? existingEntry.unitId || "WHOLE"
     : defaultUnitId

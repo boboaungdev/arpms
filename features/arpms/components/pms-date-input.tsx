@@ -27,7 +27,10 @@ const MONTH_NAMES = [
 
 const WEEKDAY_LABELS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"] as const
 
-function buildMonthCells(year: number, monthIndex: number): Array<string | null> {
+function buildMonthCells(
+  year: number,
+  monthIndex: number
+): Array<string | null> {
   const firstDay = new Date(year, monthIndex, 1)
   const jsWeekday = firstDay.getDay() // 0 = Sun
   const mondayOffset = (jsWeekday + 6) % 7
@@ -113,7 +116,9 @@ export function PmsDateInput({
     disableFuture && parsedFromText && parsedFromText > todayIso
   )
   const isFormatError = Boolean(
-    text.trim().length > 0 && !parsedFromText && (touched || text.trim().length >= 8)
+    text.trim().length > 0 &&
+    !parsedFromText &&
+    (touched || text.trim().length >= 8)
   )
 
   function handleTextChange(raw: string) {
@@ -252,7 +257,7 @@ export function PmsDateInput({
             {WEEKDAY_LABELS.map((wd) => (
               <div
                 key={wd}
-                className="py-1 text-xs font-bold uppercase text-slate-600"
+                className="py-1 text-xs font-bold text-slate-600 uppercase"
               >
                 {wd}
               </div>

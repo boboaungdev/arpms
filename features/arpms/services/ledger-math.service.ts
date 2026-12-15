@@ -60,8 +60,7 @@ export function buildUnitSnapshotFromData(params: {
   const tenancyMap = new Map(unitTenancies.map((t) => [t.id, t]))
 
   const todayIso = getReferenceTodayIso()
-  const dueCutoffIso =
-    taxYear.endDate < todayIso ? taxYear.endDate : todayIso
+  const dueCutoffIso = taxYear.endDate < todayIso ? taxYear.endDate : todayIso
 
   const charges = weeklyCharges
     .filter(
@@ -108,7 +107,7 @@ export function buildUnitSnapshotFromData(params: {
       voidWeeksCount += 1
       voidExpectedMinorGbp += chg.expectedRentMinorGbp
       const baseVoid =
-        voidRunning === null ? chg.legacyVoidCarryMinorGbp ?? 0 : voidRunning
+        voidRunning === null ? (chg.legacyVoidCarryMinorGbp ?? 0) : voidRunning
       voidRunning = baseVoid + weeklyDiffMinorGbp
 
       return {
@@ -189,7 +188,7 @@ export function buildUnitSnapshotFromData(params: {
   const activeTenancy = getActiveTenancyForUnit(tenancies, unit.id)
   const latestCharge = charges.at(-1)
   const latestChargeTenancy = latestCharge?.tenancyId
-    ? tenancyMap.get(latestCharge.tenancyId) ?? null
+    ? (tenancyMap.get(latestCharge.tenancyId) ?? null)
     : null
 
   let occupancyStatus: UnitSnapshotView["occupancyStatus"] = "vacant"
@@ -203,8 +202,8 @@ export function buildUnitSnapshotFromData(params: {
     : "Empty (Vacant)"
 
   const activeBalanceMinorGbp = activeTenancy
-    ? tenancyRunningBalance.get(activeTenancy.id) ??
-      activeTenancy.openingBalanceMinorGbp
+    ? (tenancyRunningBalance.get(activeTenancy.id) ??
+      activeTenancy.openingBalanceMinorGbp)
     : 0
 
   const activeArrearsMinorGbp =

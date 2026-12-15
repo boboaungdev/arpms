@@ -21,7 +21,11 @@ import {
 } from "@/features/arpms/components/financial-entry-dialog"
 import { EditRentPaymentDialog } from "@/features/arpms/components/record-payment-dialog"
 import { CATEGORY_LABELS } from "@/features/arpms/types/categories"
-import type { Property, RentalUnit, Tenancy } from "@/features/arpms/types/domain"
+import type {
+  Property,
+  RentalUnit,
+  Tenancy,
+} from "@/features/arpms/types/domain"
 import type { BusinessLedgerRow } from "@/features/arpms/types/portfolio"
 import { formatDisplayDate } from "@/lib/format/date"
 import { formatMoneyFromGbp } from "@/lib/format/money"
@@ -106,7 +110,9 @@ export function BusinessCashbookTable({
     })
   }, [rows, kindFilter, actorFilter, search])
 
-  const hasFilters = Boolean(search || kindFilter !== "all" || actorFilter !== "all")
+  const hasFilters = Boolean(
+    search || kindFilter !== "all" || actorFilter !== "all"
+  )
 
   return (
     <div className="space-y-3">
@@ -179,7 +185,9 @@ export function BusinessCashbookTable({
               <TableHead>Reference (Ref), Payee &amp; Notes</TableHead>
               <TableHead>Recorded By</TableHead>
               <TableHead className="text-right">Amount</TableHead>
-              {canEdit ? <TableHead className="w-20 text-right">Actions</TableHead> : null}
+              {canEdit ? (
+                <TableHead className="w-20 text-right">Actions</TableHead>
+              ) : null}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -190,8 +198,8 @@ export function BusinessCashbookTable({
                   className="py-10 text-center text-xs text-muted-foreground"
                 >
                   No transactions match this period and filter. Click{" "}
-                  <strong>Add Income / Expense / Tax</strong> to log an entry for
-                  any past or current date.
+                  <strong>Add Income / Expense / Tax</strong> to log an entry
+                  for any past or current date.
                 </TableCell>
               </TableRow>
             ) : (
@@ -225,7 +233,7 @@ export function BusinessCashbookTable({
                         {row.paymentMethod.replace("_", " ")}
                       </div>
                     </TableCell>
-                    <TableCell className="max-w-[260px] whitespace-normal text-[11px] text-muted-foreground">
+                    <TableCell className="max-w-[260px] text-[11px] whitespace-normal text-muted-foreground">
                       <div>
                         {row.party ? (
                           <span className="font-medium text-foreground">
@@ -245,7 +253,10 @@ export function BusinessCashbookTable({
                       ) : null}
                     </TableCell>
                     <TableCell className="font-mono text-[11px]">
-                      <Badge variant="secondary" className="font-mono text-[10px]">
+                      <Badge
+                        variant="secondary"
+                        className="font-mono text-[10px]"
+                      >
                         {row.createdBy}
                       </Badge>
                       {row.updatedBy && row.updatedBy !== row.createdBy ? (

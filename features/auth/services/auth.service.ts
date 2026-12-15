@@ -110,7 +110,10 @@ export async function loginWithCredentialsService(
     summary: hadPreviousSession
       ? `Signed in as ${publicUser.username} (replaced prior device session)`
       : `Signed in as ${publicUser.username}`,
-    metadata: { role: publicUser.role, replacedPriorSession: hadPreviousSession },
+    metadata: {
+      role: publicUser.role,
+      replacedPriorSession: hadPreviousSession,
+    },
   })
 
   return { ok: true, message: `Signed in as ${user.username}.` }

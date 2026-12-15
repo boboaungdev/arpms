@@ -17,10 +17,7 @@ import {
 } from "@/features/arpms/services/context.service"
 import { CATEGORY_LABELS } from "@/features/arpms/types/categories"
 import { requireSession } from "@/features/auth/services/session.service"
-import {
-  formatDisplayDate,
-  formatDisplayTime24,
-} from "@/lib/format/date"
+import { formatDisplayDate, formatDisplayTime24 } from "@/lib/format/date"
 import { formatMoneyFromGbp } from "@/lib/format/money"
 import { buildConsoleHref } from "@/lib/format/url"
 
@@ -207,7 +204,7 @@ export default async function RecordsListPage({
       {/* 4 Big Totals */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="border-2 border-emerald-700 bg-white p-4">
-          <div className="text-xs font-bold uppercase text-slate-600">
+          <div className="text-xs font-bold text-slate-600 uppercase">
             Income ({incomeRows.length})
           </div>
           <div className="mt-1 font-mono text-2xl font-bold text-emerald-700 tabular-nums sm:text-3xl">
@@ -215,7 +212,7 @@ export default async function RecordsListPage({
           </div>
         </div>
         <div className="border-2 border-amber-600 bg-white p-4">
-          <div className="text-xs font-bold uppercase text-slate-600">
+          <div className="text-xs font-bold text-slate-600 uppercase">
             Commission
           </div>
           <div className="mt-1 font-mono text-2xl font-bold text-amber-700 tabular-nums sm:text-3xl">
@@ -223,7 +220,7 @@ export default async function RecordsListPage({
           </div>
         </div>
         <div className="border-2 border-red-700 bg-white p-4">
-          <div className="text-xs font-bold uppercase text-slate-600">
+          <div className="text-xs font-bold text-slate-600 uppercase">
             Expense ({expenseRows.length})
           </div>
           <div className="mt-1 font-mono text-2xl font-bold text-red-700 tabular-nums sm:text-3xl">
@@ -231,9 +228,7 @@ export default async function RecordsListPage({
           </div>
         </div>
         <div className="border-2 border-blue-700 bg-white p-4">
-          <div className="text-xs font-bold uppercase text-slate-600">
-            Nett
-          </div>
+          <div className="text-xs font-bold text-slate-600 uppercase">Nett</div>
           <div
             className={`mt-1 font-mono text-2xl font-bold tabular-nums sm:text-3xl ${
               totalNettMinor >= 0 ? "text-blue-700" : "text-red-700"
@@ -259,7 +254,7 @@ export default async function RecordsListPage({
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
                       <span
-                        className={`px-2 py-0.5 text-xs font-bold uppercase text-white ${
+                        className={`px-2 py-0.5 text-xs font-bold text-white uppercase ${
                           row.kind === "income"
                             ? "bg-emerald-700"
                             : "bg-red-700"
@@ -331,25 +326,25 @@ export default async function RecordsListPage({
           <table className="w-full border-collapse text-left">
             <thead>
               <tr className="border-b-2 border-slate-300 bg-slate-100">
-                <th className="p-2.5 text-xs font-bold uppercase text-slate-900 lg:p-3 lg:text-sm">
+                <th className="p-2.5 text-xs font-bold text-slate-900 uppercase lg:p-3 lg:text-sm">
                   DATE
                 </th>
-                <th className="p-2.5 text-xs font-bold uppercase text-slate-900 lg:p-3 lg:text-sm">
+                <th className="p-2.5 text-xs font-bold text-slate-900 uppercase lg:p-3 lg:text-sm">
                   TYPE
                 </th>
-                <th className="p-2.5 text-xs font-bold uppercase text-slate-900 lg:p-3 lg:text-sm">
+                <th className="p-2.5 text-xs font-bold text-slate-900 uppercase lg:p-3 lg:text-sm">
                   DETAILS
                 </th>
-                <th className="p-2.5 text-right text-xs font-bold uppercase text-slate-900 lg:p-3 lg:text-sm">
+                <th className="p-2.5 text-right text-xs font-bold text-slate-900 uppercase lg:p-3 lg:text-sm">
                   AMOUNT
                 </th>
-                <th className="p-2.5 text-right text-xs font-bold uppercase text-slate-900 lg:p-3 lg:text-sm">
+                <th className="p-2.5 text-right text-xs font-bold text-slate-900 uppercase lg:p-3 lg:text-sm">
                   COMM
                 </th>
-                <th className="p-2.5 text-right text-xs font-bold uppercase text-slate-900 lg:p-3 lg:text-sm">
+                <th className="p-2.5 text-right text-xs font-bold text-slate-900 uppercase lg:p-3 lg:text-sm">
                   NETT
                 </th>
-                <th className="p-2.5 text-right text-xs font-bold uppercase text-slate-900 lg:p-3 lg:text-sm">
+                <th className="p-2.5 text-right text-xs font-bold text-slate-900 uppercase lg:p-3 lg:text-sm">
                   ACTIONS
                 </th>
               </tr>
@@ -366,7 +361,10 @@ export default async function RecordsListPage({
                 </tr>
               ) : (
                 pagedRows.map((row) => (
-                  <tr key={`${row.kind}-${row.id}`} className="hover:bg-slate-50">
+                  <tr
+                    key={`${row.kind}-${row.id}`}
+                    className="hover:bg-slate-50"
+                  >
                     <td className="p-2.5 font-mono whitespace-nowrap lg:p-3">
                       <div className="text-sm font-bold text-slate-900 lg:text-base">
                         {formatDisplayDate(row.entryDate)}
@@ -377,7 +375,7 @@ export default async function RecordsListPage({
                     </td>
                     <td className="p-2.5 lg:p-3">
                       <span
-                        className={`inline-block px-2 py-1 text-xs font-bold uppercase text-white ${
+                        className={`inline-block px-2 py-1 text-xs font-bold text-white uppercase ${
                           row.kind === "income"
                             ? "bg-emerald-700"
                             : "bg-red-700"
@@ -457,7 +455,9 @@ export default async function RecordsListPage({
               type: recordType,
               mode: ctx.period.mode,
               month:
-                ctx.period.mode === "monthly" ? ctx.period.yearMonth : undefined,
+                ctx.period.mode === "monthly"
+                  ? ctx.period.yearMonth
+                  : undefined,
               from:
                 ctx.period.mode === "custom" ? ctx.period.startDate : undefined,
               to: ctx.period.mode === "custom" ? ctx.period.endDate : undefined,

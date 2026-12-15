@@ -19,7 +19,11 @@ export function PmsHeader({
   return (
     <header className="no-print sticky top-0 z-30 border-b-2 border-slate-300 bg-white px-3 py-2.5 shadow-xs sm:px-6 sm:py-3">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2.5 sm:gap-3">
-        <Link href="/" prefetch className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+        <Link
+          href="/"
+          prefetch
+          className="flex min-w-0 items-center gap-2.5 sm:gap-3"
+        >
           <Image
             src="/logo.png"
             alt={companyName}

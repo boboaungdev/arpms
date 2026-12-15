@@ -9,10 +9,7 @@ import type {
   CompanyProfile,
 } from "@/features/arpms/types/domain"
 import { getDb } from "@/lib/db/client"
-import {
-  automationRules,
-  companyProfiles,
-} from "@/lib/db/schemas/settings"
+import { automationRules, companyProfiles } from "@/lib/db/schemas/settings"
 import { pickActiveTaxYear } from "@/lib/format/date"
 import {
   findAllComplianceRecords,

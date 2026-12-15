@@ -168,13 +168,15 @@ export function TeamManagementCard({
                     <div className="font-mono text-lg font-bold text-slate-900">
                       {u.username}{" "}
                       {isSelf ? (
-                        <span className="ml-1 border border-blue-700 bg-blue-50 px-2 py-0.5 text-xs font-bold uppercase text-blue-800">
+                        <span className="ml-1 border border-blue-700 bg-blue-50 px-2 py-0.5 text-xs font-bold text-blue-800 uppercase">
                           YOU
                         </span>
                       ) : null}
                     </div>
-                    <div className="text-xs font-bold uppercase text-slate-600">
-                      {u.hasActiveSession ? "Online (1 Active Device)" : "Offline"}
+                    <div className="text-xs font-bold text-slate-600 uppercase">
+                      {u.hasActiveSession
+                        ? "Online (1 Active Device)"
+                        : "Offline"}
                     </div>
                   </div>
 
@@ -185,7 +187,7 @@ export function TeamManagementCard({
                     onChange={(e) =>
                       handleRoleChange(u.id, e.target.value as UserRole)
                     }
-                    className="h-10 border-2 border-slate-300 bg-white px-3 text-sm font-bold uppercase text-slate-900 disabled:opacity-60"
+                    className="h-10 border-2 border-slate-300 bg-white px-3 text-sm font-bold text-slate-900 uppercase disabled:opacity-60"
                   >
                     <option value="admin">ADMIN</option>
                     <option value="owner">OWNER</option>
@@ -196,9 +198,7 @@ export function TeamManagementCard({
                   <button
                     type="button"
                     disabled={pending}
-                    onClick={() =>
-                      setActivePanel({ type: "rename", user: u })
-                    }
+                    onClick={() => setActivePanel({ type: "rename", user: u })}
                     className="inline-flex h-10 items-center gap-1.5 bg-blue-700 px-3.5 text-sm font-bold text-white hover:bg-blue-800 disabled:opacity-60"
                   >
                     <UserPen className="size-4" />
@@ -291,7 +291,9 @@ function AddUserInlineForm({
     <form action={formAction}>
       <fieldset disabled={pending} className="space-y-4 disabled:opacity-65">
         <div className="flex items-center justify-between">
-          <div className="text-base font-bold text-slate-900">+ ADD NEW USER</div>
+          <div className="text-base font-bold text-slate-900">
+            + ADD NEW USER
+          </div>
           <button
             type="button"
             onClick={onCancel}
@@ -308,7 +310,7 @@ function AddUserInlineForm({
               htmlFor="new-user-name"
               icon={User}
               iconClassName="text-purple-700"
-              className="flex items-center gap-1.5 text-xs font-bold uppercase text-slate-700"
+              className="flex items-center gap-1.5 text-xs font-bold text-slate-700 uppercase"
             >
               Username
             </PmsFieldLabel>
@@ -327,7 +329,7 @@ function AddUserInlineForm({
               htmlFor="new-user-pw"
               icon={Lock}
               iconClassName="text-purple-700"
-              className="flex items-center gap-1.5 text-xs font-bold uppercase text-slate-700"
+              className="flex items-center gap-1.5 text-xs font-bold text-slate-700 uppercase"
             >
               Password (min {AUTH_CONSTANTS.MIN_PASSWORD_LENGTH})
             </PmsFieldLabel>
@@ -346,7 +348,7 @@ function AddUserInlineForm({
               htmlFor="new-user-role"
               icon={Shield}
               iconClassName="text-purple-700"
-              className="flex items-center gap-1.5 text-xs font-bold uppercase text-slate-700"
+              className="flex items-center gap-1.5 text-xs font-bold text-slate-700 uppercase"
             >
               Role
             </PmsFieldLabel>
@@ -421,7 +423,7 @@ function RenameUserInlineForm({
               htmlFor={`rename-${user.id}`}
               icon={UserPen}
               iconClassName="text-blue-700"
-              className="flex items-center gap-1.5 text-xs font-bold uppercase text-slate-700"
+              className="flex items-center gap-1.5 text-xs font-bold text-slate-700 uppercase"
             >
               New Username
             </PmsFieldLabel>
@@ -496,7 +498,7 @@ function ResetPasswordInlineForm({
               htmlFor={`pw-${user.id}`}
               icon={KeyRound}
               iconClassName="text-amber-700"
-              className="flex items-center gap-1.5 text-xs font-bold uppercase text-slate-700"
+              className="flex items-center gap-1.5 text-xs font-bold text-slate-700 uppercase"
             >
               New Password (min {AUTH_CONSTANTS.MIN_PASSWORD_LENGTH})
             </PmsFieldLabel>

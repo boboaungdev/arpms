@@ -19,11 +19,7 @@ export function PmsDeleteButton({
   label = "DELETE",
 }: {
   entityType:
-    | "property"
-    | "unit"
-    | "tenancy"
-    | "rent_payment"
-    | "operational_entry"
+    "property" | "unit" | "tenancy" | "rent_payment" | "operational_entry"
   entityId: string
   label?: string
 }) {

@@ -60,8 +60,9 @@ function validateRentPaymentAmounts(
   }
 }
 
-export const recordRentPaymentSchema =
-  rentPaymentBaseSchema.superRefine(validateRentPaymentAmounts)
+export const recordRentPaymentSchema = rentPaymentBaseSchema.superRefine(
+  validateRentPaymentAmounts
+)
 
 export const updateRentPaymentSchema = rentPaymentBaseSchema
   .extend({

@@ -48,7 +48,7 @@ export default async function AuditLogPage({
   const sp = await searchParams
 
   const activeActor = isOwner
-    ? pickParam(sp.actor) ?? ""
+    ? (pickParam(sp.actor) ?? "")
     : session.user.username
   const activeEntity = pickParam(sp.entity) ?? ""
   const activeAction = pickParam(sp.action) ?? ""
@@ -132,7 +132,7 @@ export default async function AuditLogPage({
                   {log.entityLabel}
                 </div>
                 <div className="text-sm text-slate-700">{log.summary}</div>
-                <div className="font-mono text-xs font-bold uppercase text-slate-600">
+                <div className="font-mono text-xs font-bold text-slate-600 uppercase">
                   BY {log.actorUsername} ({log.actorRole})
                 </div>
               </div>
@@ -145,19 +145,19 @@ export default async function AuditLogPage({
           <table className="w-full border-collapse text-left">
             <thead>
               <tr className="border-b-2 border-slate-300 bg-slate-50">
-                <th className="p-2.5 text-xs font-bold uppercase text-slate-900 lg:p-3 lg:text-sm">
+                <th className="p-2.5 text-xs font-bold text-slate-900 uppercase lg:p-3 lg:text-sm">
                   DATE &amp; TIME
                 </th>
-                <th className="p-2.5 text-xs font-bold uppercase text-slate-900 lg:p-3 lg:text-sm">
+                <th className="p-2.5 text-xs font-bold text-slate-900 uppercase lg:p-3 lg:text-sm">
                   USER
                 </th>
-                <th className="p-2.5 text-xs font-bold uppercase text-slate-900 lg:p-3 lg:text-sm">
+                <th className="p-2.5 text-xs font-bold text-slate-900 uppercase lg:p-3 lg:text-sm">
                   ACTION
                 </th>
-                <th className="p-2.5 text-xs font-bold uppercase text-slate-900 lg:p-3 lg:text-sm">
+                <th className="p-2.5 text-xs font-bold text-slate-900 uppercase lg:p-3 lg:text-sm">
                   TARGET
                 </th>
-                <th className="p-2.5 text-xs font-bold uppercase text-slate-900 lg:p-3 lg:text-sm">
+                <th className="p-2.5 text-xs font-bold text-slate-900 uppercase lg:p-3 lg:text-sm">
                   DETAILS
                 </th>
               </tr>
@@ -182,7 +182,7 @@ export default async function AuditLogPage({
                       <div className="font-mono text-sm font-bold text-slate-900 lg:text-base">
                         {log.actorUsername}
                       </div>
-                      <div className="font-mono text-xs font-bold uppercase text-slate-600">
+                      <div className="font-mono text-xs font-bold text-slate-600 uppercase">
                         {log.actorRole}
                       </div>
                     </td>

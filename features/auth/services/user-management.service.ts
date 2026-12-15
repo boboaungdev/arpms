@@ -36,7 +36,10 @@ export async function createUserService(
 ): Promise<AuthActionResult> {
   const existing = await findAuthUserByUsername(input.username)
   if (existing) {
-    return { ok: false, message: `Username "${input.username}" already exists.` }
+    return {
+      ok: false,
+      message: `Username "${input.username}" already exists.`,
+    }
   }
 
   const passwordHash = await hashPassword(input.password)
@@ -169,9 +172,7 @@ export async function adminUpdateUsernameService(
   }
 
   await recordAuditLog({
-    actor: isSelf
-      ? { ...actor, username: updated.username }
-      : actor,
+    actor: isSelf ? { ...actor, username: updated.username } : actor,
     action: "user_manage",
     entityType: "user",
     entityId: updated.id,

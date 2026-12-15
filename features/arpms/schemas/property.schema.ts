@@ -18,7 +18,12 @@ export const createPropertySchema = z.object({
 
 export const updatePropertySchema = createPropertySchema.extend({
   propertyId: z.string().trim().min(1, "Property ID is required.").max(128),
-  code: z.string().trim().min(2, "Property code is required.").max(24).optional(),
+  code: z
+    .string()
+    .trim()
+    .min(2, "Property code is required.")
+    .max(24)
+    .optional(),
 })
 
 export const deletePropertySchema = z.object({
@@ -53,7 +58,10 @@ function validateUnitRent(
   data: z.infer<typeof unitBaseSchema>,
   ctx: z.RefinementCtx
 ) {
-  if (data.monthlyRentMajor === undefined && data.weeklyRentMajor === undefined) {
+  if (
+    data.monthlyRentMajor === undefined &&
+    data.weeklyRentMajor === undefined
+  ) {
     ctx.addIssue({
       code: "custom",
       message: "Enter a monthly rent amount greater than 0.",

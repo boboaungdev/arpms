@@ -143,8 +143,7 @@ export async function setSessionCookieFromPayload(params: {
   const [cookieStore, headerStore] = await Promise.all([cookies(), headers()])
   const forwardedProto = headerStore.get("x-forwarded-proto")
   const origin = headerStore.get("origin") ?? ""
-  const isSecure =
-    forwardedProto === "https" || origin.startsWith("https://")
+  const isSecure = forwardedProto === "https" || origin.startsWith("https://")
 
   cookieStore.set(AUTH_COOKIE_NAME, token, {
     httpOnly: true,

@@ -370,7 +370,5 @@ export async function clearLoginAttempts(keys: string[]): Promise<void> {
   if (uniqueKeys.length === 0) return
 
   const db = getDb()
-  await db
-    .delete(loginAttempts)
-    .where(inArray(loginAttempts.key, uniqueKeys))
+  await db.delete(loginAttempts).where(inArray(loginAttempts.key, uniqueKeys))
 }

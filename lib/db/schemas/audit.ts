@@ -1,10 +1,4 @@
-import {
-  index,
-  jsonb,
-  pgTable,
-  text,
-  timestamp,
-} from "drizzle-orm/pg-core"
+import { index, jsonb, pgTable, text, timestamp } from "drizzle-orm/pg-core"
 
 import { authUsers } from "./auth"
 import { auditActionEnum, auditEntityEnum, userRoleEnum } from "./enums"

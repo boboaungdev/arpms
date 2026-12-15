@@ -166,11 +166,7 @@ export function EditFinancialEntryDialog({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger
         render={
-          <Button
-            size="xs"
-            variant="outline"
-            aria-label={`Edit ${row.title}`}
-          >
+          <Button size="xs" variant="outline" aria-label={`Edit ${row.title}`}>
             <Pencil className="size-3.5" />
             Edit
           </Button>
@@ -252,7 +248,10 @@ function FinancialEntryForm({
 
   function handlePropertyChange(nextPropId: string) {
     setPropertyId(nextPropId)
-    if (unitId && !units.some((u) => u.id === unitId && u.propertyId === nextPropId)) {
+    if (
+      unitId &&
+      !units.some((u) => u.id === unitId && u.propertyId === nextPropId)
+    ) {
       setUnitId("")
     }
   }
@@ -277,10 +276,10 @@ function FinancialEntryForm({
         showToast({
           message: res.message,
           detail: detailParts.join(" · ") || undefined,
-          actionHref: ym ? `/ledger?mode=monthly&month=${ym}` : "/ledger?mode=all",
-          actionLabel: ym
-            ? `View ${formatMonthYear(ym)}`
-            : "View in Cashbook",
+          actionHref: ym
+            ? `/ledger?mode=monthly&month=${ym}`
+            : "/ledger?mode=all",
+          actionLabel: ym ? `View ${formatMonthYear(ym)}` : "View in Cashbook",
         })
         onDone()
         router.refresh()
@@ -307,174 +306,178 @@ function FinancialEntryForm({
         viewportClassName="max-h-[calc(90dvh-11rem)]"
       >
         <div className="space-y-3.5 p-4">
+          {!hideKindTabs ? (
+            <div className="space-y-1.5">
+              <Label>Entry Type</Label>
+              <div className="grid grid-cols-4 gap-1.5">
+                {KIND_TABS.map((t) => (
+                  <button
+                    key={t.value}
+                    type="button"
+                    onClick={() => handleKindChange(t.value)}
+                    className={cn(
+                      "h-8 border text-xs font-medium transition-colors",
+                      kind === t.value
+                        ? t.activeClass
+                        : "border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground"
+                    )}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
 
-      {!hideKindTabs ? (
-        <div className="space-y-1.5">
-          <Label>Entry Type</Label>
-          <div className="grid grid-cols-4 gap-1.5">
-            {KIND_TABS.map((t) => (
-              <button
-                key={t.value}
-                type="button"
-                onClick={() => handleKindChange(t.value)}
-                className={cn(
-                  "h-8 border text-xs font-medium transition-colors",
-                  kind === t.value
-                    ? t.activeClass
-                    : "border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground"
-                )}
-              >
-                {t.label}
-              </button>
-            ))}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="fin-date">Date (Past or Current)</Label>
+              <Input
+                id="fin-date"
+                name="entryDate"
+                type="date"
+                defaultValue={defaultDate}
+                required
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="fin-category">Category</Label>
+              <AppSelect
+                id="fin-category"
+                name="category"
+                value={category}
+                onValueChange={(v) => setCategory(v as OperationalCategory)}
+                options={categoryOptions}
+              />
+            </div>
           </div>
-        </div>
-      ) : null}
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="space-y-1.5">
-          <Label htmlFor="fin-date">Date (Past or Current)</Label>
-          <Input
-            id="fin-date"
-            name="entryDate"
-            type="date"
-            defaultValue={defaultDate}
-            required
-          />
-        </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="fin-prop">Property</Label>
+              <AppSelect
+                id="fin-prop"
+                name="propertyId"
+                value={propertyId}
+                onValueChange={handlePropertyChange}
+                options={properties.map((p) => ({
+                  value: p.id,
+                  label: p.name,
+                }))}
+              />
+            </div>
 
-        <div className="space-y-1.5">
-          <Label htmlFor="fin-category">Category</Label>
-          <AppSelect
-            id="fin-category"
-            name="category"
-            value={category}
-            onValueChange={(v) => setCategory(v as OperationalCategory)}
-            options={categoryOptions}
-          />
-        </div>
-      </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="fin-unit">Unit (Optional)</Label>
+              <AppSelect
+                id="fin-unit"
+                name="unitId"
+                value={unitId}
+                onValueChange={setUnitId}
+                options={[
+                  { value: "", label: "Whole Property" },
+                  ...propertyUnits.map((u) => ({
+                    value: u.id,
+                    label: u.unitLabel,
+                  })),
+                ]}
+              />
+            </div>
+          </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="space-y-1.5">
-          <Label htmlFor="fin-prop">Property</Label>
-          <AppSelect
-            id="fin-prop"
-            name="propertyId"
-            value={propertyId}
-            onValueChange={handlePropertyChange}
-            options={properties.map((p) => ({ value: p.id, label: p.name }))}
-          />
-        </div>
-
-        <div className="space-y-1.5">
-          <Label htmlFor="fin-unit">Unit (Optional)</Label>
-          <AppSelect
-            id="fin-unit"
-            name="unitId"
-            value={unitId}
-            onValueChange={setUnitId}
-            options={[
-              { value: "", label: "Whole Property" },
-              ...propertyUnits.map((u) => ({
-                value: u.id,
-                label: u.unitLabel,
-              })),
-            ]}
-          />
-        </div>
-      </div>
-
-      <div className="space-y-1.5">
-        <Label htmlFor="fin-title">Title / Description</Label>
-        <Input
-          id="fin-title"
-          name="title"
-          defaultValue={existingRow?.title ?? ""}
-          placeholder={
-            CATEGORY_PLACEHOLDERS[category]?.title ??
-            (kind === "income"
-              ? "e.g. Monthly Rent (PCM), Service Charge, Parking"
-              : kind === "tax"
-                ? "e.g. Corporation Tax, HMRC Income Tax, Council Tax"
-                : kind === "expense"
-                  ? "e.g. Boiler repair, Building insurance"
-                  : "e.g. Inspection handover note")
-          }
-          maxLength={160}
-          required
-        />
-      </div>
-
-      {kind !== "note" ? (
-        <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <Label htmlFor="fin-amount">Amount (£ GBP)</Label>
+            <Label htmlFor="fin-title">Title / Description</Label>
             <Input
-              id="fin-amount"
-              name="amountMajor"
-              type="number"
-              step="0.01"
-              min="0.01"
-              max="10000000"
-              defaultValue={
-                existingRow ? formatMajorInput(existingRow.amountMinorGbp) : ""
+              id="fin-title"
+              name="title"
+              defaultValue={existingRow?.title ?? ""}
+              placeholder={
+                CATEGORY_PLACEHOLDERS[category]?.title ??
+                (kind === "income"
+                  ? "e.g. Monthly Rent (PCM), Service Charge, Parking"
+                  : kind === "tax"
+                    ? "e.g. Corporation Tax, HMRC Income Tax, Council Tax"
+                    : kind === "expense"
+                      ? "e.g. Boiler repair, Building insurance"
+                      : "e.g. Inspection handover note")
               }
-              placeholder="0.00"
+              maxLength={160}
               required
             />
           </div>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="fin-method">Payment Method</Label>
-            <AppSelect
-              id="fin-method"
-              name="paymentMethod"
-              defaultValue={existingRow?.paymentMethod ?? "bank_transfer"}
-              options={PAYMENT_METHOD_OPTIONS}
-            />
+          {kind !== "note" ? (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="fin-amount">Amount (£ GBP)</Label>
+                <Input
+                  id="fin-amount"
+                  name="amountMajor"
+                  type="number"
+                  step="0.01"
+                  min="0.01"
+                  max="10000000"
+                  defaultValue={
+                    existingRow
+                      ? formatMajorInput(existingRow.amountMinorGbp)
+                      : ""
+                  }
+                  placeholder="0.00"
+                  required
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="fin-method">Payment Method</Label>
+                <AppSelect
+                  id="fin-method"
+                  name="paymentMethod"
+                  defaultValue={existingRow?.paymentMethod ?? "bank_transfer"}
+                  options={PAYMENT_METHOD_OPTIONS}
+                />
+              </div>
+            </div>
+          ) : (
+            <input type="hidden" name="amountMajor" value="0" />
+          )}
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="fin-party">
+                {kind === "income"
+                  ? "Payer / Tenant"
+                  : kind === "tax"
+                    ? "Tax Authority (e.g. HMRC)"
+                    : "Vendor / Payee"}
+              </Label>
+              <Input
+                id="fin-party"
+                name="holderOrVendor"
+                defaultValue={existingRow?.party ?? ""}
+                placeholder={
+                  CATEGORY_PLACEHOLDERS[category]?.party ??
+                  (kind === "tax"
+                    ? "HMRC / Local Council"
+                    : kind === "income"
+                      ? "Tenant / Agent"
+                      : "Contractor / Supplier")
+                }
+                maxLength={140}
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="fin-ref">Reference / Invoice Number (Ref)</Label>
+              <Input
+                id="fin-ref"
+                name="referenceNo"
+                defaultValue={existingRow?.referenceNo ?? ""}
+                placeholder="INV-2026-014 / Bank ref"
+                maxLength={120}
+              />
+            </div>
           </div>
-        </div>
-      ) : (
-        <input type="hidden" name="amountMajor" value="0" />
-      )}
-
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="space-y-1.5">
-          <Label htmlFor="fin-party">
-            {kind === "income"
-              ? "Payer / Tenant"
-              : kind === "tax"
-                ? "Tax Authority (e.g. HMRC)"
-                : "Vendor / Payee"}
-          </Label>
-          <Input
-            id="fin-party"
-            name="holderOrVendor"
-            defaultValue={existingRow?.party ?? ""}
-            placeholder={
-              CATEGORY_PLACEHOLDERS[category]?.party ??
-              (kind === "tax"
-                ? "HMRC / Local Council"
-                : kind === "income"
-                  ? "Tenant / Agent"
-                  : "Contractor / Supplier")
-            }
-            maxLength={140}
-          />
-        </div>
-
-        <div className="space-y-1.5">
-          <Label htmlFor="fin-ref">Reference / Invoice Number (Ref)</Label>
-          <Input
-            id="fin-ref"
-            name="referenceNo"
-            defaultValue={existingRow?.referenceNo ?? ""}
-            placeholder="INV-2026-014 / Bank ref"
-            maxLength={120}
-          />
-        </div>
-      </div>
 
           <div className="space-y-1.5">
             <Label htmlFor="fin-notes">Notes</Label>

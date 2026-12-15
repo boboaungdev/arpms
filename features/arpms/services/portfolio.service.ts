@@ -122,8 +122,7 @@ export async function buildPortfolioOverview(params: {
     (s, u) => s + u.voidExpectedMinorGbp,
     0
   )
-  const totalScheduledMinorGbp =
-    occupiedExpectedMinorGbp + voidExpectedMinorGbp
+  const totalScheduledMinorGbp = occupiedExpectedMinorGbp + voidExpectedMinorGbp
   const collectedMinorGbp = unitSnapshots.reduce(
     (s, u) => s + u.collectedMinorGbp,
     0

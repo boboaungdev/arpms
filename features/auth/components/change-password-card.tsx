@@ -2,7 +2,15 @@
 
 import * as React from "react"
 import { useRouter } from "next/navigation"
-import { CheckCircle2, Eye, EyeOff, KeyRound, Lock, User, UserPen } from "lucide-react"
+import {
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Lock,
+  User,
+  UserPen,
+} from "lucide-react"
 
 import { AUTH_CONSTANTS } from "@/constants/auth"
 import { PmsFieldLabel } from "@/features/arpms/components/pms-field-label"
@@ -104,7 +112,7 @@ export function ChangePasswordCard({ user }: { user: AuthUserDto }) {
             <UserPen className="size-5 text-blue-700" />
             CHANGE USERNAME
           </div>
-          <span className="border border-slate-300 bg-slate-100 px-2.5 py-1 font-mono text-sm font-bold uppercase text-slate-800">
+          <span className="border border-slate-300 bg-slate-100 px-2.5 py-1 font-mono text-sm font-bold text-slate-800 uppercase">
             {user.username} ({user.role})
           </span>
         </div>

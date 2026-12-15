@@ -121,9 +121,7 @@ export function buildCashbookCsv(params: {
       "",
       "",
       minorToDecimal(pnl.totals.grossIncomeMinorGbp),
-      minorToDecimal(
-        rows.reduce((s, r) => s + (r.commissionMinorGbp ?? 0), 0)
-      ),
+      minorToDecimal(rows.reduce((s, r) => s + (r.commissionMinorGbp ?? 0), 0)),
       minorToDecimal(
         rows
           .filter((r) => r.kind === "income")

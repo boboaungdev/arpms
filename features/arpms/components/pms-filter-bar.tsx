@@ -262,7 +262,7 @@ export function PmsFilterBar({
               htmlFor="pms-custom-from"
               icon={Calendar}
               iconClassName="text-blue-700"
-              className="flex items-center gap-1.5 text-xs font-bold uppercase text-slate-700"
+              className="flex items-center gap-1.5 text-xs font-bold text-slate-700 uppercase"
             >
               From Date (DD/MM/YYYY)
             </PmsFieldLabel>
@@ -284,7 +284,7 @@ export function PmsFilterBar({
               htmlFor="pms-custom-to"
               icon={Calendar}
               iconClassName="text-blue-700"
-              className="flex items-center gap-1.5 text-xs font-bold uppercase text-slate-700"
+              className="flex items-center gap-1.5 text-xs font-bold text-slate-700 uppercase"
             >
               To Date (DD/MM/YYYY)
             </PmsFieldLabel>

@@ -70,7 +70,8 @@ export function PmsPagination({
   return (
     <div className="flex flex-col gap-3 border-t-2 border-slate-300 bg-slate-50 px-4 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
       <div className="text-sm font-bold text-slate-700">
-        SHOWING {startIndex}–{endIndex} OF {totalItems} {itemLabel.toUpperCase()}
+        SHOWING {startIndex}–{endIndex} OF {totalItems}{" "}
+        {itemLabel.toUpperCase()}
       </div>
 
       {totalPages > 1 ? (

@@ -75,7 +75,9 @@ export async function importParsedDirectoryRows(
         propertyId: property.id,
         unitLabel: row.unitLabel,
         displayName: row.addressUnit,
-        unitType: row.unitLabel.toLowerCase().includes("shop") ? "shop" : "flat",
+        unitType: row.unitLabel.toLowerCase().includes("shop")
+          ? "shop"
+          : "flat",
         floor: "Standard",
         weeklyRentMinorGbp: row.weeklyRentMinorGbp,
         notes: row.notes,

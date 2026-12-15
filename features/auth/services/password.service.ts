@@ -40,8 +40,7 @@ export async function verifyPassword(
   return timingSafeEqual(derivedBuf, expectedBuf)
 }
 
-const DUMMY_HASH =
-  "00000000000000000000000000000000:" + "0".repeat(KEY_LEN * 2)
+const DUMMY_HASH = "00000000000000000000000000000000:" + "0".repeat(KEY_LEN * 2)
 
 export async function verifyDummyPassword(password: string): Promise<void> {
   await verifyPassword(password, DUMMY_HASH)

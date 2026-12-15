@@ -360,7 +360,7 @@ export async function updatePropertyService(
     mortgageAmountMinorGbp:
       input.mortgageAmountMajor !== undefined
         ? parseMajorToMinor(input.mortgageAmountMajor)
-        : existing.mortgageAmountMinorGbp ?? 0,
+        : (existing.mortgageAmountMinorGbp ?? 0),
     mortgageTerm: input.mortgageTerm ?? "",
     notes: input.notes ?? "",
     updatedBy: actor.username,
@@ -945,7 +945,11 @@ export async function createOperationalEntryService(
     },
   })
 
-  return { ok: true, message: `Saved ${input.kind} "${input.title}".`, extraId: entryId }
+  return {
+    ok: true,
+    message: `Saved ${input.kind} "${input.title}".`,
+    extraId: entryId,
+  }
 }
 
 export async function updateOperationalEntryService(

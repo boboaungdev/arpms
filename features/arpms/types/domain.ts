@@ -27,11 +27,7 @@ export type ComplianceCertType =
   | "emergency_lighting"
 
 export type OperationalEntryKind =
-  | "income"
-  | "expense"
-  | "tax"
-  | "note"
-  | "claim"
+  "income" | "expense" | "tax" | "note" | "claim"
 
 export type OperationalCategory =
   | "rent"

@@ -55,10 +55,11 @@ export async function buildMonthlyReport(
       .find((c) => c.tenancyId !== null)
     const activeTenancy = getActiveTenancyForUnit(dataset.tenancies, unit.id)
     const tenantDisplay = latestOccupiedCharge?.tenancyId
-      ? tenancyMap.get(latestOccupiedCharge.tenancyId)?.displayName ?? "Tenant"
+      ? (tenancyMap.get(latestOccupiedCharge.tenancyId)?.displayName ??
+        "Tenant")
       : monthCharges.length > 0
         ? "Empty"
-        : activeTenancy?.displayName ?? "Empty"
+        : (activeTenancy?.displayName ?? "Empty")
 
     const isVacantInMonth =
       monthCharges.length > 0

@@ -85,7 +85,13 @@ export function NavigationTransitionProvider({
   }, [router])
 
   const value = React.useMemo(
-    () => ({ isNavigating: isPending, sidebarOpen, toggleSidebar, push, refresh }),
+    () => ({
+      isNavigating: isPending,
+      sidebarOpen,
+      toggleSidebar,
+      push,
+      refresh,
+    }),
     [isPending, sidebarOpen, toggleSidebar, push, refresh]
   )
 
@@ -117,11 +123,7 @@ export function useConsoleNavigation(): NavigationTransitionContextValue {
   }
 }
 
-export function ConsoleMainStage({
-  children,
-}: {
-  children: React.ReactNode
-}) {
+export function ConsoleMainStage({ children }: { children: React.ReactNode }) {
   const { isNavigating } = useConsoleNavigation()
 
   return (

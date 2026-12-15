@@ -10,7 +10,9 @@ import {
   operationalEntries,
 } from "@/lib/db/schemas/compliance"
 
-function toIsoOptional(val: Date | string | null | undefined): string | undefined {
+function toIsoOptional(
+  val: Date | string | null | undefined
+): string | undefined {
   if (!val) return undefined
   return val instanceof Date ? val.toISOString() : String(val)
 }

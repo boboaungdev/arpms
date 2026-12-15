@@ -146,7 +146,9 @@ export default async function CompliancePage({
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>{showFlatColumn ? "Flat & Address" : "Address"}</TableHead>
+                <TableHead>
+                  {showFlatColumn ? "Flat & Address" : "Address"}
+                </TableHead>
                 <TableHead>Certificate &amp; Ref</TableHead>
                 <TableHead>Expires</TableHead>
                 <TableHead>Status</TableHead>
@@ -184,7 +186,9 @@ export default async function CompliancePage({
                       <div className="font-medium">{c.record.title}</div>
                       <div className="text-xs text-muted-foreground">
                         {CERT_LABELS[c.record.certType]} ·{" "}
-                        <span className="font-mono">{c.record.referenceNumber}</span>
+                        <span className="font-mono">
+                          {c.record.referenceNumber}
+                        </span>
                       </div>
                       {c.record.notes ? (
                         <div className="text-xs text-muted-foreground">
@@ -295,7 +299,8 @@ export default async function CompliancePage({
             Certificates for Flat ({flatCerts.length})
           </CardTitle>
           <CardDescription className="text-xs">
-            Electrical, Gas Cert (CP12), Property Report, Emergency Lighting Cert
+            Electrical, Gas Cert (CP12), Property Report, Emergency Lighting
+            Cert
           </CardDescription>
         </CardHeader>
         <CardContent className="p-0">
@@ -310,8 +315,8 @@ export default async function CompliancePage({
       <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
         <ShieldCheck className="size-3.5" />
         <span>
-          Total tracked: {compliance.length} certificates ({propertyCerts.length}{" "}
-          property, {flatCerts.length} flat).
+          Total tracked: {compliance.length} certificates (
+          {propertyCerts.length} property, {flatCerts.length} flat).
         </span>
       </div>
     </div>
