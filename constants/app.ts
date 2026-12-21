@@ -8,6 +8,7 @@ export const APP_CONSTANTS = {
   DEFAULT_COMMISSION_PCT: 10,
   COMMISSION_PRESET_PCTS: [0, 10, 12, 15] as const,
   EXPENSE_PAYEE_PRESETS: [
+    "Agent",
     "Plumber",
     "Electrician",
     "Gas Engineer",
