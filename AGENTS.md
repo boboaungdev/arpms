@@ -60,7 +60,8 @@ components/ui/           # Shared UI primitives
    - Keep `Properties`, `Record List`, and `Print` responsive across mobile/tablet/desktop (`sm` / `md` / `lg`) without horizontal scrollbars on data tables.
    - Keep headers separated by concern: Record List (`/ledger`) header omits Add Income/Expense/Print/CSV buttons; Print (`/reports`) header uses `PRINT` label without extra navigation/PDF clutter and supports automatic print page numbering in `@media print`.
 2. **Dates & 24-Hour Time:**
-   - Display dates as `DD/MM/YYYY` (`formatDisplayDate` in `lib/format/date.ts`) and timestamps in 24-hour format (`formatDisplayDateTime`, `PmsLiveClock`).
+   - All dates and 24-hour timestamps use the `Asia/Bangkok` (`UTC+7`) timezone (`APP_CONSTANTS.TIME_ZONE` in `constants/app.ts` and `Intl.DateTimeFormat` helpers in `lib/format/date.ts`).
+   - Display dates as `DD/MM/YYYY` (`formatDisplayDate` in `lib/format/date.ts`) and timestamps in 24-hour format (`formatDisplayDateTime`, `formatDisplayDateTimeSeconds`, `PmsLiveClock`).
    - Store dates internally as ISO `YYYY-MM-DD`.
    - **Never allow future dates** when adding income or expense entries: enforce both client-side (`PmsDateInput` max today + validation) and server-side (`isNotFutureIsoDate`).
 3. **Strict Form Defaults & Validation:**

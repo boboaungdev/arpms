@@ -11,6 +11,8 @@ import {
   startOfWeek,
 } from "date-fns"
 
+import { APP_CONSTANTS } from "@/constants/app"
+
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 const YEAR_MONTH_RE = /^\d{4}-\d{2}$/
 const YEAR_RE = /^\d{4}$/
@@ -28,16 +30,56 @@ export interface ResolvedPeriodRange {
   yearValue: string
 }
 
-export function getReferenceTodayIso(): string {
-  return format(new Date(), "yyyy-MM-dd")
+const BANGKOK_PARTS_FORMATTER = new Intl.DateTimeFormat("en-GB", {
+  timeZone: APP_CONSTANTS.TIME_ZONE,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hourCycle: "h23",
+})
+
+function getZonedDateParts(date: Date): {
+  year: string
+  month: string
+  day: string
+  hour: string
+  minute: string
+  second: string
+} {
+  const parts = BANGKOK_PARTS_FORMATTER.formatToParts(date)
+  const map: Record<string, string> = {}
+  for (const part of parts) {
+    if (part.type !== "literal") map[part.type] = part.value
+  }
+  return {
+    year: map.year ?? "1970",
+    month: map.month ?? "01",
+    day: map.day ?? "01",
+    hour: map.hour === "24" ? "00" : (map.hour ?? "00"),
+    minute: map.minute ?? "00",
+    second: map.second ?? "00",
+  }
+}
+
+export function getReferenceTodayIso(referenceDate = new Date()): string {
+  const { year, month, day } = getZonedDateParts(referenceDate)
+  return `${year}-${month}-${day}`
 }
 
 export function getCurrentYearMonth(referenceDate = new Date()): string {
-  return format(referenceDate, "yyyy-MM")
+  const { year, month } = getZonedDateParts(referenceDate)
+  return `${year}-${month}`
 }
 
 export function getCurrentWeekStartIso(referenceDate = new Date()): string {
-  return format(startOfWeek(referenceDate, { weekStartsOn: 1 }), "yyyy-MM-dd")
+  const todayIso = getReferenceTodayIso(referenceDate)
+  return format(
+    startOfWeek(parseISO(todayIso), { weekStartsOn: 1 }),
+    "yyyy-MM-dd"
+  )
 }
 
 export function isValidIsoDate(value?: string | null): value is string {
@@ -151,8 +193,7 @@ export function resolvePeriodRange(params: {
   const todayIso = getReferenceTodayIso()
   const defaultYm = getCurrentYearMonth()
   const defaultWeek = getCurrentWeekStartIso()
-  const defaultYearValue =
-    params.fallbackTaxYear?.id ?? String(new Date().getFullYear())
+  const defaultYearValue = params.fallbackTaxYear?.id ?? todayIso.slice(0, 4)
 
   const rawMode = params.mode
   const mode: PeriodMode =
@@ -279,17 +320,23 @@ function toValidDate(value: string | Date): Date | null {
 
 export function formatDisplayDateTime(value: string | Date): string {
   const d = toValidDate(value)
-  return d ? format(d, "dd/MM/yyyy HH:mm") : String(value)
+  if (!d) return String(value)
+  const { day, month, year, hour, minute } = getZonedDateParts(d)
+  return `${day}/${month}/${year} ${hour}:${minute}`
 }
 
 export function formatDisplayDateTimeSeconds(value: string | Date): string {
   const d = toValidDate(value)
-  return d ? format(d, "dd/MM/yyyy HH:mm:ss") : String(value)
+  if (!d) return String(value)
+  const { day, month, year, hour, minute, second } = getZonedDateParts(d)
+  return `${day}/${month}/${year} ${hour}:${minute}:${second}`
 }
 
 export function formatDisplayTime24(value: string | Date): string {
   const d = toValidDate(value)
-  return d ? format(d, "HH:mm") : ""
+  if (!d) return ""
+  const { hour, minute } = getZonedDateParts(d)
+  return `${hour}:${minute}`
 }
 
 export function formatMonthYear(yearMonth: string): string {
@@ -333,9 +380,10 @@ export interface UkTaxYearMonth {
 export function getCurrentUkTaxYearStartYear(
   referenceDate = new Date()
 ): number {
-  const year = referenceDate.getUTCFullYear()
-  const month = referenceDate.getUTCMonth() + 1 // 1..12
-  return month >= 4 ? year : year - 1
+  const { year, month } = getZonedDateParts(referenceDate)
+  const yearNum = Number(year)
+  const monthNum = Number(month) // 1..12
+  return monthNum >= 4 ? yearNum : yearNum - 1
 }
 
 export function buildUkTaxYearRecord(startYear: number): {

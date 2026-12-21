@@ -75,7 +75,11 @@ import type {
 import type { ActionResult } from "@/features/arpms/types/actions"
 import type { BillingCadence } from "@/features/arpms/types/domain"
 import type { AuthUserDto } from "@/features/auth/types/auth.types"
-import { isValidIsoDate, snapToThursdayWcomm } from "@/lib/format/date"
+import {
+  getReferenceTodayIso,
+  isValidIsoDate,
+  snapToThursdayWcomm,
+} from "@/lib/format/date"
 import { formatMoneyFromGbp, parseMajorToMinor } from "@/lib/format/money"
 import { createId } from "@/lib/utils"
 import { getActiveTenancyForUnit } from "./ledger-math.service"
@@ -840,7 +844,7 @@ export async function markComplianceRenewedService(
   const existing = await findComplianceRecordById(recordId)
   if (!existing) return { ok: false, message: "Record not found." }
 
-  const today = new Date().toISOString().slice(0, 10)
+  const today = getReferenceTodayIso()
   const ok = await markComplianceRecordRenewed(
     recordId,
     today,
