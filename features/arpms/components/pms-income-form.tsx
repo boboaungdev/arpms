@@ -286,7 +286,7 @@ export function PmsIncomeForm({
             </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <PmsFieldLabel
                 htmlFor="pms-inc-amt"
@@ -310,43 +310,45 @@ export function PmsIncomeForm({
             </div>
 
             <div>
-              <PmsFieldLabel icon={Percent} iconClassName="text-amber-700">
-                {preserveOriginalAmounts
-                  ? `Commission (${APP_CONSTANTS.CURRENCY_SYMBOL})`
-                  : `Commission (${pctLabel}%)`}
+              <PmsFieldLabel
+                htmlFor="pms-inc-notes"
+                icon={FileText}
+                iconClassName="text-slate-600"
+              >
+                Notes
               </PmsFieldLabel>
-              <div className="mt-1.5 flex h-12 w-full items-center border-2 border-amber-500 bg-amber-50 px-3 font-mono text-xl font-bold text-amber-800 tabular-nums select-none">
-                {formatMoneyFromGbp(displayCommissionMinor)}
-              </div>
-            </div>
-
-            <div>
-              <PmsFieldLabel icon={Wallet} iconClassName="text-emerald-700">
-                Nett ({APP_CONSTANTS.CURRENCY_SYMBOL})
-              </PmsFieldLabel>
-              <div className="mt-1.5 flex h-12 w-full items-center border-2 border-emerald-600 bg-emerald-50 px-3 font-mono text-xl font-bold text-emerald-800 tabular-nums select-none">
-                {formatMoneyFromGbp(displayNetMinor)}
-              </div>
+              <input
+                id="pms-inc-notes"
+                name="notes"
+                type="text"
+                maxLength={2000}
+                defaultValue={existingPayment?.notes ?? ""}
+                placeholder="Optional notes"
+                className="mt-1.5 h-12 w-full border-2 border-slate-400 bg-white px-3 text-base text-slate-900"
+              />
             </div>
           </div>
 
-          <div>
-            <PmsFieldLabel
-              htmlFor="pms-inc-notes"
-              icon={FileText}
-              iconClassName="text-slate-600"
-            >
-              Notes
-            </PmsFieldLabel>
-            <input
-              id="pms-inc-notes"
-              name="notes"
-              type="text"
-              maxLength={2000}
-              defaultValue={existingPayment?.notes ?? ""}
-              placeholder="Optional notes"
-              className="mt-1.5 h-12 w-full border-2 border-slate-400 bg-white px-3 text-base text-slate-900"
-            />
+          <div className="flex flex-wrap items-center justify-between gap-4 border border-slate-200 bg-slate-50 px-4 py-3 text-base">
+            <div className="flex items-center gap-2 font-bold text-slate-700">
+              <Percent className="size-4 shrink-0 text-amber-700" />
+              <span>
+                {preserveOriginalAmounts
+                  ? "Commission:"
+                  : `Commission (${pctLabel}%):`}
+              </span>
+              <span className="font-mono text-lg font-bold text-amber-700 tabular-nums">
+                {formatMoneyFromGbp(displayCommissionMinor)}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2 font-bold text-slate-800">
+              <Wallet className="size-4 shrink-0 text-emerald-700" />
+              <span>Nett:</span>
+              <span className="font-mono text-xl font-bold text-emerald-700 tabular-nums">
+                {formatMoneyFromGbp(displayNetMinor)}
+              </span>
+            </div>
           </div>
 
           {state?.message && !state.ok ? (
