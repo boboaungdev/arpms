@@ -3,20 +3,27 @@
 import * as React from "react"
 import { Clock } from "lucide-react"
 
+import { APP_CONSTANTS } from "@/constants/app"
 import { formatDisplayDateTimeSeconds } from "@/lib/format/date"
 
-let currentLabel = ""
+let currentSnapshot = ""
 const listeners = new Set<() => void>()
 let intervalId: ReturnType<typeof setInterval> | null = null
+
+function buildDualClockSnapshot(now = new Date()): string {
+  const th = formatDisplayDateTimeSeconds(now, APP_CONSTANTS.TIME_ZONE)
+  const uk = formatDisplayDateTimeSeconds(now, APP_CONSTANTS.UK_TIME_ZONE)
+  return `${th}|${uk}`
+}
 
 function subscribeClock(listener: () => void) {
   listeners.add(listener)
   if (!intervalId && typeof window !== "undefined") {
-    currentLabel = formatDisplayDateTimeSeconds(new Date())
+    currentSnapshot = buildDualClockSnapshot()
     intervalId = setInterval(() => {
-      const next = formatDisplayDateTimeSeconds(new Date())
-      if (next !== currentLabel) {
-        currentLabel = next
+      const next = buildDualClockSnapshot()
+      if (next !== currentSnapshot) {
+        currentSnapshot = next
         listeners.forEach((fn) => fn())
       }
     }, 1000)
@@ -32,8 +39,8 @@ function subscribeClock(listener: () => void) {
 
 function getClockSnapshot(): string {
   if (typeof window === "undefined") return ""
-  const next = formatDisplayDateTimeSeconds(new Date())
-  currentLabel = next
+  const next = buildDualClockSnapshot()
+  currentSnapshot = next
   return next
 }
 
@@ -42,19 +49,36 @@ function getClockServerSnapshot(): string {
 }
 
 export function PmsLiveClock() {
-  const nowLabel = React.useSyncExternalStore(
+  const snapshot = React.useSyncExternalStore(
     subscribeClock,
     getClockSnapshot,
     getClockServerSnapshot
   )
 
+  const [thLabel, ukLabel] = snapshot
+    ? snapshot.split("|")
+    : ["--/--/---- --:--:--", "--/--/---- --:--:--"]
+
   return (
     <div
-      aria-label="Current date and 24-hour time"
-      className="inline-flex h-10 items-center gap-1.5 border-2 border-slate-300 bg-slate-100 px-3 font-mono text-xs font-bold whitespace-nowrap text-slate-900 sm:h-11 sm:text-sm"
+      aria-label="Thailand and UK 24-hour date and time"
+      className="inline-flex min-h-10 items-center gap-2 border-2 border-slate-300 bg-slate-100 px-2.5 py-1 font-mono text-[11px] leading-tight font-bold whitespace-nowrap text-slate-900 sm:min-h-11 sm:px-3 sm:text-xs"
     >
       <Clock className="size-4 shrink-0 text-blue-700" />
-      <span>{nowLabel || "--/--/---- --:--:--"}</span>
+      <div className="flex flex-col gap-0.5 tabular-nums">
+        <div className="flex items-center gap-1.5">
+          <span className="inline-block w-6 bg-blue-700 px-1 text-center text-[10px] font-extrabold text-white">
+            TH
+          </span>
+          <span>{thLabel}</span>
+        </div>
+        <div className="flex items-center gap-1.5 text-slate-700">
+          <span className="inline-block w-6 bg-slate-700 px-1 text-center text-[10px] font-extrabold text-white">
+            UK
+          </span>
+          <span>{ukLabel}</span>
+        </div>
+      </div>
     </div>
   )
 }

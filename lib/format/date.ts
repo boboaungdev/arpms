@@ -30,18 +30,30 @@ export interface ResolvedPeriodRange {
   yearValue: string
 }
 
-const BANGKOK_PARTS_FORMATTER = new Intl.DateTimeFormat("en-GB", {
-  timeZone: APP_CONSTANTS.TIME_ZONE,
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-  hour: "2-digit",
-  minute: "2-digit",
-  second: "2-digit",
-  hourCycle: "h23",
-})
+const ZONED_FORMATTERS = new Map<string, Intl.DateTimeFormat>()
 
-function getZonedDateParts(date: Date): {
+function getZonedFormatter(timeZone: string): Intl.DateTimeFormat {
+  let formatter = ZONED_FORMATTERS.get(timeZone)
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat("en-GB", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hourCycle: "h23",
+    })
+    ZONED_FORMATTERS.set(timeZone, formatter)
+  }
+  return formatter
+}
+
+function getZonedDateParts(
+  date: Date,
+  timeZone: string = APP_CONSTANTS.TIME_ZONE
+): {
   year: string
   month: string
   day: string
@@ -49,7 +61,7 @@ function getZonedDateParts(date: Date): {
   minute: string
   second: string
 } {
-  const parts = BANGKOK_PARTS_FORMATTER.formatToParts(date)
+  const parts = getZonedFormatter(timeZone).formatToParts(date)
   const map: Record<string, string> = {}
   for (const part of parts) {
     if (part.type !== "literal") map[part.type] = part.value
@@ -318,24 +330,36 @@ function toValidDate(value: string | Date): Date | null {
   return Number.isNaN(d.getTime()) ? null : d
 }
 
-export function formatDisplayDateTime(value: string | Date): string {
+export function formatDisplayDateTime(
+  value: string | Date,
+  timeZone: string = APP_CONSTANTS.TIME_ZONE
+): string {
   const d = toValidDate(value)
   if (!d) return String(value)
-  const { day, month, year, hour, minute } = getZonedDateParts(d)
+  const { day, month, year, hour, minute } = getZonedDateParts(d, timeZone)
   return `${day}/${month}/${year} ${hour}:${minute}`
 }
 
-export function formatDisplayDateTimeSeconds(value: string | Date): string {
+export function formatDisplayDateTimeSeconds(
+  value: string | Date,
+  timeZone: string = APP_CONSTANTS.TIME_ZONE
+): string {
   const d = toValidDate(value)
   if (!d) return String(value)
-  const { day, month, year, hour, minute, second } = getZonedDateParts(d)
+  const { day, month, year, hour, minute, second } = getZonedDateParts(
+    d,
+    timeZone
+  )
   return `${day}/${month}/${year} ${hour}:${minute}:${second}`
 }
 
-export function formatDisplayTime24(value: string | Date): string {
+export function formatDisplayTime24(
+  value: string | Date,
+  timeZone: string = APP_CONSTANTS.TIME_ZONE
+): string {
   const d = toValidDate(value)
   if (!d) return ""
-  const { hour, minute } = getZonedDateParts(d)
+  const { hour, minute } = getZonedDateParts(d, timeZone)
   return `${hour}:${minute}`
 }
 

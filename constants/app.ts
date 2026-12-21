@@ -6,6 +6,7 @@ export const APP_CONSTANTS = {
   CURRENCY_CODE: "GBP",
   CURRENCY_SYMBOL: "£",
   TIME_ZONE: "Asia/Bangkok",
+  UK_TIME_ZONE: "Europe/London",
   DEFAULT_COMMISSION_PCT: 10,
   COMMISSION_PRESET_PCTS: [0, 10, 12, 15] as const,
   EXPENSE_PAYEE_PRESETS: [
