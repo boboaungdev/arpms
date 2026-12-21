@@ -36,7 +36,7 @@ export async function recordRentPaymentAction(
       formData.get("commissionMajor") !== null &&
       String(formData.get("commissionMajor")).trim() !== ""
         ? formData.get("commissionMajor")
-        : 0,
+        : undefined,
     netMajor:
       formData.get("netMajor") !== null &&
       String(formData.get("netMajor")).trim() !== ""
@@ -76,7 +76,7 @@ export async function updateRentPaymentAction(
       formData.get("commissionMajor") !== null &&
       String(formData.get("commissionMajor")).trim() !== ""
         ? formData.get("commissionMajor")
-        : 0,
+        : undefined,
     netMajor:
       formData.get("netMajor") !== null &&
       String(formData.get("netMajor")).trim() !== ""

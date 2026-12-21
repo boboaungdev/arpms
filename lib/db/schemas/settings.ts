@@ -26,6 +26,9 @@ export const companyProfiles = pgTable("company_profiles", {
   phone: text("phone").notNull().default(""),
   email: text("email").notNull().default(""),
   defaultApprovedBy: text("default_approved_by").notNull().default("Director"),
+  defaultCommissionBps: integer("default_commission_bps")
+    .notNull()
+    .default(1000),
   updatedBy: text("updated_by"),
   updatedAt: text("updated_at"),
 })

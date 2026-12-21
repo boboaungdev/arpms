@@ -34,8 +34,10 @@ import {
   updateRentPaymentFields,
 } from "@/features/arpms/repositories/rent-ledger.repository"
 import {
+  getCompanyProfile,
   updateBusinessSettingsRule,
   updateCompanyProfileFields,
+  updateDefaultCommissionBps,
 } from "@/features/arpms/repositories/settings.repository"
 import {
   closeActiveTenanciesForUnit,
@@ -48,6 +50,7 @@ import {
 import type {
   UpdateBusinessTaxSettingsInput,
   UpdateCompanyProfileInput,
+  UpdateDefaultCommissionInput,
 } from "@/features/arpms/schemas/automation.schema"
 import type {
   CreateComplianceRecordInput,
@@ -112,10 +115,11 @@ export async function recordRentPaymentService(
   input: RecordRentPaymentInput,
   actor: AuthUserDto
 ): Promise<ActionResult> {
-  const [unit, allTaxYears, tenancies] = await Promise.all([
+  const [unit, allTaxYears, tenancies, companyProfile] = await Promise.all([
     findUnitById(input.unitId),
     findAllTaxYears(),
     findAllTenancies(),
+    getCompanyProfile(),
   ])
   if (!unit) return { ok: false, message: "Unit not found." }
   if (allTaxYears.length === 0) {
@@ -131,7 +135,12 @@ export async function recordRentPaymentService(
   const resolvedTaxYear = matchedByDate ?? matchedByInput ?? allTaxYears[0]
 
   const amountMinorGbp = parseMajorToMinor(input.amountMajor)
-  const commissionMinorGbp = parseMajorToMinor(input.commissionMajor ?? 0)
+  const commissionMinorGbp =
+    input.commissionMajor !== undefined
+      ? parseMajorToMinor(input.commissionMajor)
+      : Math.round(
+          (amountMinorGbp * companyProfile.defaultCommissionBps) / 10000
+        )
   const netMinorGbp =
     input.netMajor !== undefined
       ? parseMajorToMinor(input.netMajor)
@@ -197,12 +206,14 @@ export async function updateRentPaymentService(
   input: UpdateRentPaymentInput,
   actor: AuthUserDto
 ): Promise<ActionResult> {
-  const [existing, unit, allTaxYears, tenancies] = await Promise.all([
-    findRentPaymentById(input.paymentId),
-    findUnitById(input.unitId),
-    findAllTaxYears(),
-    findAllTenancies(),
-  ])
+  const [existing, unit, allTaxYears, tenancies, companyProfile] =
+    await Promise.all([
+      findRentPaymentById(input.paymentId),
+      findUnitById(input.unitId),
+      findAllTaxYears(),
+      findAllTenancies(),
+      getCompanyProfile(),
+    ])
   if (!existing) return { ok: false, message: "Payment record not found." }
   if (!unit) return { ok: false, message: "Selected rental unit not found." }
   if (allTaxYears.length === 0) {
@@ -218,7 +229,12 @@ export async function updateRentPaymentService(
     allTaxYears[0]
 
   const amountMinorGbp = parseMajorToMinor(input.amountMajor)
-  const commissionMinorGbp = parseMajorToMinor(input.commissionMajor ?? 0)
+  const commissionMinorGbp =
+    input.commissionMajor !== undefined
+      ? parseMajorToMinor(input.commissionMajor)
+      : Math.round(
+          (amountMinorGbp * companyProfile.defaultCommissionBps) / 10000
+        )
   const netMinorGbp =
     input.netMajor !== undefined
       ? parseMajorToMinor(input.netMajor)
@@ -1087,5 +1103,37 @@ export async function updateCompanyProfileService(
   return {
     ok: true,
     message: `Saved company profile & report letterhead for "${updated.companyName}".`,
+  }
+}
+
+export async function updateDefaultCommissionService(
+  input: UpdateDefaultCommissionInput,
+  actor: AuthUserDto
+): Promise<ActionResult> {
+  const defaultCommissionBps = Math.max(
+    0,
+    Math.min(10000, Math.round(input.commissionPct * 100))
+  )
+  await updateDefaultCommissionBps(defaultCommissionBps, actor.username)
+
+  const pct = defaultCommissionBps / 100
+  const pctLabel = Number.isInteger(pct) ? String(pct) : pct.toFixed(2)
+
+  await recordAuditLog({
+    actor,
+    action: "update",
+    entityType: "automation",
+    entityId: "default-commission",
+    entityLabel: `Default Commission ${pctLabel}%`,
+    summary: `Updated default income commission percentage to ${pctLabel}%`,
+    metadata: {
+      defaultCommissionBps,
+      commissionPct: pct,
+    },
+  })
+
+  return {
+    ok: true,
+    message: `Saved default commission rate (${pctLabel}%).`,
   }
 }

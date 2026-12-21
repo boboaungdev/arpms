@@ -214,6 +214,7 @@ export interface CompanyProfile {
   phone: string
   email: string
   defaultApprovedBy: string
+  defaultCommissionBps: number
   updatedBy?: string
   updatedAt?: string
 }

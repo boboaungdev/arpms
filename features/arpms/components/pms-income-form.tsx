@@ -35,7 +35,12 @@ import type {
   Tenancy,
 } from "@/features/arpms/types/domain"
 import { formatMonthYear, getReferenceTodayIso } from "@/lib/format/date"
-import { formatMajorInput } from "@/lib/format/money"
+import { formatMajorInput, formatMoneyFromGbp } from "@/lib/format/money"
+
+function formatPctLabel(bps: number): string {
+  const pct = bps / 100
+  return Number.isInteger(pct) ? String(pct) : String(Number(pct.toFixed(2)))
+}
 
 export function PmsIncomeForm({
   mode,
@@ -45,6 +50,7 @@ export function PmsIncomeForm({
   units,
   tenancies,
   existingPayments = [],
+  defaultCommissionBps = APP_CONSTANTS.DEFAULT_COMMISSION_PCT * 100,
   defaultUnitId,
   cancelHref = "/ledger?type=income",
   successRedirectHref = "/ledger?type=income",
@@ -61,6 +67,7 @@ export function PmsIncomeForm({
     paymentDate: string
     amountMinorGbp: number
   }>
+  defaultCommissionBps?: number
   defaultUnitId?: string
   cancelHref?: string
   successRedirectHref?: string
@@ -74,57 +81,10 @@ export function PmsIncomeForm({
     existingPayment?.paymentDate ?? ""
   )
 
-  const [selectedPct, setSelectedPct] = React.useState<number | null>(
-    mode === "create" ? APP_CONSTANTS.DEFAULT_COMMISSION_PCT : null
-  )
-
   const initialAmtStr = existingPayment
     ? formatMajorInput(existingPayment.amountMinorGbp)
     : ""
-  const initialCommStr = existingPayment
-    ? formatMajorInput(existingPayment.commissionMinorGbp ?? 0)
-    : ""
-  const initialNetStr = existingPayment
-    ? formatMajorInput(
-        existingPayment.netMinorGbp ??
-          Math.max(
-            0,
-            existingPayment.amountMinorGbp -
-              (existingPayment.commissionMinorGbp ?? 0)
-          )
-      )
-    : ""
-
   const [amountVal, setAmountVal] = React.useState(initialAmtStr)
-  const [commissionVal, setCommissionVal] = React.useState(initialCommStr)
-  const [netVal, setNetVal] = React.useState(initialNetStr)
-
-  function recomputeNet(nextAmtStr: string, nextCommStr: string) {
-    if (!nextAmtStr.trim()) {
-      setNetVal("")
-      return
-    }
-    const amt = Number(nextAmtStr) || 0
-    const comm = Number(nextCommStr) || 0
-    setNetVal(Math.max(0, amt - comm).toFixed(2))
-  }
-
-  function applyAmountChange(nextAmtStr: string) {
-    setAmountVal(nextAmtStr)
-    if (!nextAmtStr.trim()) {
-      setCommissionVal("")
-      setNetVal("")
-      return
-    }
-    if (selectedPct !== null) {
-      const amt = Number(nextAmtStr) || 0
-      const nextComm = ((amt * selectedPct) / 100).toFixed(2)
-      setCommissionVal(nextComm)
-      recomputeNet(nextAmtStr, nextComm)
-    } else {
-      recomputeNet(nextAmtStr, commissionVal)
-    }
-  }
 
   const selectedUnit = selectedUnitId
     ? units.find((u) => u.id === selectedUnitId)
@@ -149,9 +109,32 @@ export function PmsIncomeForm({
   const todayIso = getReferenceTodayIso()
 
   const parsedAmt = Number(amountVal)
-  const parsedComm = commissionVal.trim() === "" ? 0 : Number(commissionVal)
-  const parsedNet =
-    netVal.trim() === "" ? Math.max(0, parsedAmt - parsedComm) : Number(netVal)
+  const hasValidAmount =
+    amountVal.trim() !== "" && Number.isFinite(parsedAmt) && parsedAmt > 0
+
+  const preserveOriginalAmounts =
+    mode === "edit" &&
+    Boolean(existingPayment) &&
+    amountVal.trim() === initialAmtStr
+
+  const amtMinor = hasValidAmount ? Math.round(parsedAmt * 100) : 0
+  const displayCommissionMinor = preserveOriginalAmounts
+    ? (existingPayment?.commissionMinorGbp ?? 0)
+    : hasValidAmount
+      ? Math.round((amtMinor * defaultCommissionBps) / 10000)
+      : 0
+  const displayNetMinor = preserveOriginalAmounts
+    ? (existingPayment?.netMinorGbp ??
+      Math.max(
+        0,
+        (existingPayment?.amountMinorGbp ?? 0) -
+          (existingPayment?.commissionMinorGbp ?? 0)
+      ))
+    : hasValidAmount
+      ? Math.max(0, amtMinor - displayCommissionMinor)
+      : 0
+
+  const pctLabel = formatPctLabel(defaultCommissionBps)
 
   const validationError = !selectedUnitId
     ? "Please choose a flat."
@@ -159,15 +142,9 @@ export function PmsIncomeForm({
       ? "Please choose a valid date."
       : paymentDate > todayIso
         ? "Future dates are not allowed."
-        : !Number.isFinite(parsedAmt) || parsedAmt <= 0
+        : !hasValidAmount
           ? "Enter an amount greater than 0."
-          : !Number.isFinite(parsedComm) || parsedComm < 0
-            ? "Commission cannot be negative."
-            : parsedComm > parsedAmt
-              ? "Commission cannot exceed amount."
-              : !Number.isFinite(parsedNet) || parsedNet < 0
-                ? "Nett cannot be negative."
-                : null
+          : null
 
   const isFormValid = validationError === null
 
@@ -213,6 +190,20 @@ export function PmsIncomeForm({
           ) : null}
           {existingPayment ? (
             <input type="hidden" name="paymentId" value={existingPayment.id} />
+          ) : null}
+          {preserveOriginalAmounts ? (
+            <>
+              <input
+                type="hidden"
+                name="commissionMajor"
+                value={formatMajorInput(displayCommissionMinor)}
+              />
+              <input
+                type="hidden"
+                name="netMajor"
+                value={formatMajorInput(displayNetMinor)}
+              />
+            </>
           ) : null}
           <input
             type="hidden"
@@ -312,85 +303,31 @@ export function PmsIncomeForm({
                 min="0.01"
                 value={amountVal}
                 placeholder="0.00"
-                onChange={(e) => applyAmountChange(e.target.value)}
+                onChange={(e) => setAmountVal(e.target.value)}
                 required
                 className="mt-1.5 h-12 w-full border-2 border-slate-400 bg-white px-3 font-mono text-xl font-bold text-slate-900"
               />
             </div>
 
             <div>
-              <PmsFieldLabel
-                htmlFor="pms-inc-comm"
-                icon={Percent}
-                iconClassName="text-amber-700"
-              >
-                Commission ({APP_CONSTANTS.CURRENCY_SYMBOL})
+              <PmsFieldLabel icon={Percent} iconClassName="text-amber-700">
+                {preserveOriginalAmounts
+                  ? `Commission (${APP_CONSTANTS.CURRENCY_SYMBOL})`
+                  : `Commission (${pctLabel}%)`}
               </PmsFieldLabel>
-              <input
-                id="pms-inc-comm"
-                name="commissionMajor"
-                type="number"
-                step="0.01"
-                min="0"
-                value={commissionVal}
-                placeholder="0.00"
-                onChange={(e) => {
-                  setSelectedPct(null)
-                  setCommissionVal(e.target.value)
-                  recomputeNet(amountVal, e.target.value)
-                }}
-                className="mt-1.5 h-12 w-full border-2 border-slate-400 bg-white px-3 font-mono text-xl font-bold text-amber-700"
-              />
+              <div className="mt-1.5 flex h-12 w-full items-center border-2 border-amber-500 bg-amber-50 px-3 font-mono text-xl font-bold text-amber-800 tabular-nums select-none">
+                {formatMoneyFromGbp(displayCommissionMinor)}
+              </div>
             </div>
 
             <div>
-              <PmsFieldLabel
-                htmlFor="pms-inc-net"
-                icon={Wallet}
-                iconClassName="text-emerald-700"
-              >
+              <PmsFieldLabel icon={Wallet} iconClassName="text-emerald-700">
                 Nett ({APP_CONSTANTS.CURRENCY_SYMBOL})
               </PmsFieldLabel>
-              <input
-                id="pms-inc-net"
-                name="netMajor"
-                type="number"
-                step="0.01"
-                min="0"
-                value={netVal}
-                placeholder="0.00"
-                onChange={(e) => setNetVal(e.target.value)}
-                className="mt-1.5 h-12 w-full border-2 border-emerald-600 bg-emerald-50 px-3 font-mono text-xl font-bold text-emerald-800"
-              />
+              <div className="mt-1.5 flex h-12 w-full items-center border-2 border-emerald-600 bg-emerald-50 px-3 font-mono text-xl font-bold text-emerald-800 tabular-nums select-none">
+                {formatMoneyFromGbp(displayNetMinor)}
+              </div>
             </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="flex items-center gap-1.5 text-sm font-bold text-slate-700 uppercase">
-              <Percent className="size-4 text-amber-700" />
-              <span>Commission %:</span>
-            </span>
-            {APP_CONSTANTS.COMMISSION_PRESET_PCTS.map((pct) => (
-              <button
-                key={pct}
-                type="button"
-                onClick={() => {
-                  setSelectedPct(pct)
-                  if (!amountVal.trim()) return
-                  const amt = Number(amountVal) || 0
-                  const nextComm = ((amt * pct) / 100).toFixed(2)
-                  setCommissionVal(nextComm)
-                  recomputeNet(amountVal, nextComm)
-                }}
-                className={`h-10 px-4 font-mono text-base font-bold transition-colors ${
-                  selectedPct === pct
-                    ? "bg-amber-600 text-white"
-                    : "border-2 border-slate-300 bg-slate-100 text-slate-800 hover:bg-slate-200"
-                }`}
-              >
-                {pct}%
-              </button>
-            ))}
           </div>
 
           <div>

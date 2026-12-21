@@ -2,6 +2,7 @@ import { cache } from "react"
 import { unstable_cache } from "next/cache"
 import { eq } from "drizzle-orm"
 
+import { APP_CONSTANTS } from "@/constants/app"
 import { ARPMS_CACHE_TAGS } from "@/features/arpms/services/cache.service"
 
 import type {
@@ -23,6 +24,8 @@ import {
 } from "./rent-ledger.repository"
 import { findAllTenancies } from "./tenancies.repository"
 
+const DEFAULT_COMMISSION_BPS = APP_CONSTANTS.DEFAULT_COMMISSION_PCT * 100
+
 const DEFAULT_COMPANY_PROFILE: CompanyProfile = {
   id: "default",
   companyName: "21 Century Co., Ltd",
@@ -33,6 +36,7 @@ const DEFAULT_COMPANY_PROFILE: CompanyProfile = {
   phone: "",
   email: "",
   defaultApprovedBy: "Director",
+  defaultCommissionBps: DEFAULT_COMMISSION_BPS,
 }
 
 const DEFAULT_AUTOMATION_RULE: AutomationRule = {
@@ -124,6 +128,7 @@ function mapCompanyProfileRow(
     phone: row.phone,
     email: row.email,
     defaultApprovedBy: row.defaultApprovedBy,
+    defaultCommissionBps: row.defaultCommissionBps ?? DEFAULT_COMMISSION_BPS,
     updatedBy: row.updatedBy ?? undefined,
     updatedAt: row.updatedAt ?? undefined,
   }
@@ -189,6 +194,26 @@ export async function updateCompanyProfileFields(patch: {
       email: patch.email,
       defaultApprovedBy: patch.defaultApprovedBy,
       updatedBy: patch.updatedBy,
+      updatedAt: nowIso,
+    })
+    .where(eq(companyProfiles.id, DEFAULT_COMPANY_PROFILE.id))
+    .returning()
+
+  return updated ? mapCompanyProfileRow(updated) : DEFAULT_COMPANY_PROFILE
+}
+
+export async function updateDefaultCommissionBps(
+  defaultCommissionBps: number,
+  updatedBy: string
+): Promise<CompanyProfile> {
+  await getCompanyProfile()
+  const db = getDb()
+  const nowIso = new Date().toISOString()
+  const [updated] = await db
+    .update(companyProfiles)
+    .set({
+      defaultCommissionBps,
+      updatedBy,
       updatedAt: nowIso,
     })
     .where(eq(companyProfiles.id, DEFAULT_COMPANY_PROFILE.id))

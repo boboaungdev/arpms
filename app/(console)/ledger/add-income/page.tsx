@@ -64,6 +64,7 @@ export default async function AddIncomePage({
         units={dataset.units}
         tenancies={dataset.tenancies}
         existingPayments={dataset.allRentPayments}
+        defaultCommissionBps={dataset.companyProfile.defaultCommissionBps}
         defaultUnitId={selectedUnitId || undefined}
         cancelHref={editingPayment ? "/ledger?type=income" : "/"}
         successRedirectHref="/ledger?type=income"

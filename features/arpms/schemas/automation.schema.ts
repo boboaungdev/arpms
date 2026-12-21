@@ -77,3 +77,15 @@ export const updateCompanyProfileSchema = z.object({
 export type UpdateCompanyProfileInput = z.infer<
   typeof updateCompanyProfileSchema
 >
+
+export const updateDefaultCommissionSchema = z.object({
+  commissionPct: z.coerce
+    .number()
+    .finite("Invalid commission percentage.")
+    .min(0, "Commission percentage cannot be negative.")
+    .max(100, "Commission percentage cannot exceed 100%."),
+})
+
+export type UpdateDefaultCommissionInput = z.infer<
+  typeof updateDefaultCommissionSchema
+>

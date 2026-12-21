@@ -70,7 +70,7 @@ components/ui/           # Shared UI primitives
    - Show custom date range inputs in `PmsFilterBar` only when `custom` period mode is selected.
 4. **Money & Commission:**
    - Store currency as integer minor GBP units (pence, `amountMinorGbp`) and format via `formatMoneyFromGbp` (`lib/format/money.ts`).
-   - Default commission is `10%` (`APP_CONSTANTS.DEFAULT_COMMISSION_PCT`, presets `[0, 10, 12, 15]`) and must remain editable in UI.
+   - Add Income accepts only the `Amount (£)` input and shows read-only calculated Commission & Nett displays; default commission is `10%` (`company_profiles.default_commission_bps = 1000`, `APP_CONSTANTS.DEFAULT_COMMISSION_PCT`, presets `[0, 10, 12, 15]`) and is configurable by the `owner` role in `/settings`.
 5. **Auth & Single-Device Enforcement:**
    - Roles are `owner` and `admin` only (`userRoleEnum` in `lib/db/schemas/enums.ts`).
    - Every authenticated request checks `auth_users.activeSessionId` against the signed `arpms_session` cookie (`features/auth/services/session.service.ts`); signing in on another device invalidates the previous device session (`/login?reason=session_replaced`).

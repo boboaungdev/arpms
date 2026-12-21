@@ -7,6 +7,7 @@ import {
   rolloverNewTaxYearSchema,
   updateBusinessTaxSettingsSchema,
   updateCompanyProfileSchema,
+  updateDefaultCommissionSchema,
 } from "@/features/arpms/schemas/automation.schema"
 import {
   catchUpTaxYearWeeks,
@@ -18,9 +19,13 @@ import { parseLegacyDirectoryCsv } from "@/features/arpms/services/csv-parser.se
 import {
   updateBusinessTaxSettingsService,
   updateCompanyProfileService,
+  updateDefaultCommissionService,
 } from "@/features/arpms/services/mutations.service"
 import type { ActionResult } from "@/features/arpms/types/actions"
-import { requireAdminActionSession } from "@/features/auth/services/session.service"
+import {
+  requireAdminActionSession,
+  requireOwnerActionSession,
+} from "@/features/auth/services/session.service"
 
 export async function runNextWeekAutomationAction(
   taxYearId: string
@@ -165,6 +170,34 @@ export async function updateCompanyProfileAction(
   }
 
   const res = await updateCompanyProfileService(parsed.data, auth.user)
+  if (res.ok) invalidateArpmsCaches({ portfolio: true, audit: true })
+  return res
+}
+
+export async function updateDefaultCommissionAction(
+  _prev: ActionResult | null,
+  formData: FormData
+): Promise<ActionResult> {
+  const auth = await requireOwnerActionSession()
+  if (!auth.ok) return { ok: false, message: auth.message }
+
+  const rawPct = formData.get("commissionPct")
+  if (rawPct === null || String(rawPct).trim() === "") {
+    return { ok: false, message: "Enter a commission percentage (0–100)." }
+  }
+
+  const parsed = updateDefaultCommissionSchema.safeParse({
+    commissionPct: rawPct,
+  })
+  if (!parsed.success) {
+    return {
+      ok: false,
+      message:
+        parsed.error.issues[0]?.message ?? "Invalid commission percentage.",
+    }
+  }
+
+  const res = await updateDefaultCommissionService(parsed.data, auth.user)
   if (res.ok) invalidateArpmsCaches({ portfolio: true, audit: true })
   return res
 }

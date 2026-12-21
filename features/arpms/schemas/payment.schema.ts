@@ -20,7 +20,7 @@ const rentPaymentBaseSchema = z.object({
     .finite("Invalid commission amount.")
     .min(0, "Commission cannot be negative.")
     .max(10_000_000, "Amount exceeds safe limit.")
-    .default(0),
+    .optional(),
   netMajor: z.coerce
     .number()
     .finite("Invalid nett amount.")
@@ -44,7 +44,10 @@ function validateRentPaymentAmounts(
   data: z.infer<typeof rentPaymentBaseSchema>,
   ctx: z.RefinementCtx
 ) {
-  if (data.commissionMajor > data.amountMajor) {
+  if (
+    data.commissionMajor !== undefined &&
+    data.commissionMajor > data.amountMajor
+  ) {
     ctx.addIssue({
       code: "custom",
       message: "Commission cannot exceed amount.",

@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { ArrowLeft } from "lucide-react"
 
+import { CommissionSettingsCard } from "@/features/arpms/components/commission-settings-card"
 import { CompanyProfileCard } from "@/features/arpms/components/company-profile-card"
 import { getPortfolioDataset } from "@/features/arpms/repositories/settings.repository"
 import { ChangePasswordCard } from "@/features/auth/components/change-password-card"
@@ -37,6 +38,7 @@ export default async function SettingsPage() {
 
       {isOwner ? (
         <div id="users" className="space-y-6">
+          <CommissionSettingsCard profile={dataset.companyProfile} />
           <TeamManagementCard
             users={teamUsers}
             currentUserId={session.user.id}
