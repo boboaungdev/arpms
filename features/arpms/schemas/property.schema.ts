@@ -2,9 +2,9 @@ import { z } from "zod"
 
 export const createPropertySchema = z.object({
   name: z.string().trim().min(2, "Property name is required.").max(120),
-  street: z.string().trim().min(2, "Street address is required.").max(200),
-  city: z.string().trim().min(2, "City is required.").max(80),
-  postcode: z.string().trim().min(2, "Postcode is required.").max(24),
+  street: z.string().trim().max(200).optional(),
+  city: z.string().trim().max(80).optional(),
+  postcode: z.string().trim().max(24).optional(),
   mortgageLender: z.string().trim().max(120).optional(),
   mortgageAmountMajor: z.coerce
     .number()

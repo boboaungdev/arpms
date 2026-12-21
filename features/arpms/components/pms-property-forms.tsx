@@ -9,8 +9,6 @@ import {
   Check,
   DoorOpen,
   FileText,
-  Hash,
-  MapPin,
   ShieldCheck,
   User,
   UserPlus,
@@ -111,82 +109,21 @@ export function PmsPropertyForm({ property }: { property?: Property }) {
 
             <div>
               <PmsFieldLabel
-                htmlFor="pms-prop-street"
-                icon={MapPin}
-                iconClassName="text-amber-600"
+                htmlFor="pms-prop-notes"
+                icon={FileText}
+                iconClassName="text-slate-600"
               >
-                Street Address
+                Notes
               </PmsFieldLabel>
               <input
-                id="pms-prop-street"
-                name="street"
-                defaultValue={property?.street ?? ""}
-                minLength={2}
-                maxLength={200}
-                placeholder="e.g. 5 Byron Road"
-                required
+                id="pms-prop-notes"
+                name="notes"
+                defaultValue={property?.notes ?? ""}
+                maxLength={2000}
+                placeholder="Optional notes"
                 className="mt-1.5 h-12 w-full border-2 border-slate-400 bg-white px-3 text-base text-slate-900"
               />
             </div>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <PmsFieldLabel
-                htmlFor="pms-prop-city"
-                icon={MapPin}
-                iconClassName="text-slate-600"
-              >
-                City
-              </PmsFieldLabel>
-              <input
-                id="pms-prop-city"
-                name="city"
-                defaultValue={property?.city ?? "Blackpool"}
-                minLength={2}
-                maxLength={80}
-                required
-                className="mt-1.5 h-12 w-full border-2 border-slate-400 bg-white px-3 text-base text-slate-900"
-              />
-            </div>
-
-            <div>
-              <PmsFieldLabel
-                htmlFor="pms-prop-post"
-                icon={Hash}
-                iconClassName="text-slate-600"
-              >
-                Postcode
-              </PmsFieldLabel>
-              <input
-                id="pms-prop-post"
-                name="postcode"
-                defaultValue={property?.postcode ?? ""}
-                minLength={2}
-                maxLength={24}
-                placeholder="e.g. M1 4BY"
-                required
-                className="mt-1.5 h-12 w-full border-2 border-slate-400 bg-white px-3 font-mono text-base text-slate-900"
-              />
-            </div>
-          </div>
-
-          <div>
-            <PmsFieldLabel
-              htmlFor="pms-prop-notes"
-              icon={FileText}
-              iconClassName="text-slate-600"
-            >
-              Notes
-            </PmsFieldLabel>
-            <input
-              id="pms-prop-notes"
-              name="notes"
-              defaultValue={property?.notes ?? ""}
-              maxLength={2000}
-              placeholder="Optional notes"
-              className="mt-1.5 h-12 w-full border-2 border-slate-400 bg-white px-3 text-base text-slate-900"
-            />
           </div>
 
           {state?.message && !state.ok ? (

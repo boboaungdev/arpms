@@ -345,7 +345,10 @@ export function PmsExpenseForm({
                 wrapperClassName="mt-1.5"
                 options={properties.map((p) => ({
                   value: p.id,
-                  label: `${p.name} — ${p.street}`,
+                  label:
+                    p.street && p.street !== p.name
+                      ? `${p.name} — ${p.street}`
+                      : p.name,
                 }))}
               />
             </div>

@@ -137,14 +137,17 @@ export default async function SetupPropertiesPage({
           ) : (
             dataset.properties.map((p) => {
               const propUnits = unitsByProperty.get(p.id) ?? []
+              const addressParts = [p.street, p.city, p.postcode]
+                .filter(Boolean)
+                .join(", ")
               return (
                 <div key={p.id} className="space-y-2.5 p-4">
                   <div className="text-lg font-bold text-slate-900">
                     {p.name}
                   </div>
-                  <div className="text-sm text-slate-700">
-                    {p.street}, {p.city} {p.postcode}
-                  </div>
+                  {addressParts ? (
+                    <div className="text-sm text-slate-700">{addressParts}</div>
+                  ) : null}
                   <div className="flex flex-wrap gap-1.5">
                     {propUnits.map((u) => (
                       <span
@@ -207,15 +210,20 @@ export default async function SetupPropertiesPage({
               ) : (
                 dataset.properties.map((p) => {
                   const propUnits = unitsByProperty.get(p.id) ?? []
+                  const addressParts = [p.street, p.city, p.postcode]
+                    .filter(Boolean)
+                    .join(", ")
                   return (
                     <tr key={p.id} className="hover:bg-slate-50">
                       <td className="min-w-0 p-2.5 lg:p-3">
                         <div className="text-sm font-bold text-slate-900 lg:text-base">
                           {p.name}
                         </div>
-                        <div className="text-xs text-slate-700 lg:text-sm">
-                          {p.street}, {p.city} {p.postcode}
-                        </div>
+                        {addressParts ? (
+                          <div className="text-xs text-slate-700 lg:text-sm">
+                            {addressParts}
+                          </div>
+                        ) : null}
                       </td>
                       <td className="p-2.5 lg:p-3">
                         <div className="flex flex-wrap gap-1.5">

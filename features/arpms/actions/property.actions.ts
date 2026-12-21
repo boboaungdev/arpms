@@ -33,9 +33,9 @@ export async function createPropertyAction(
   if (!auth.ok) return { ok: false, message: auth.message }
   const parsed = createPropertySchema.safeParse({
     name: cleanStr(formData.get("name")),
-    street: cleanStr(formData.get("street")),
-    city: cleanStr(formData.get("city")),
-    postcode: cleanStr(formData.get("postcode")),
+    street: cleanStr(formData.get("street")) || undefined,
+    city: cleanStr(formData.get("city")) || undefined,
+    postcode: cleanStr(formData.get("postcode")) || undefined,
     mortgageLender: cleanStr(formData.get("mortgageLender")) || undefined,
     mortgageAmountMajor:
       formData.get("mortgageAmountMajor") !== null &&
@@ -68,9 +68,9 @@ export async function updatePropertyAction(
     propertyId: cleanStr(formData.get("propertyId")),
     code: cleanStr(formData.get("code")) || undefined,
     name: cleanStr(formData.get("name")),
-    street: cleanStr(formData.get("street")),
-    city: cleanStr(formData.get("city")),
-    postcode: cleanStr(formData.get("postcode")),
+    street: cleanStr(formData.get("street")) || undefined,
+    city: cleanStr(formData.get("city")) || undefined,
+    postcode: cleanStr(formData.get("postcode")) || undefined,
     mortgageLender: cleanStr(formData.get("mortgageLender")) || undefined,
     mortgageAmountMajor:
       formData.get("mortgageAmountMajor") !== null &&

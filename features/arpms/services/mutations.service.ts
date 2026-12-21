@@ -332,13 +332,17 @@ export async function createPropertyService(
   const propId = createId("prop")
   const code = `PROP-${String(existing.length + 1).padStart(2, "0")}`
 
+  const street = input.street ?? ""
+  const city = input.city ?? ""
+  const postcode = input.postcode ?? ""
+
   await insertProperty({
     id: propId,
     code,
     name: input.name,
-    street: input.street,
-    city: input.city,
-    postcode: input.postcode,
+    street,
+    city,
+    postcode,
     mortgageLender: input.mortgageLender ?? "",
     mortgageAmountMinorGbp: parseMajorToMinor(input.mortgageAmountMajor ?? 0),
     mortgageTerm: input.mortgageTerm ?? "",
@@ -347,13 +351,14 @@ export async function createPropertyService(
     updatedBy: actor.username,
   })
 
+  const propDetails = [code, city, postcode].filter(Boolean).join(" · ")
   await recordAuditLog({
     actor,
     action: "create",
     entityType: "property",
     entityId: propId,
     entityLabel: input.name,
-    summary: `Created property "${input.name}" (${code}, ${input.city} ${input.postcode})`,
+    summary: `Created property "${input.name}" (${propDetails})`,
   })
 
   return {
@@ -370,12 +375,17 @@ export async function updatePropertyService(
   const existing = await findPropertyById(input.propertyId)
   if (!existing) return { ok: false, message: "Property not found." }
 
+  const street = input.street !== undefined ? input.street : existing.street
+  const city = input.city !== undefined ? input.city : existing.city
+  const postcode =
+    input.postcode !== undefined ? input.postcode : existing.postcode
+
   const updated = await updatePropertyFields(existing.id, {
     code: input.code?.trim() || existing.code,
     name: input.name,
-    street: input.street,
-    city: input.city,
-    postcode: input.postcode,
+    street,
+    city,
+    postcode,
     mortgageLender: input.mortgageLender ?? "",
     mortgageAmountMinorGbp:
       input.mortgageAmountMajor !== undefined
@@ -401,13 +411,18 @@ export async function updatePropertyService(
     )
   }
 
+  const locationSummary = [updated.street, updated.postcode]
+    .filter(Boolean)
+    .join(", ")
   await recordAuditLog({
     actor,
     action: "update",
     entityType: "property",
     entityId: updated.id,
     entityLabel: updated.name,
-    summary: `Updated property "${updated.name}" (${updated.street}, ${updated.postcode})`,
+    summary: locationSummary
+      ? `Updated property "${updated.name}" (${locationSummary})`
+      : `Updated property "${updated.name}"`,
     metadata: { previousName: existing.name, nextName: updated.name },
   })
 
