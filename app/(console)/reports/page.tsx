@@ -231,7 +231,7 @@ export default async function ReportsPage({
                 height={56}
                 priority
                 unoptimized
-                className="size-14 shrink-0 border border-neutral-400 bg-white object-cover"
+                className="size-14 shrink-0 bg-white object-contain"
               />
               <div>
                 <div className="text-lg font-bold tracking-tight text-neutral-950 uppercase">

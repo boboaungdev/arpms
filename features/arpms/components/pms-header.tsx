@@ -31,7 +31,7 @@ export function PmsHeader({
             height={44}
             priority
             unoptimized
-            className="size-10 shrink-0 border-2 border-slate-300 object-cover sm:size-11"
+            className="size-10 shrink-0 object-contain sm:size-11"
           />
           <div className="min-w-0 leading-tight">
             <div className="text-lg font-bold tracking-tight text-slate-900 sm:text-xl">

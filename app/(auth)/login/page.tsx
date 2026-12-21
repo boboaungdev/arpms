@@ -39,7 +39,7 @@ export default async function LoginPage({
             height={44}
             priority
             unoptimized
-            className="size-11 shrink-0 border border-slate-300 object-cover"
+            className="size-11 shrink-0 object-contain"
           />
           <div>
             <div className="text-lg font-bold tracking-tight text-slate-900">
