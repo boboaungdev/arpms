@@ -2,7 +2,24 @@
 
 import * as React from "react"
 import { usePathname, useSearchParams } from "next/navigation"
-import { Activity, Layers, Search, User, X } from "lucide-react"
+import {
+  Activity,
+  Building2,
+  DoorOpen,
+  Edit3,
+  KeyRound,
+  Layers,
+  LogIn,
+  LogOut,
+  MinusCircle,
+  PlusCircle,
+  Search,
+  Settings,
+  Trash2,
+  User,
+  Users,
+  X,
+} from "lucide-react"
 
 import { AppSelect } from "@/features/arpms/components/app-select"
 import { useConsoleNavigation } from "@/features/arpms/components/navigation-transition"
@@ -91,10 +108,19 @@ export function AuditLogFilters({
             onValueChange={(val) => pushFilter({ actor: val || undefined })}
             size="pms-md"
             placeholder="All Users"
+            leadingIcon={<User className="size-4 text-indigo-700" />}
             wrapperClassName="mt-1"
             options={[
-              { value: "", label: "All Users" },
-              ...usernames.map((u) => ({ value: u, label: u })),
+              {
+                value: "",
+                label: "All Users",
+                icon: <Users className="size-4 text-indigo-700" />,
+              },
+              ...usernames.map((u) => ({
+                value: u,
+                label: u,
+                icon: <User className="size-4 text-slate-600" />,
+              })),
             ]}
           />
         </div>
@@ -114,16 +140,49 @@ export function AuditLogFilters({
             onValueChange={(val) => pushFilter({ entity: val || undefined })}
             size="pms-md"
             placeholder="All Sections"
+            leadingIcon={<Layers className="size-4 text-indigo-700" />}
             wrapperClassName="mt-1"
             options={[
-              { value: "", label: "All Sections" },
-              { value: "payment", label: "Income" },
-              { value: "operational_entry", label: "Expense / Notes" },
-              { value: "property", label: "Properties" },
-              { value: "unit", label: "Flats" },
-              { value: "tenancy", label: "Tenants" },
-              { value: "user", label: "Users & Login" },
-              { value: "automation", label: "Company / Setup" },
+              {
+                value: "",
+                label: "All Sections",
+                icon: <Layers className="size-4 text-indigo-700" />,
+              },
+              {
+                value: "payment",
+                label: "Income",
+                icon: <PlusCircle className="size-4 text-emerald-700" />,
+              },
+              {
+                value: "operational_entry",
+                label: "Expense / Notes",
+                icon: <MinusCircle className="size-4 text-red-700" />,
+              },
+              {
+                value: "property",
+                label: "Properties",
+                icon: <Building2 className="size-4 text-amber-600" />,
+              },
+              {
+                value: "unit",
+                label: "Flats",
+                icon: <DoorOpen className="size-4 text-blue-700" />,
+              },
+              {
+                value: "tenancy",
+                label: "Tenants",
+                icon: <Users className="size-4 text-emerald-700" />,
+              },
+              {
+                value: "user",
+                label: "Users & Login",
+                icon: <User className="size-4 text-purple-700" />,
+              },
+              {
+                value: "automation",
+                label: "Company / Setup",
+                icon: <Settings className="size-4 text-slate-600" />,
+              },
             ]}
           />
         </div>
@@ -144,16 +203,49 @@ export function AuditLogFilters({
               onValueChange={(val) => pushFilter({ action: val || undefined })}
               size="pms-md"
               placeholder="All Actions"
+              leadingIcon={<Activity className="size-4 text-indigo-700" />}
               wrapperClassName="mt-1"
               options={[
-                { value: "", label: "All Actions" },
-                { value: "create", label: "Added" },
-                { value: "update", label: "Edited" },
-                { value: "delete", label: "Deleted" },
-                { value: "login", label: "Login" },
-                { value: "logout", label: "Logout" },
-                { value: "password_change", label: "Password / Username" },
-                { value: "user_manage", label: "User Manage" },
+                {
+                  value: "",
+                  label: "All Actions",
+                  icon: <Activity className="size-4 text-indigo-700" />,
+                },
+                {
+                  value: "create",
+                  label: "Added",
+                  icon: <PlusCircle className="size-4 text-emerald-700" />,
+                },
+                {
+                  value: "update",
+                  label: "Edited",
+                  icon: <Edit3 className="size-4 text-blue-700" />,
+                },
+                {
+                  value: "delete",
+                  label: "Deleted",
+                  icon: <Trash2 className="size-4 text-red-700" />,
+                },
+                {
+                  value: "login",
+                  label: "Login",
+                  icon: <LogIn className="size-4 text-slate-700" />,
+                },
+                {
+                  value: "logout",
+                  label: "Logout",
+                  icon: <LogOut className="size-4 text-slate-700" />,
+                },
+                {
+                  value: "password_change",
+                  label: "Password / Username",
+                  icon: <KeyRound className="size-4 text-amber-700" />,
+                },
+                {
+                  value: "user_manage",
+                  label: "User Manage",
+                  icon: <Users className="size-4 text-purple-700" />,
+                },
               ]}
             />
           </div>

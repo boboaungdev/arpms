@@ -229,10 +229,12 @@ export function PmsFlatForm({
                 required
                 size="pms"
                 placeholder="-- Choose Property --"
+                leadingIcon={<Building2 className="size-4 text-blue-700" />}
                 wrapperClassName="mt-1.5"
                 options={properties.map((p) => ({
                   value: p.id,
                   label: p.name,
+                  icon: <Building2 className="size-4 text-amber-600" />,
                 }))}
               />
             </div>
@@ -425,8 +427,14 @@ export function PmsTenantForm({
                   required
                   size="pms"
                   placeholder="-- Choose Flat --"
+                  leadingIcon={<DoorOpen className="size-4 text-emerald-700" />}
                   wrapperClassName="mt-1.5"
-                  groups={buildGroupedUnitSelectGroups(properties, units)}
+                  groups={buildGroupedUnitSelectGroups(
+                    properties,
+                    units,
+                    undefined,
+                    <DoorOpen className="size-4 text-emerald-700" />
+                  )}
                 />
               </div>
             ) : null}

@@ -189,11 +189,19 @@ export function TeamManagementCard({
                       handleRoleChange(u.id, val as UserRole)
                     }
                     size="pms-sm"
-                    wrapperClassName="w-28"
+                    wrapperClassName="w-32"
                     triggerClassName="uppercase"
                     options={[
-                      { value: "admin", label: "ADMIN" },
-                      { value: "owner", label: "OWNER" },
+                      {
+                        value: "admin",
+                        label: "ADMIN",
+                        icon: <User className="size-4 text-blue-700" />,
+                      },
+                      {
+                        value: "owner",
+                        label: "OWNER",
+                        icon: <Shield className="size-4 text-purple-700" />,
+                      },
                     ]}
                   />
                 </div>
@@ -363,8 +371,16 @@ function AddUserInlineForm({
               size="pms-md"
               wrapperClassName="mt-1"
               options={[
-                { value: "admin", label: "ADMIN" },
-                { value: "owner", label: "OWNER" },
+                {
+                  value: "admin",
+                  label: "ADMIN",
+                  icon: <User className="size-4 text-blue-700" />,
+                },
+                {
+                  value: "owner",
+                  label: "OWNER",
+                  icon: <Shield className="size-4 text-purple-700" />,
+                },
               ]}
             />
           </div>

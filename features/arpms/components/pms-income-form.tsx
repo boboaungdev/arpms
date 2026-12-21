@@ -288,13 +288,19 @@ export function PmsIncomeForm({
                 required
                 size="pms"
                 placeholder="-- Choose Flat & Tenant --"
+                leadingIcon={<DoorOpen className="size-4 text-emerald-700" />}
                 wrapperClassName="mt-1.5"
-                groups={buildGroupedUnitSelectGroups(properties, units, (u) => {
-                  const ten = tenancies.find(
-                    (t) => t.unitId === u.id && t.status !== "ended"
-                  )
-                  return `${u.unitLabel} ${ten ? `(${ten.displayName})` : "(Empty)"}`
-                })}
+                groups={buildGroupedUnitSelectGroups(
+                  properties,
+                  units,
+                  (u) => {
+                    const ten = tenancies.find(
+                      (t) => t.unitId === u.id && t.status !== "ended"
+                    )
+                    return `${u.unitLabel} ${ten ? `(${ten.displayName})` : "(Empty)"}`
+                  },
+                  <DoorOpen className="size-4 text-emerald-700" />
+                )}
               />
               <div className="mt-1.5 flex items-center gap-1.5 text-base font-bold text-blue-700">
                 <User className="size-4 shrink-0" />

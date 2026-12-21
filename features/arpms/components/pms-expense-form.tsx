@@ -5,17 +5,31 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import {
   AlertTriangle,
+  Armchair,
   Banknote,
+  Briefcase,
   Building2,
   Calendar,
   Check,
   ClipboardList,
   DoorOpen,
+  FileCheck,
   FileText,
+  Flame,
+  Hammer,
+  Landmark,
   MinusCircle,
+  PlusCircle,
+  Scale,
+  ShieldCheck,
+  ShoppingBag,
+  Sparkles,
   Store,
   Tag,
+  UserCheck,
+  Wrench,
   X,
+  Zap,
 } from "lucide-react"
 
 import { APP_CONSTANTS } from "@/constants/app"
@@ -42,19 +56,99 @@ import { formatMajorInput, formatMoneyFromGbp } from "@/lib/format/money"
 const OTHER_PAYEE_SENTINEL = "__other__"
 
 const EXPENSE_CATEGORIES = [
-  { value: "repairs", label: "Repairs" },
-  { value: "maintenance", label: "Maintenance" },
-  { value: "cleaning_gardening", label: "Cleaning / Gardening" },
-  { value: "utilities", label: "Utilities" },
-  { value: "insurance", label: "Insurance" },
-  { value: "compliance", label: "Certificates / Compliance" },
-  { value: "furnishings", label: "Furnishings" },
-  { value: "management_fee", label: "Management Fee" },
-  { value: "mortgage_finance", label: "Mortgage / Finance" },
-  { value: "accounting_admin", label: "Accounting / Admin" },
-  { value: "legal_police", label: "Legal" },
-  { value: "general", label: "Other Expense" },
+  {
+    value: "repairs",
+    label: "Repairs",
+    icon: <Wrench className="size-4 text-amber-700" />,
+  },
+  {
+    value: "maintenance",
+    label: "Maintenance",
+    icon: <Hammer className="size-4 text-amber-700" />,
+  },
+  {
+    value: "cleaning_gardening",
+    label: "Cleaning / Gardening",
+    icon: <Sparkles className="size-4 text-emerald-700" />,
+  },
+  {
+    value: "utilities",
+    label: "Utilities",
+    icon: <Zap className="size-4 text-blue-700" />,
+  },
+  {
+    value: "insurance",
+    label: "Insurance",
+    icon: <ShieldCheck className="size-4 text-blue-700" />,
+  },
+  {
+    value: "compliance",
+    label: "Certificates / Compliance",
+    icon: <FileCheck className="size-4 text-indigo-700" />,
+  },
+  {
+    value: "furnishings",
+    label: "Furnishings",
+    icon: <Armchair className="size-4 text-slate-700" />,
+  },
+  {
+    value: "management_fee",
+    label: "Management Fee",
+    icon: <Briefcase className="size-4 text-purple-700" />,
+  },
+  {
+    value: "mortgage_finance",
+    label: "Mortgage / Finance",
+    icon: <Landmark className="size-4 text-slate-700" />,
+  },
+  {
+    value: "accounting_admin",
+    label: "Accounting / Admin",
+    icon: <FileText className="size-4 text-slate-700" />,
+  },
+  {
+    value: "legal_police",
+    label: "Legal",
+    icon: <Scale className="size-4 text-red-700" />,
+  },
+  {
+    value: "general",
+    label: "Other Expense",
+    icon: <Tag className="size-4 text-slate-600" />,
+  },
 ] as const
+
+function getPayeePresetIcon(name: string): React.ReactNode {
+  if (name === "Agent") return <UserCheck className="size-4 text-blue-700" />
+  if (name === "Plumber" || name === "Hardware / Supplies") {
+    return <Wrench className="size-4 text-amber-700" />
+  }
+  if (name === "Electrician" || name === "Utilities (Gas / Electric / Water)") {
+    return <Zap className="size-4 text-blue-700" />
+  }
+  if (name === "Gas Engineer") {
+    return <Flame className="size-4 text-red-700" />
+  }
+  if (name === "Handyman / Builder") {
+    return <Hammer className="size-4 text-amber-700" />
+  }
+  if (name === "Cleaner / Gardener") {
+    return <Sparkles className="size-4 text-emerald-700" />
+  }
+  if (name === "Council" || name === "Mortgage / Lender") {
+    return <Landmark className="size-4 text-slate-700" />
+  }
+  if (name === "Insurance") {
+    return <ShieldCheck className="size-4 text-blue-700" />
+  }
+  if (name === "Letting / Management Fee") {
+    return <Briefcase className="size-4 text-purple-700" />
+  }
+  if (name === "Solicitor / Accountant") {
+    return <Scale className="size-4 text-slate-700" />
+  }
+  return <ShoppingBag className="size-4 text-slate-600" />
+}
 
 export function PmsExpenseForm({
   mode,
@@ -129,6 +223,7 @@ export function PmsExpenseForm({
         options: APP_CONSTANTS.EXPENSE_PAYEE_PRESETS.map((name) => ({
           value: name,
           label: name,
+          icon: getPayeePresetIcon(name),
         })),
       },
     ]
@@ -136,14 +231,22 @@ export function PmsExpenseForm({
     if (savedPayees.length > 0) {
       groups.push({
         label: "Saved Payees",
-        options: savedPayees.map((name) => ({ value: name, label: name })),
+        options: savedPayees.map((name) => ({
+          value: name,
+          label: name,
+          icon: <Store className="size-4 text-slate-600" />,
+        })),
       })
     }
 
     groups.push({
       label: "Custom",
       options: [
-        { value: OTHER_PAYEE_SENTINEL, label: "+ Other (Type Custom Name)" },
+        {
+          value: OTHER_PAYEE_SENTINEL,
+          label: "+ Other (Type Custom Name)",
+          icon: <PlusCircle className="size-4 text-emerald-700" />,
+        },
       ],
     })
 
@@ -342,6 +445,7 @@ export function PmsExpenseForm({
                 required
                 size="pms"
                 placeholder="-- Choose Address --"
+                leadingIcon={<Building2 className="size-4 text-red-700" />}
                 wrapperClassName="mt-1.5"
                 options={properties.map((p) => ({
                   value: p.id,
@@ -349,6 +453,7 @@ export function PmsExpenseForm({
                     p.street && p.street !== p.name
                       ? `${p.name} — ${p.street}`
                       : p.name,
+                  icon: <Building2 className="size-4 text-amber-600" />,
                 }))}
               />
             </div>
@@ -369,12 +474,18 @@ export function PmsExpenseForm({
                 disabled={!selectedPropertyId}
                 size="pms"
                 placeholder="-- Choose Flat --"
+                leadingIcon={<DoorOpen className="size-4 text-red-700" />}
                 wrapperClassName="mt-1.5"
                 options={[
-                  { value: "WHOLE", label: "Whole Property (All Flats)" },
+                  {
+                    value: "WHOLE",
+                    label: "Whole Property (All Flats)",
+                    icon: <Building2 className="size-4 text-amber-600" />,
+                  },
                   ...propertyUnits.map((u) => ({
                     value: u.id,
                     label: u.unitLabel,
+                    icon: <DoorOpen className="size-4 text-red-700" />,
                   })),
                 ]}
               />
@@ -415,10 +526,12 @@ export function PmsExpenseForm({
                 name="category"
                 defaultValue={existingEntry?.category ?? "repairs"}
                 size="pms"
+                leadingIcon={<Tag className="size-4 text-amber-700" />}
                 wrapperClassName="mt-1.5"
                 options={EXPENSE_CATEGORIES.map((cat) => ({
                   value: cat.value,
                   label: cat.label,
+                  icon: cat.icon,
                 }))}
               />
             </div>
@@ -487,8 +600,15 @@ export function PmsExpenseForm({
                 }}
                 size="pms"
                 placeholder="-- Choose Paid To (Optional) --"
+                leadingIcon={<Store className="size-4 text-slate-600" />}
                 wrapperClassName="mt-1.5"
-                options={[{ value: "", label: "None (Leave Blank)" }]}
+                options={[
+                  {
+                    value: "",
+                    label: "None (Leave Blank)",
+                    icon: <X className="size-4 text-slate-500" />,
+                  },
+                ]}
                 groups={payeeGroups}
               />
               {payeeChoice === OTHER_PAYEE_SENTINEL ? (

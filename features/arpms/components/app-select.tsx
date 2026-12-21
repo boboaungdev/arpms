@@ -22,6 +22,7 @@ export interface AppSelectOption {
   value: string
   label: string
   selectedLabel?: string
+  icon?: React.ReactNode
 }
 
 export interface AppSelectGroup {
@@ -126,7 +127,7 @@ export function AppSelect({
 
   const itemClassName = isPms
     ? cn(
-        "pr-9 pl-3 font-semibold text-slate-900 focus:bg-blue-700 focus:text-white data-selected:bg-blue-50 data-selected:font-bold data-selected:text-blue-900 focus:data-selected:bg-blue-700 focus:data-selected:text-white",
+        "pr-9 pl-3 font-semibold text-slate-900 focus:bg-blue-700 focus:text-white focus:**:text-white data-selected:bg-blue-50 data-selected:font-bold data-selected:text-blue-900 focus:data-selected:bg-blue-700 focus:data-selected:text-white",
         size === "pms-sm" ? "py-2 text-sm" : "py-2.5 text-base"
       )
     : undefined
@@ -134,6 +135,8 @@ export function AppSelect({
   const labelClassName = isPms
     ? "sticky top-0 z-10 border-b border-slate-200 bg-slate-100 px-3 py-1.5 text-xs font-extrabold tracking-wider text-slate-800 uppercase"
     : "bg-muted/60 px-2 py-1 text-[10px] font-semibold tracking-wider text-foreground/80 uppercase"
+
+  const activeIcon = matchedOption?.icon ?? leadingIcon
 
   return (
     <div className={cn("relative w-full", wrapperClassName)}>
@@ -162,14 +165,14 @@ export function AppSelect({
           size={size}
           className={cn(TRIGGER_VARIANT_CLASSES[size], triggerClassName)}
         >
-          {leadingIcon ? (
+          {activeIcon ? (
             <span
               className={cn(
                 "inline-flex shrink-0 items-center",
                 isPms ? "text-slate-600" : "text-muted-foreground"
               )}
             >
-              {leadingIcon}
+              {activeIcon}
             </span>
           ) : null}
           <SelectValue placeholder={placeholder}>
@@ -207,7 +210,12 @@ export function AppSelect({
                   value={toInternal(opt.value)}
                   className={itemClassName}
                 >
-                  {opt.label}
+                  {opt.icon ? (
+                    <span className="inline-flex shrink-0 items-center">
+                      {opt.icon}
+                    </span>
+                  ) : null}
+                  <span>{opt.label}</span>
                 </SelectItem>
               ))}
             </SelectGroup>
@@ -227,7 +235,12 @@ export function AppSelect({
                       value={toInternal(opt.value)}
                       className={itemClassName}
                     >
-                      {opt.label}
+                      {opt.icon ? (
+                        <span className="inline-flex shrink-0 items-center">
+                          {opt.icon}
+                        </span>
+                      ) : null}
+                      <span>{opt.label}</span>
                     </SelectItem>
                   ))}
                 </SelectGroup>

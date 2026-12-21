@@ -135,7 +135,7 @@ function SelectItem({
       )}
       {...props}
     >
-      <SelectPrimitive.ItemText className="flex flex-1 gap-2 wrap-break-word whitespace-normal">
+      <SelectPrimitive.ItemText className="flex flex-1 items-center gap-2 wrap-break-word whitespace-normal">
         {children}
       </SelectPrimitive.ItemText>
       <SelectPrimitive.ItemIndicator

@@ -1,10 +1,13 @@
+import type * as React from "react"
+
 import type { AppSelectGroup } from "@/features/arpms/components/app-select"
 import type { Property, RentalUnit } from "@/features/arpms/types/domain"
 
 export function buildGroupedUnitSelectGroups(
   properties: Property[],
   units: RentalUnit[],
-  formatUnitLabel?: (unit: RentalUnit) => string
+  formatUnitLabel?: (unit: RentalUnit) => string,
+  unitIcon?: React.ReactNode
 ): AppSelectGroup[] {
   const unitsByProp = new Map<string, RentalUnit[]>()
   for (const unit of units) {
@@ -27,6 +30,7 @@ export function buildGroupedUnitSelectGroups(
       options: propUnits.map((u) => ({
         value: u.id,
         label: labelFor(u),
+        icon: unitIcon,
       })),
     })
   }
@@ -37,6 +41,7 @@ export function buildGroupedUnitSelectGroups(
       options: orphanUnits.map((u) => ({
         value: u.id,
         label: labelFor(u),
+        icon: unitIcon,
       })),
     })
   }

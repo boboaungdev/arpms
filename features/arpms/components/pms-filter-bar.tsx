@@ -3,7 +3,15 @@
 import * as React from "react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
-import { Calendar, Check, DoorOpen, ListFilter } from "lucide-react"
+import {
+  Calendar,
+  Check,
+  DoorOpen,
+  ListFilter,
+  MinusCircle,
+  Percent,
+  PlusCircle,
+} from "lucide-react"
 
 import { AppSelect } from "@/features/arpms/components/app-select"
 import { buildGroupedUnitSelectGroups } from "@/features/arpms/components/grouped-unit-options"
@@ -108,10 +116,26 @@ export function PmsFilterBar({
           leadingIcon={<ListFilter className="size-4 text-blue-700" />}
           wrapperClassName="w-full sm:w-48"
           options={[
-            { value: "all", label: typeLabels.all },
-            { value: "income", label: typeLabels.income },
-            { value: "expense", label: typeLabels.expense },
-            { value: "commission", label: typeLabels.commission },
+            {
+              value: "all",
+              label: typeLabels.all,
+              icon: <ListFilter className="size-4 text-blue-700" />,
+            },
+            {
+              value: "income",
+              label: typeLabels.income,
+              icon: <PlusCircle className="size-4 text-emerald-700" />,
+            },
+            {
+              value: "expense",
+              label: typeLabels.expense,
+              icon: <MinusCircle className="size-4 text-red-700" />,
+            },
+            {
+              value: "commission",
+              label: typeLabels.commission,
+              icon: <Percent className="size-4 text-amber-600" />,
+            },
           ]}
         />
 
@@ -194,8 +218,19 @@ export function PmsFilterBar({
             placeholder="All Flats"
             leadingIcon={<DoorOpen className="size-4 text-slate-600" />}
             wrapperClassName="w-full sm:w-auto sm:min-w-48"
-            options={[{ value: "", label: "All Flats" }]}
-            groups={buildGroupedUnitSelectGroups(properties, units)}
+            options={[
+              {
+                value: "",
+                label: "All Flats",
+                icon: <DoorOpen className="size-4 text-slate-600" />,
+              },
+            ]}
+            groups={buildGroupedUnitSelectGroups(
+              properties,
+              units,
+              undefined,
+              <DoorOpen className="size-4 text-blue-700" />
+            )}
           />
         </div>
       </div>
