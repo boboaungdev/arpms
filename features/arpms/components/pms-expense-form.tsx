@@ -165,11 +165,8 @@ export function PmsExpenseForm({
     payeeChoice === OTHER_PAYEE_SENTINEL ? customPayee.trim() : payeeChoice
 
   const propertyUnits = units.filter((u) => u.propertyId === selectedPropertyId)
-  const selectedProperty = properties.find((p) => p.id === selectedPropertyId)
-  const selectedUnit =
-    unitChoice && unitChoice !== "WHOLE"
-      ? units.find((u) => u.id === unitChoice)
-      : undefined
+  const propMap = new Map(properties.map((p) => [p.id, p]))
+  const unitMap = new Map(units.map((u) => [u.id, u]))
 
   function handlePropertyChange(nextPropId: string) {
     setSelectedPropertyId(nextPropId)
@@ -183,25 +180,29 @@ export function PmsExpenseForm({
   const hasValidEntryDate = /^\d{4}-\d{2}-\d{2}$/.test(entryDate)
 
   const sameDateMatches =
-    mode === "create" && selectedPropertyId && unitChoice && hasValidEntryDate
-      ? existingEntries.filter(
-          (e) =>
-            e.kind === "expense" &&
-            e.entryDate === entryDate &&
-            e.propertyId === selectedPropertyId &&
-            (unitChoice === "WHOLE" ? !e.unitId : e.unitId === unitChoice)
-        )
+    mode === "create" && hasValidEntryDate
+      ? existingEntries
+          .filter((e) => e.kind === "expense" && e.entryDate === entryDate)
+          .sort((a, b) => {
+            const aMatch =
+              a.propertyId === selectedPropertyId
+                ? (unitChoice === "WHOLE" ? !a.unitId : a.unitId === unitChoice)
+                  ? 2
+                  : 1
+                : 0
+            const bMatch =
+              b.propertyId === selectedPropertyId
+                ? (unitChoice === "WHOLE" ? !b.unitId : b.unitId === unitChoice)
+                  ? 2
+                  : 1
+                : 0
+            return bMatch - aMatch
+          })
       : []
   const sameDateExistingMinor = sameDateMatches.reduce(
     (s, e) => s + e.amountMinorGbp,
     0
   )
-  const singleMatch =
-    sameDateMatches.length === 1 ? sameDateMatches[0] : undefined
-  const locationLabel =
-    unitChoice === "WHOLE"
-      ? `${selectedProperty?.name ?? "Property"} (Whole Property)`
-      : `${selectedUnit?.unitLabel ?? "Flat"} (${selectedProperty?.name ?? ""})`
 
   const parsedAmt = Number(amountVal)
   const validationError = !selectedPropertyId
@@ -280,58 +281,46 @@ export function PmsExpenseForm({
             >
               <AlertTriangle className="mt-0.5 size-5 shrink-0 text-amber-600" />
               <div className="space-y-1">
-                {singleMatch ? (
-                  <>
-                    <div>
-                      Already recorded{" "}
-                      {formatMoneyFromGbp(sameDateExistingMinor)} for{" "}
-                      {locationLabel} on {formatDisplayDate(entryDate)}.
-                    </div>
-                    <div className="text-sm font-medium text-amber-800">
-                      Description: {singleMatch.title}
-                      {singleMatch.holderOrVendor
-                        ? ` · Paid to: ${singleMatch.holderOrVendor}`
-                        : ""}
-                      {singleMatch.notes?.trim()
-                        ? ` · Note: ${singleMatch.notes.trim()}`
-                        : ""}
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <div>
-                      {sameDateMatches.length} expenses totaling{" "}
-                      {formatMoneyFromGbp(sameDateExistingMinor)} already saved
-                      for {locationLabel} on {formatDisplayDate(entryDate)}:
-                    </div>
-                    <ul className="list-disc space-y-0.5 pl-5 text-sm font-medium text-amber-900">
-                      {sameDateMatches.map((entry) => {
-                        const note = entry.notes?.trim()
-                        return (
-                          <li key={entry.id}>
-                            <span className="font-mono font-bold">
-                              {formatMoneyFromGbp(entry.amountMinorGbp)}
-                            </span>
-                            {" — "}
-                            {entry.title}
-                            {entry.holderOrVendor ? (
-                              <span className="text-amber-800">
-                                {" "}
-                                ({entry.holderOrVendor})
-                              </span>
-                            ) : null}
-                            {note ? (
-                              <span className="text-amber-800">
-                                {" "}
-                                · Note: {note}
-                              </span>
-                            ) : null}
-                          </li>
-                        )
-                      })}
-                    </ul>
-                  </>
-                )}
+                <div>
+                  {sameDateMatches.length === 1
+                    ? `Already recorded ${formatMoneyFromGbp(sameDateExistingMinor)} on ${formatDisplayDate(entryDate)}:`
+                    : `${sameDateMatches.length} expenses totaling ${formatMoneyFromGbp(sameDateExistingMinor)} already recorded on ${formatDisplayDate(entryDate)}:`}
+                </div>
+                <ul className="list-disc space-y-0.5 pl-5 text-sm font-medium text-amber-900">
+                  {sameDateMatches.map((entry) => {
+                    const prop = propMap.get(entry.propertyId)
+                    const unit = entry.unitId
+                      ? unitMap.get(entry.unitId)
+                      : undefined
+                    const entryLoc = `${prop?.name ?? "Property"} · ${
+                      unit ? unit.unitLabel : "Whole Property"
+                    }`
+                    const note = entry.notes?.trim()
+                    return (
+                      <li key={entry.id}>
+                        <span className="font-mono font-bold">
+                          {formatMoneyFromGbp(entry.amountMinorGbp)}
+                        </span>
+                        {" — "}
+                        <span className="font-bold">{entryLoc}</span>
+                        {" — "}
+                        {entry.title}
+                        {entry.holderOrVendor ? (
+                          <span className="text-amber-800">
+                            {" "}
+                            (Paid to: {entry.holderOrVendor})
+                          </span>
+                        ) : null}
+                        {note ? (
+                          <span className="text-amber-800">
+                            {" "}
+                            · Note: {note}
+                          </span>
+                        ) : null}
+                      </li>
+                    )
+                  })}
+                </ul>
               </div>
             </div>
           ) : null}
