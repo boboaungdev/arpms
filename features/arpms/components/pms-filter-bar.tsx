@@ -3,15 +3,7 @@
 import * as React from "react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
-import {
-  Calendar,
-  Check,
-  DoorOpen,
-  ListFilter,
-  MinusCircle,
-  Percent,
-  PlusCircle,
-} from "lucide-react"
+import { Calendar, Check, DoorOpen, ListFilter } from "lucide-react"
 
 import { AppSelect } from "@/features/arpms/components/app-select"
 import { buildGroupedUnitSelectGroups } from "@/features/arpms/components/grouped-unit-options"
@@ -106,54 +98,22 @@ export function PmsFilterBar({
 
   return (
     <div className="space-y-3 border-2 border-slate-300 bg-white p-4">
-      {/* Row 1: Type Tabs + Date Presets */}
+      {/* Row 1: Type Select + Date Presets + Flat Select */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            href={buildHref({ type: "all" })}
-            className={`inline-flex h-11 items-center gap-1.5 px-4 text-sm font-bold sm:px-5 sm:text-base ${
-              recordType === "all"
-                ? "bg-blue-700 text-white"
-                : "border-2 border-slate-300 bg-slate-100 text-slate-900 hover:bg-slate-200"
-            }`}
-          >
-            <ListFilter className="size-4" />
-            <span>{typeLabels.all}</span>
-          </Link>
-          <Link
-            href={buildHref({ type: "income" })}
-            className={`inline-flex h-11 items-center gap-1.5 px-4 text-sm font-bold sm:px-5 sm:text-base ${
-              recordType === "income"
-                ? "bg-emerald-700 text-white"
-                : "border-2 border-slate-300 bg-slate-100 text-slate-900 hover:bg-slate-200"
-            }`}
-          >
-            <PlusCircle className="size-4" />
-            <span>{typeLabels.income}</span>
-          </Link>
-          <Link
-            href={buildHref({ type: "expense" })}
-            className={`inline-flex h-11 items-center gap-1.5 px-4 text-sm font-bold sm:px-5 sm:text-base ${
-              recordType === "expense"
-                ? "bg-red-700 text-white"
-                : "border-2 border-slate-300 bg-slate-100 text-slate-900 hover:bg-slate-200"
-            }`}
-          >
-            <MinusCircle className="size-4" />
-            <span>{typeLabels.expense}</span>
-          </Link>
-          <Link
-            href={buildHref({ type: "commission" })}
-            className={`inline-flex h-11 items-center gap-1.5 px-4 text-sm font-bold sm:px-5 sm:text-base ${
-              recordType === "commission"
-                ? "bg-amber-600 text-white"
-                : "border-2 border-slate-300 bg-slate-100 text-slate-900 hover:bg-slate-200"
-            }`}
-          >
-            <Percent className="size-4" />
-            <span>{typeLabels.commission}</span>
-          </Link>
-        </div>
+        <AppSelect
+          ariaLabel="Filter by record type"
+          value={recordType}
+          onValueChange={(val) => push(buildHref({ type: val || "all" }))}
+          size="pms-sm"
+          leadingIcon={<ListFilter className="size-4 text-blue-700" />}
+          wrapperClassName="w-full sm:w-48"
+          options={[
+            { value: "all", label: typeLabels.all },
+            { value: "income", label: typeLabels.income },
+            { value: "expense", label: typeLabels.expense },
+            { value: "commission", label: typeLabels.commission },
+          ]}
+        />
 
         <div className="flex flex-wrap items-center gap-2">
           <Link

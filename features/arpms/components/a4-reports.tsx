@@ -14,6 +14,67 @@ import { buildConsoleHref } from "@/lib/format/url"
 
 export type PrintRecordType = PmsRecordType
 
+function formatLocalPcDateTime(now = new Date()): string {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(now)
+  const map: Record<string, string> = {}
+  for (const part of parts) {
+    if (part.type !== "literal") map[part.type] = part.value
+  }
+  const hour = map.hour === "24" ? "00" : (map.hour ?? "00")
+  return `${map.day ?? "01"}/${map.month ?? "01"}/${map.year ?? "1970"} ${hour}:${map.minute ?? "00"}`
+}
+
+let localPrintSnapshot = ""
+const localPrintListeners = new Set<() => void>()
+let localPrintTimer: ReturnType<typeof setInterval> | null = null
+
+function subscribeLocalPrintClock(listener: () => void) {
+  localPrintListeners.add(listener)
+  if (!localPrintTimer && typeof window !== "undefined") {
+    localPrintSnapshot = formatLocalPcDateTime()
+    localPrintTimer = setInterval(() => {
+      const next = formatLocalPcDateTime()
+      if (next !== localPrintSnapshot) {
+        localPrintSnapshot = next
+        localPrintListeners.forEach((fn) => fn())
+      }
+    }, 5000)
+  }
+  return () => {
+    localPrintListeners.delete(listener)
+    if (localPrintListeners.size === 0 && localPrintTimer) {
+      clearInterval(localPrintTimer)
+      localPrintTimer = null
+    }
+  }
+}
+
+export function PrintedLocalTimestamp({
+  fallbackText,
+}: {
+  fallbackText: string
+}) {
+  const value = React.useSyncExternalStore(
+    subscribeLocalPrintClock,
+    () => {
+      if (typeof window === "undefined") return fallbackText
+      const next = formatLocalPcDateTime()
+      localPrintSnapshot = next
+      return next
+    },
+    () => fallbackText
+  )
+
+  return <>{value}</>
+}
+
 export function ArpmsReportToolbar({
   recordType,
   period,

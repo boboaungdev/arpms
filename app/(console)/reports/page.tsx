@@ -3,6 +3,7 @@ import Image from "next/image"
 import { APP_CONSTANTS } from "@/constants/app"
 import {
   ArpmsReportToolbar,
+  PrintedLocalTimestamp,
   type PrintRecordType,
 } from "@/features/arpms/components/a4-reports"
 import { getPortfolioDataset } from "@/features/arpms/repositories/settings.repository"
@@ -261,7 +262,8 @@ export default async function ReportsPage({
                 <strong>Flat:</strong> {flatScopeText}
               </div>
               <div className="text-[11px] text-neutral-700">
-                <strong>Printed:</strong> {printedDateText}
+                <strong>Printed:</strong>{" "}
+                <PrintedLocalTimestamp fallbackText={printedDateText} />
               </div>
             </div>
           </header>
