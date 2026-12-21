@@ -58,34 +58,68 @@ function getClockServerSnapshot(): string {
   return ""
 }
 
+type ClockZone = "TH" | "UK"
+
+function ThailandFlagIcon() {
+  return (
+    <svg
+      viewBox="0 0 30 18"
+      aria-hidden="true"
+      className="h-3.5 w-5 shrink-0 border border-slate-300"
+    >
+      <rect width="30" height="18" fill="#A51931" />
+      <rect y="3" width="30" height="12" fill="#FFFFFF" />
+      <rect y="6" width="30" height="6" fill="#2D2A4A" />
+    </svg>
+  )
+}
+
+function UkFlagIcon() {
+  return (
+    <svg
+      viewBox="0 0 60 36"
+      aria-hidden="true"
+      className="h-3.5 w-5 shrink-0 border border-slate-300"
+    >
+      <rect width="60" height="36" fill="#012169" />
+      <path d="M0,0 L60,36 M60,0 L0,36" stroke="#FFFFFF" strokeWidth="7" />
+      <path d="M0,0 L60,36 M60,0 L0,36" stroke="#C8102E" strokeWidth="4" />
+      <path d="M30,0 V36 M0,18 H60" stroke="#FFFFFF" strokeWidth="12" />
+      <path d="M30,0 V36 M0,18 H60" stroke="#C8102E" strokeWidth="7" />
+    </svg>
+  )
+}
+
 function ClockZoneRow({
-  code,
-  badgeClassName,
+  zone,
   label,
   textClassName,
 }: {
-  code: string
-  badgeClassName: string
+  zone: ClockZone
   label: string
   textClassName?: string
 }) {
   const isDay = isDaytimeLabel(label)
+  const titleText =
+    zone === "TH"
+      ? "Thailand (Asia/Bangkok, UTC+7)"
+      : "United Kingdom (Europe/London)"
   return (
-    <div className={`flex items-center gap-1.5 ${textClassName ?? ""}`}>
-      <span
-        className={`inline-block w-6 px-1 text-center text-[10px] font-extrabold text-white ${badgeClassName}`}
-      >
-        {code}
-      </span>
+    <div
+      title={titleText}
+      aria-label={`${titleText}: ${label}`}
+      className={`flex items-center gap-1.5 ${textClassName ?? ""}`}
+    >
+      {zone === "TH" ? <ThailandFlagIcon /> : <UkFlagIcon />}
       <span>{label}</span>
       {isDay === true ? (
         <Sun
-          aria-label={`${code} daytime`}
+          aria-label={`${zone} daytime`}
           className="size-3.5 shrink-0 text-amber-500"
         />
       ) : isDay === false ? (
         <Moon
-          aria-label={`${code} nighttime`}
+          aria-label={`${zone} nighttime`}
           className="size-3.5 shrink-0 text-indigo-700"
         />
       ) : null}
@@ -111,10 +145,9 @@ export function PmsLiveClock() {
     >
       <Clock className="hidden size-4 shrink-0 text-blue-700 sm:block" />
       <div className="flex flex-col gap-0.5 tabular-nums">
-        <ClockZoneRow code="TH" badgeClassName="bg-blue-700" label={thLabel} />
+        <ClockZoneRow zone="TH" label={thLabel} />
         <ClockZoneRow
-          code="UK"
-          badgeClassName="bg-slate-700"
+          zone="UK"
           label={ukLabel}
           textClassName="text-slate-700"
         />
