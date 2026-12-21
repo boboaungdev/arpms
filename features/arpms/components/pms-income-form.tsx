@@ -106,9 +106,10 @@ export function PmsIncomeForm({
     (s, p) => s + p.amountMinorGbp,
     0
   )
-  const sameDateNotes = sameDateMatches
-    .map((p) => p.notes?.trim() ?? "")
-    .filter(Boolean)
+  const singleMatchNote =
+    sameDateMatches.length === 1
+      ? (sameDateMatches[0]?.notes?.trim() ?? "")
+      : ""
 
   const todayIso = getReferenceTodayIso()
 
@@ -220,23 +221,52 @@ export function PmsIncomeForm({
             value={existingPayment?.payerType ?? "tenant"}
           />
 
-          {sameDateExistingMinor > 0 ? (
+          {sameDateMatches.length > 0 ? (
             <div
               role="alert"
               className="flex items-start gap-2 border-2 border-amber-500 bg-amber-50 p-3 text-base font-semibold text-amber-900"
             >
               <AlertTriangle className="mt-0.5 size-5 shrink-0 text-amber-600" />
-              <div className="space-y-0.5">
-                <div>
-                  Already recorded {formatMoneyFromGbp(sameDateExistingMinor)}{" "}
-                  for {selectedUnit?.unitLabel} on{" "}
-                  {formatDisplayDate(paymentDate)}.
-                </div>
-                {sameDateNotes.length > 0 ? (
-                  <div className="text-sm font-medium text-amber-800">
-                    Note: {sameDateNotes.join(" · ")}
-                  </div>
-                ) : null}
+              <div className="space-y-1">
+                {sameDateMatches.length === 1 ? (
+                  <>
+                    <div>
+                      Already recorded{" "}
+                      {formatMoneyFromGbp(sameDateExistingMinor)} for{" "}
+                      {selectedUnit?.unitLabel} on{" "}
+                      {formatDisplayDate(paymentDate)}.
+                    </div>
+                    {singleMatchNote ? (
+                      <div className="text-sm font-medium text-amber-800">
+                        Note: {singleMatchNote}
+                      </div>
+                    ) : null}
+                  </>
+                ) : (
+                  <>
+                    <div>
+                      {sameDateMatches.length} records totaling{" "}
+                      {formatMoneyFromGbp(sameDateExistingMinor)} already saved
+                      for {selectedUnit?.unitLabel} on{" "}
+                      {formatDisplayDate(paymentDate)}:
+                    </div>
+                    <ul className="list-disc space-y-0.5 pl-5 text-sm font-medium text-amber-900">
+                      {sameDateMatches.map((p) => {
+                        const note = p.notes?.trim()
+                        return (
+                          <li key={p.id}>
+                            <span className="font-mono font-bold">
+                              {formatMoneyFromGbp(p.amountMinorGbp)}
+                            </span>
+                            {note ? (
+                              <span className="text-amber-800"> — {note}</span>
+                            ) : null}
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  </>
+                )}
               </div>
             </div>
           ) : null}
