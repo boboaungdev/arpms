@@ -33,7 +33,7 @@ app/
     properties/          # Property, Flat & Tenant setup
     reports/             # Printable A4 statement toolbar & paper layout
     audit/               # MY LOG (admin) / ALL LOGS (owner)
-    settings/            # Account, company letterhead, & owner user management
+    settings/            # Account, default commission %, & owner user management
     compliance/, tenancies/, units/[id]/  # Secondary legacy detail routes
   api/
     health/route.ts      # Public DB healthcheck
