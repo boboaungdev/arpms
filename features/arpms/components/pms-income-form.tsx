@@ -34,7 +34,7 @@ import type {
   RentPayment,
   Tenancy,
 } from "@/features/arpms/types/domain"
-import { formatMonthYear, getReferenceTodayIso } from "@/lib/format/date"
+import { formatDisplayDate, getReferenceTodayIso } from "@/lib/format/date"
 import { formatMajorInput, formatMoneyFromGbp } from "@/lib/format/money"
 
 function formatPctLabel(bps: number): string {
@@ -94,14 +94,12 @@ export function PmsIncomeForm({
       t.unitId === selectedUnit?.id &&
       (t.status === "active" || t.status === "notice_given")
   )
-  const paymentYm = paymentDate.slice(0, 7)
-  const sameMonthExistingMinor =
-    mode === "create" && selectedUnit && /^\d{4}-\d{2}$/.test(paymentYm)
+  const hasValidPaymentDate = /^\d{4}-\d{2}-\d{2}$/.test(paymentDate)
+  const sameDateExistingMinor =
+    mode === "create" && selectedUnit && hasValidPaymentDate
       ? existingPayments
           .filter(
-            (p) =>
-              p.unitId === selectedUnit.id &&
-              p.paymentDate.slice(0, 7) === paymentYm
+            (p) => p.unitId === selectedUnit.id && p.paymentDate === paymentDate
           )
           .reduce((s, p) => s + p.amountMinorGbp, 0)
       : 0
@@ -216,16 +214,15 @@ export function PmsIncomeForm({
             value={existingPayment?.payerType ?? "tenant"}
           />
 
-          {sameMonthExistingMinor > 0 ? (
+          {sameDateExistingMinor > 0 ? (
             <div
               role="alert"
               className="flex items-center gap-2 border-2 border-amber-500 bg-amber-50 p-3 text-base font-semibold text-amber-900"
             >
               <AlertTriangle className="size-5 shrink-0 text-amber-600" />
               <span>
-                Already recorded {APP_CONSTANTS.CURRENCY_SYMBOL}
-                {(sameMonthExistingMinor / 100).toFixed(2)} for{" "}
-                {selectedUnit?.unitLabel} in {formatMonthYear(paymentYm)}.
+                Already recorded {formatMoneyFromGbp(sameDateExistingMinor)} for{" "}
+                {selectedUnit?.unitLabel} on {formatDisplayDate(paymentDate)}.
               </span>
             </div>
           ) : null}
