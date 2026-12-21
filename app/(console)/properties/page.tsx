@@ -1,14 +1,7 @@
 import Link from "next/link"
-import {
-  ArrowLeft,
-  Building2,
-  DoorOpen,
-  Edit3,
-  PlusCircle,
-  UserPlus,
-} from "lucide-react"
+import { ArrowLeft, DoorOpen, PlusCircle, UserPlus } from "lucide-react"
 
-import { PmsDeleteButton } from "@/features/arpms/components/pms-delete-button"
+import { PmsPropertiesDirectory } from "@/features/arpms/components/pms-properties-directory"
 import {
   PmsFlatForm,
   PmsPropertyForm,
@@ -19,8 +12,13 @@ import {
   pickParam,
   type ArpmsSearchParams,
 } from "@/features/arpms/services/context.service"
+import { formatDeleteBlockerWarning } from "@/features/arpms/services/delete-guard"
 import { requireSession } from "@/features/auth/services/session.service"
-import { formatMoneyFromGbp } from "@/lib/format/money"
+
+function incrementCount(map: Map<string, number>, key: string | undefined) {
+  if (!key) return
+  map.set(key, (map.get(key) ?? 0) + 1)
+}
 
 export default async function SetupPropertiesPage({
   searchParams,
@@ -37,6 +35,8 @@ export default async function SetupPropertiesPage({
   const editPropId = pickParam(sp.editProperty) || ""
   const editUnitId = pickParam(sp.editUnit) || ""
   const editTenantId = pickParam(sp.editTenant) || ""
+  const defaultPropertyId = pickParam(sp.propertyId) || ""
+  const defaultUnitId = pickParam(sp.unitId) || ""
 
   const editingProp = editPropId
     ? dataset.properties.find((p) => p.id === editPropId)
@@ -48,21 +48,73 @@ export default async function SetupPropertiesPage({
     ? dataset.tenancies.find((t) => t.id === editTenantId)
     : undefined
 
-  const propById = new Map(dataset.properties.map((p) => [p.id, p]))
-  const unitsByProperty = new Map<string, typeof dataset.units>()
-  for (const unit of dataset.units) {
-    const arr = unitsByProperty.get(unit.propertyId) ?? []
-    arr.push(unit)
-    unitsByProperty.set(unit.propertyId, arr)
+  const unitTenancyCounts = new Map<string, number>()
+  for (const t of dataset.tenancies) {
+    incrementCount(unitTenancyCounts, t.unitId)
   }
 
-  const activeTenancyByUnit = new Map<
-    string,
-    (typeof dataset.tenancies)[number]
-  >()
-  for (const t of dataset.tenancies) {
-    if (t.status !== "ended") {
-      activeTenancyByUnit.set(t.unitId, t)
+  const unitIncomeCounts = new Map<string, number>()
+  for (const p of dataset.allRentPayments) {
+    incrementCount(unitIncomeCounts, p.unitId)
+  }
+
+  const unitExpenseCounts = new Map<string, number>()
+  const propExpenseCounts = new Map<string, number>()
+  for (const op of dataset.operationalEntries) {
+    incrementCount(propExpenseCounts, op.propertyId)
+    incrementCount(unitExpenseCounts, op.unitId)
+  }
+
+  const unitComplianceCounts = new Map<string, number>()
+  const propComplianceCounts = new Map<string, number>()
+  for (const cert of dataset.complianceRecords) {
+    incrementCount(propComplianceCounts, cert.propertyId)
+    incrementCount(unitComplianceCounts, cert.unitId)
+  }
+
+  const unitBlockReasons: Record<string, string> = {}
+  const propUnitCounts = new Map<string, number>()
+  const propTenancyCounts = new Map<string, number>()
+  const propIncomeCounts = new Map<string, number>()
+
+  for (const u of dataset.units) {
+    propUnitCounts.set(
+      u.propertyId,
+      (propUnitCounts.get(u.propertyId) ?? 0) + 1
+    )
+    const tenCount = unitTenancyCounts.get(u.id) ?? 0
+    const incCount = unitIncomeCounts.get(u.id) ?? 0
+    propTenancyCounts.set(
+      u.propertyId,
+      (propTenancyCounts.get(u.propertyId) ?? 0) + tenCount
+    )
+    propIncomeCounts.set(
+      u.propertyId,
+      (propIncomeCounts.get(u.propertyId) ?? 0) + incCount
+    )
+
+    const unitWarning = formatDeleteBlockerWarning(u.displayName, {
+      tenanciesCount: tenCount,
+      incomeCount: incCount,
+      expensesCount: unitExpenseCounts.get(u.id) ?? 0,
+      complianceCount: unitComplianceCounts.get(u.id) ?? 0,
+    })
+    if (unitWarning) {
+      unitBlockReasons[u.id] = unitWarning
+    }
+  }
+
+  const propertyBlockReasons: Record<string, string> = {}
+  for (const p of dataset.properties) {
+    const propWarning = formatDeleteBlockerWarning(p.name, {
+      unitsCount: propUnitCounts.get(p.id) ?? 0,
+      tenanciesCount: propTenancyCounts.get(p.id) ?? 0,
+      incomeCount: propIncomeCounts.get(p.id) ?? 0,
+      expensesCount: propExpenseCounts.get(p.id) ?? 0,
+      complianceCount: propComplianceCounts.get(p.id) ?? 0,
+    })
+    if (propWarning) {
+      propertyBlockReasons[p.id] = propWarning
     }
   }
 
@@ -107,329 +159,39 @@ export default async function SetupPropertiesPage({
 
       {/* Inline Forms (Zero Popup Dialogs) */}
       {addKind === "property" || editingProp ? (
-        <PmsPropertyForm property={editingProp} />
+        <PmsPropertyForm
+          key={editingProp?.id ?? "new-property"}
+          property={editingProp}
+        />
       ) : null}
 
       {addKind === "unit" || editingUnit ? (
-        <PmsFlatForm properties={dataset.properties} unit={editingUnit} />
+        <PmsFlatForm
+          key={editingUnit?.id ?? `new-unit-${defaultPropertyId}`}
+          properties={dataset.properties}
+          unit={editingUnit}
+          defaultPropertyId={defaultPropertyId}
+        />
       ) : null}
 
       {addKind === "tenant" || editingTenant ? (
         <PmsTenantForm
+          key={editingTenant?.id ?? `new-tenant-${defaultUnitId}`}
           properties={dataset.properties}
           units={dataset.units}
           tenancy={editingTenant}
+          defaultUnitId={defaultUnitId}
         />
       ) : null}
 
-      {/* Properties Table */}
-      <div className="border-2 border-slate-300 bg-white">
-        <div className="flex items-center gap-2 border-b-2 border-slate-300 bg-slate-100 px-4 py-3 text-lg font-bold text-slate-900">
-          <Building2 className="size-5 text-amber-600" />
-          PROPERTIES ({dataset.properties.length})
-        </div>
-
-        <div className="divide-y-2 divide-slate-200 md:hidden">
-          {dataset.properties.length === 0 ? (
-            <p className="py-8 text-center text-base text-slate-500">
-              No properties yet.
-            </p>
-          ) : (
-            dataset.properties.map((p) => {
-              const propUnits = unitsByProperty.get(p.id) ?? []
-              const addressParts = [p.street, p.city, p.postcode]
-                .filter(Boolean)
-                .join(", ")
-              return (
-                <div key={p.id} className="space-y-2.5 p-4">
-                  <div className="text-lg font-bold text-slate-900">
-                    {p.name}
-                  </div>
-                  {addressParts ? (
-                    <div className="text-sm text-slate-700">{addressParts}</div>
-                  ) : null}
-                  <div className="flex flex-wrap gap-1.5">
-                    {propUnits.map((u) => (
-                      <span
-                        key={u.id}
-                        className="inline-block border border-slate-400 bg-slate-100 px-2.5 py-0.5 font-mono text-sm font-bold text-slate-900"
-                      >
-                        {u.unitLabel}
-                      </span>
-                    ))}
-                  </div>
-                  {p.notes ? (
-                    <div className="text-sm text-slate-600">
-                      Notes: {p.notes}
-                    </div>
-                  ) : null}
-                  <div className="flex flex-wrap justify-end gap-2 pt-1">
-                    <Link
-                      href={`/properties?editProperty=${p.id}`}
-                      className="inline-flex h-10 items-center gap-1.5 bg-blue-700 px-4 text-sm font-bold text-white hover:bg-blue-800"
-                    >
-                      <Edit3 className="size-4" />
-                      EDIT
-                    </Link>
-                    <PmsDeleteButton entityType="property" entityId={p.id} />
-                  </div>
-                </div>
-              )
-            })
-          )}
-        </div>
-
-        <div className="hidden md:block">
-          <table className="w-full border-collapse text-left">
-            <thead>
-              <tr className="border-b-2 border-slate-300 bg-slate-50">
-                <th className="p-2.5 text-xs font-bold text-slate-900 uppercase lg:p-3 lg:text-sm">
-                  ADDRESS
-                </th>
-                <th className="p-2.5 text-xs font-bold text-slate-900 uppercase lg:p-3 lg:text-sm">
-                  FLATS
-                </th>
-                <th className="p-2.5 text-xs font-bold text-slate-900 uppercase lg:p-3 lg:text-sm">
-                  NOTES
-                </th>
-                <th className="p-2.5 text-right text-xs font-bold text-slate-900 uppercase lg:p-3 lg:text-sm">
-                  ACTIONS
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200">
-              {dataset.properties.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={4}
-                    className="py-8 text-center text-lg text-slate-500"
-                  >
-                    No properties yet.
-                  </td>
-                </tr>
-              ) : (
-                dataset.properties.map((p) => {
-                  const propUnits = unitsByProperty.get(p.id) ?? []
-                  const addressParts = [p.street, p.city, p.postcode]
-                    .filter(Boolean)
-                    .join(", ")
-                  return (
-                    <tr key={p.id} className="hover:bg-slate-50">
-                      <td className="min-w-0 p-2.5 lg:p-3">
-                        <div className="text-sm font-bold text-slate-900 lg:text-base">
-                          {p.name}
-                        </div>
-                        {addressParts ? (
-                          <div className="text-xs text-slate-700 lg:text-sm">
-                            {addressParts}
-                          </div>
-                        ) : null}
-                      </td>
-                      <td className="p-2.5 lg:p-3">
-                        <div className="flex flex-wrap gap-1.5">
-                          {propUnits.length === 0 ? (
-                            <span className="text-sm text-slate-500">
-                              No flats
-                            </span>
-                          ) : (
-                            propUnits.map((u) => (
-                              <span
-                                key={u.id}
-                                className="inline-block border border-slate-400 bg-slate-100 px-2.5 py-0.5 font-mono text-xs font-bold text-slate-900 lg:text-sm"
-                              >
-                                {u.unitLabel}
-                              </span>
-                            ))
-                          )}
-                        </div>
-                      </td>
-                      <td className="min-w-0 p-2.5 text-xs text-slate-700 lg:p-3 lg:text-sm">
-                        {p.notes || "—"}
-                      </td>
-                      <td className="p-2.5 text-right lg:p-3">
-                        <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
-                          <Link
-                            href={`/properties?editProperty=${p.id}`}
-                            className="inline-flex h-10 items-center gap-1.5 bg-blue-700 px-3 text-xs font-bold text-white hover:bg-blue-800 lg:px-3.5 lg:text-sm"
-                          >
-                            <Edit3 className="size-4" />
-                            EDIT
-                          </Link>
-                          <PmsDeleteButton
-                            entityType="property"
-                            entityId={p.id}
-                          />
-                        </div>
-                      </td>
-                    </tr>
-                  )
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Flats & Tenants Table */}
-      <div className="border-2 border-slate-300 bg-white">
-        <div className="flex items-center gap-2 border-b-2 border-slate-300 bg-slate-100 px-4 py-3 text-lg font-bold text-slate-900">
-          <DoorOpen className="size-5 text-blue-700" />
-          FLATS &amp; TENANTS ({dataset.units.length})
-        </div>
-
-        <div className="divide-y-2 divide-slate-200 md:hidden">
-          {dataset.units.map((u) => {
-            const prop = propById.get(u.propertyId)
-            const tenancy = activeTenancyByUnit.get(u.id)
-            const monthlyMinor = Math.round((u.weeklyRentMinorGbp * 52) / 12)
-            return (
-              <div key={u.id} className="space-y-2.5 p-4">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <div className="text-lg font-bold text-slate-900">
-                      {u.unitLabel} — {prop?.name ?? ""}
-                    </div>
-                    <div className="text-base font-semibold text-blue-700">
-                      Tenant: {tenancy?.displayName ?? "Empty"}
-                    </div>
-                  </div>
-                  <div className="text-right font-mono">
-                    <div className="text-base font-bold">
-                      {formatMoneyFromGbp(monthlyMinor)}
-                    </div>
-                    {tenancy ? (
-                      <div className="text-xs font-bold text-slate-600">
-                        Dep: {formatMoneyFromGbp(tenancy.depositMinorGbp)}
-                      </div>
-                    ) : null}
-                  </div>
-                </div>
-                <div className="flex flex-wrap justify-end gap-2 pt-1">
-                  {tenancy ? (
-                    <Link
-                      href={`/properties?editTenant=${tenancy.id}`}
-                      className="inline-flex h-10 items-center gap-1.5 bg-emerald-700 px-3.5 text-sm font-bold text-white hover:bg-emerald-800"
-                    >
-                      <Edit3 className="size-4" />
-                      TENANT
-                    </Link>
-                  ) : null}
-                  <Link
-                    href={`/properties?editUnit=${u.id}`}
-                    className="inline-flex h-10 items-center gap-1.5 bg-blue-700 px-3.5 text-sm font-bold text-white hover:bg-blue-800"
-                  >
-                    <Edit3 className="size-4" />
-                    FLAT
-                  </Link>
-                  <PmsDeleteButton entityType="unit" entityId={u.id} />
-                </div>
-              </div>
-            )
-          })}
-        </div>
-
-        <div className="hidden md:block">
-          <table className="w-full border-collapse text-left">
-            <thead>
-              <tr className="border-b-2 border-slate-300 bg-slate-50">
-                <th className="p-2.5 text-xs font-bold text-slate-900 uppercase lg:p-3 lg:text-sm">
-                  FLAT
-                </th>
-                <th className="p-2.5 text-xs font-bold text-slate-900 uppercase lg:p-3 lg:text-sm">
-                  PROPERTY
-                </th>
-                <th className="p-2.5 text-xs font-bold text-slate-900 uppercase lg:p-3 lg:text-sm">
-                  TENANT
-                </th>
-                <th className="p-2.5 text-right text-xs font-bold text-slate-900 uppercase lg:p-3 lg:text-sm">
-                  RENT
-                </th>
-                <th className="p-2.5 text-right text-xs font-bold text-slate-900 uppercase lg:p-3 lg:text-sm">
-                  DEPOSIT
-                </th>
-                <th className="p-2.5 text-right text-xs font-bold text-slate-900 uppercase lg:p-3 lg:text-sm">
-                  ACTIONS
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200">
-              {dataset.units.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={6}
-                    className="py-8 text-center text-lg text-slate-500"
-                  >
-                    No flats yet.
-                  </td>
-                </tr>
-              ) : (
-                dataset.units.map((u) => {
-                  const prop = propById.get(u.propertyId)
-                  const tenancy = activeTenancyByUnit.get(u.id)
-                  const monthlyMinor = Math.round(
-                    (u.weeklyRentMinorGbp * 52) / 12
-                  )
-                  return (
-                    <tr key={u.id} className="hover:bg-slate-50">
-                      <td className="min-w-0 p-2.5 lg:p-3">
-                        <div className="text-sm font-bold text-slate-900 lg:text-base">
-                          {u.unitLabel}
-                        </div>
-                        {u.notes ? (
-                          <div className="text-xs text-slate-600 lg:text-sm">
-                            {u.notes}
-                          </div>
-                        ) : null}
-                      </td>
-                      <td className="min-w-0 p-2.5 text-sm text-slate-800 lg:p-3 lg:text-base">
-                        {prop?.name ?? "—"}
-                      </td>
-                      <td className="min-w-0 p-2.5 text-sm lg:p-3 lg:text-base">
-                        {tenancy ? (
-                          <span className="font-bold text-blue-700">
-                            {tenancy.displayName}
-                          </span>
-                        ) : (
-                          <span className="text-slate-500">Empty</span>
-                        )}
-                      </td>
-                      <td className="p-2.5 text-right font-mono text-sm font-bold whitespace-nowrap tabular-nums lg:p-3 lg:text-base">
-                        {formatMoneyFromGbp(monthlyMinor)}
-                      </td>
-                      <td className="p-2.5 text-right font-mono text-sm font-bold whitespace-nowrap text-blue-700 tabular-nums lg:p-3 lg:text-base">
-                        {tenancy
-                          ? formatMoneyFromGbp(tenancy.depositMinorGbp)
-                          : "—"}
-                      </td>
-                      <td className="p-2.5 text-right lg:p-3">
-                        <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
-                          {tenancy ? (
-                            <Link
-                              href={`/properties?editTenant=${tenancy.id}`}
-                              className="inline-flex h-10 items-center gap-1.5 bg-emerald-700 px-3 text-xs font-bold text-white hover:bg-emerald-800 lg:px-3.5 lg:text-sm"
-                            >
-                              <Edit3 className="size-4" />
-                              TENANT
-                            </Link>
-                          ) : null}
-                          <Link
-                            href={`/properties?editUnit=${u.id}`}
-                            className="inline-flex h-10 items-center gap-1.5 bg-blue-700 px-3 text-xs font-bold text-white hover:bg-blue-800 lg:px-3.5 lg:text-sm"
-                          >
-                            <Edit3 className="size-4" />
-                            FLAT
-                          </Link>
-                          <PmsDeleteButton entityType="unit" entityId={u.id} />
-                        </div>
-                      </td>
-                    </tr>
-                  )
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      {/* Categorized & Reorderable Properties & Flats Directory */}
+      <PmsPropertiesDirectory
+        properties={dataset.properties}
+        units={dataset.units}
+        tenancies={dataset.tenancies}
+        propertyBlockReasons={propertyBlockReasons}
+        unitBlockReasons={unitBlockReasons}
+      />
     </div>
   )
 }

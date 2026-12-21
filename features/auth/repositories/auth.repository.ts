@@ -1,4 +1,4 @@
-import { asc, eq, inArray } from "drizzle-orm"
+import { and, asc, eq, inArray, isNull, lt, or } from "drizzle-orm"
 
 import type {
   AuthUserDto,
@@ -349,6 +349,21 @@ export async function recordFailedLoginAttempt(
           updatedAt: now,
         })
         .where(eq(loginAttempts.key, key))
+    }
+
+    if (Math.random() < 0.05) {
+      const staleCutoff = new Date(nowMs - 24 * 60 * 60 * 1000)
+      await tx
+        .delete(loginAttempts)
+        .where(
+          and(
+            lt(loginAttempts.updatedAt, staleCutoff),
+            or(
+              isNull(loginAttempts.lockedUntil),
+              lt(loginAttempts.lockedUntil, now)
+            )
+          )
+        )
     }
   })
 

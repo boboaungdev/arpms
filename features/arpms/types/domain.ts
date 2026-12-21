@@ -65,6 +65,7 @@ export interface Property {
   mortgageLender?: string
   mortgageAmountMinorGbp?: number
   mortgageTerm?: string
+  sortOrder?: number
   notes: string
   createdBy?: string
   updatedBy?: string
@@ -79,6 +80,7 @@ export interface RentalUnit {
   unitType: UnitType
   floor: string
   weeklyRentMinorGbp: number
+  sortOrder?: number
   notes: string
   createdBy?: string
   updatedBy?: string

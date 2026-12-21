@@ -158,9 +158,11 @@ export function PmsPropertyForm({ property }: { property?: Property }) {
 export function PmsFlatForm({
   properties,
   unit,
+  defaultPropertyId = "",
 }: {
   properties: Property[]
   unit?: RentalUnit
+  defaultPropertyId?: string
 }) {
   const router = useRouter()
   const { showToast } = useActionToast()
@@ -225,7 +227,7 @@ export function PmsFlatForm({
               <AppSelect
                 id="pms-flat-prop"
                 name="propertyId"
-                defaultValue={unit?.propertyId ?? ""}
+                defaultValue={unit?.propertyId ?? defaultPropertyId}
                 required
                 size="pms"
                 placeholder="-- Choose Property --"
@@ -337,10 +339,12 @@ export function PmsTenantForm({
   properties,
   units,
   tenancy,
+  defaultUnitId = "",
 }: {
   properties: Property[]
   units: RentalUnit[]
   tenancy?: Tenancy
+  defaultUnitId?: string
 }) {
   const router = useRouter()
   const { showToast } = useActionToast()
@@ -423,7 +427,7 @@ export function PmsTenantForm({
                 <AppSelect
                   id="pms-ten-unit"
                   name="unitId"
-                  defaultValue=""
+                  defaultValue={defaultUnitId}
                   required
                   size="pms"
                   placeholder="-- Choose Flat --"

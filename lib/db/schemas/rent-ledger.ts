@@ -17,7 +17,7 @@ export const taxYears = pgTable("tax_years", {
   shortCode: text("short_code").notNull(),
   startDate: text("start_date").notNull(),
   endDate: text("end_date").notNull(),
-})
+}).enableRLS()
 
 export const weeklyRentCharges = pgTable(
   "weekly_rent_charges",
@@ -45,7 +45,7 @@ export const weeklyRentCharges = pgTable(
       table.weekNumber
     ),
   ]
-)
+).enableRLS()
 
 export const rentPayments = pgTable("rent_payments", {
   id: text("id").primaryKey(),
@@ -73,7 +73,7 @@ export const rentPayments = pgTable("rent_payments", {
   updatedBy: text("updated_by"),
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at"),
-})
+}).enableRLS()
 
 export const weeklyRentChargesRelations = relations(
   weeklyRentCharges,

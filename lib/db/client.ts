@@ -32,7 +32,7 @@ export function getDb(): PostgresJsDatabase<typeof schema> {
       globalThis.__arpmsPgSql ??
       postgres(url, {
         prepare: false,
-        max: 8,
+        max: process.env.NODE_ENV === "production" ? 3 : 8,
         max_pipeline: 1,
         fetch_types: false,
         idle_timeout: 20,

@@ -4,6 +4,7 @@ import { getCompanyProfile } from "@/features/arpms/repositories/settings.reposi
 import { resolveArpmsContext } from "@/features/arpms/services/context.service"
 import { buildCashbookCsv } from "@/features/arpms/services/csv-export.service"
 import { buildBusinessPnlSummary } from "@/features/arpms/services/pnl.service"
+import { consumeRateLimitBucket } from "@/features/auth/services/rate-limit.service"
 import { requireActionSession } from "@/features/auth/services/session.service"
 import { canPrintReports } from "@/features/auth/types/auth.types"
 
@@ -21,6 +22,26 @@ export async function GET(request: NextRequest) {
           "Permission denied: Viewer accounts cannot export financial data.",
       },
       { status: 403 }
+    )
+  }
+
+  const exportRate = consumeRateLimitBucket({
+    key: `export-user:${auth.user.id}`,
+    limit: 15,
+    windowMs: 60 * 1000,
+  })
+  if (!exportRate.allowed) {
+    return NextResponse.json(
+      {
+        error: "Too many export requests. Please wait a moment and try again.",
+      },
+      {
+        status: 429,
+        headers: {
+          "Retry-After": String(exportRate.retryAfterSeconds),
+          "Cache-Control": "no-store",
+        },
+      }
     )
   }
 

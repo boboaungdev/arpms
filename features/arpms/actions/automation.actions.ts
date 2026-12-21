@@ -22,15 +22,12 @@ import {
   updateDefaultCommissionService,
 } from "@/features/arpms/services/mutations.service"
 import type { ActionResult } from "@/features/arpms/types/actions"
-import {
-  requireAdminActionSession,
-  requireOwnerActionSession,
-} from "@/features/auth/services/session.service"
+import { requireOwnerActionSession } from "@/features/auth/services/session.service"
 
 export async function runNextWeekAutomationAction(
   taxYearId: string
 ): Promise<ActionResult> {
-  const auth = await requireAdminActionSession()
+  const auth = await requireOwnerActionSession()
   if (!auth.ok) return { ok: false, message: auth.message }
   const res = await generateNextWeekCycle(taxYearId, auth.user)
   invalidateArpmsCaches({ portfolio: true, audit: true })
@@ -46,7 +43,7 @@ export async function runNextWeekAutomationAction(
 export async function catchUpWeek52AutomationAction(
   taxYearId: string
 ): Promise<ActionResult> {
-  const auth = await requireAdminActionSession()
+  const auth = await requireOwnerActionSession()
   if (!auth.ok) return { ok: false, message: auth.message }
   const res = await catchUpTaxYearWeeks(taxYearId, 52, auth.user)
   invalidateArpmsCaches({ portfolio: true, audit: true })
@@ -63,7 +60,7 @@ export async function rolloverNewTaxYearAction(
   startYear: number,
   initialWeeks = 4
 ): Promise<ActionResult> {
-  const auth = await requireAdminActionSession()
+  const auth = await requireOwnerActionSession()
   if (!auth.ok) return { ok: false, message: auth.message }
   const parsed = rolloverNewTaxYearSchema.safeParse({ startYear, initialWeeks })
   if (!parsed.success) {
@@ -91,7 +88,7 @@ export async function importCsvDirectoryAction(
   csvText: string,
   taxYearId: string
 ): Promise<ActionResult> {
-  const auth = await requireAdminActionSession()
+  const auth = await requireOwnerActionSession()
   if (!auth.ok) return { ok: false, message: auth.message }
   const parsedInput = importCsvDirectorySchema.safeParse({ csvText, taxYearId })
   if (!parsedInput.success) {
@@ -125,7 +122,7 @@ export async function updateBusinessTaxSettingsAction(
   _prev: ActionResult | null,
   formData: FormData
 ): Promise<ActionResult> {
-  const auth = await requireAdminActionSession()
+  const auth = await requireOwnerActionSession()
   if (!auth.ok) return { ok: false, message: auth.message }
 
   const parsed = updateBusinessTaxSettingsSchema.safeParse({
@@ -148,7 +145,7 @@ export async function updateCompanyProfileAction(
   _prev: ActionResult | null,
   formData: FormData
 ): Promise<ActionResult> {
-  const auth = await requireAdminActionSession()
+  const auth = await requireOwnerActionSession()
   if (!auth.ok) return { ok: false, message: auth.message }
 
   const parsed = updateCompanyProfileSchema.safeParse({

@@ -36,7 +36,7 @@ export const complianceRecords = pgTable("compliance_records", {
     .notNull()
     .defaultNow()
     .$onUpdate(() => new Date()),
-})
+}).enableRLS()
 
 export const operationalEntries = pgTable("operational_entries", {
   id: text("id").primaryKey(),
@@ -67,7 +67,7 @@ export const operationalEntries = pgTable("operational_entries", {
     .notNull()
     .defaultNow()
     .$onUpdate(() => new Date()),
-})
+}).enableRLS()
 
 export const complianceRecordsRelations = relations(
   complianceRecords,

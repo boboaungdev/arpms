@@ -15,6 +15,7 @@ export const properties = pgTable("properties", {
     .notNull()
     .default(0),
   mortgageTerm: text("mortgage_term").notNull().default(""),
+  sortOrder: integer("sort_order").notNull().default(0),
   notes: text("notes").notNull().default(""),
   createdBy: text("created_by").notNull().default("system"),
   updatedBy: text("updated_by"),
@@ -25,7 +26,7 @@ export const properties = pgTable("properties", {
     .notNull()
     .defaultNow()
     .$onUpdate(() => new Date()),
-})
+}).enableRLS()
 
 export const rentalUnits = pgTable("rental_units", {
   id: text("id").primaryKey(),
@@ -37,6 +38,7 @@ export const rentalUnits = pgTable("rental_units", {
   unitType: unitTypeEnum("unit_type").notNull().default("flat"),
   floor: text("floor").notNull().default("Ground"),
   weeklyRentMinorGbp: integer("weekly_rent_minor_gbp").notNull(),
+  sortOrder: integer("sort_order").notNull().default(0),
   notes: text("notes").notNull().default(""),
   createdBy: text("created_by").notNull().default("system"),
   updatedBy: text("updated_by"),
@@ -47,7 +49,7 @@ export const rentalUnits = pgTable("rental_units", {
     .notNull()
     .defaultNow()
     .$onUpdate(() => new Date()),
-})
+}).enableRLS()
 
 export const propertiesRelations = relations(properties, ({ many }) => ({
   units: many(rentalUnits),

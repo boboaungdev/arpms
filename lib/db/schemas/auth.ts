@@ -15,7 +15,7 @@ export const authUsers = pgTable("auth_users", {
     .notNull()
     .defaultNow()
     .$onUpdate(() => new Date()),
-})
+}).enableRLS()
 
 export const loginAttempts = pgTable("login_attempts", {
   key: text("key").primaryKey(),
@@ -28,4 +28,4 @@ export const loginAttempts = pgTable("login_attempts", {
     .notNull()
     .defaultNow()
     .$onUpdate(() => new Date()),
-})
+}).enableRLS()

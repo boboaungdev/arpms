@@ -1,8 +1,15 @@
-import { asc, eq } from "drizzle-orm"
+import { and, asc, eq, inArray, sql } from "drizzle-orm"
 
+import type { DeleteBlockerCounts } from "@/features/arpms/services/delete-guard"
 import type { Property, RentalUnit } from "@/features/arpms/types/domain"
 import { getDb } from "@/lib/db/client"
+import {
+  complianceRecords,
+  operationalEntries,
+} from "@/lib/db/schemas/compliance"
 import { properties, rentalUnits } from "@/lib/db/schemas/properties"
+import { rentPayments } from "@/lib/db/schemas/rent-ledger"
+import { tenancies } from "@/lib/db/schemas/tenancies"
 
 function toIso(val: Date | string): string {
   return val instanceof Date ? val.toISOString() : String(val)
@@ -19,6 +26,7 @@ function mapDbProperty(row: typeof properties.$inferSelect): Property {
     mortgageLender: row.mortgageLender,
     mortgageAmountMinorGbp: row.mortgageAmountMinorGbp,
     mortgageTerm: row.mortgageTerm,
+    sortOrder: row.sortOrder,
     notes: row.notes,
     createdBy: row.createdBy,
     updatedBy: row.updatedBy ?? undefined,
@@ -35,6 +43,7 @@ function mapDbUnit(row: typeof rentalUnits.$inferSelect): RentalUnit {
     unitType: row.unitType,
     floor: row.floor,
     weeklyRentMinorGbp: row.weeklyRentMinorGbp,
+    sortOrder: row.sortOrder,
     notes: row.notes,
     createdBy: row.createdBy,
     updatedBy: row.updatedBy ?? undefined,
@@ -47,7 +56,11 @@ export async function findAllProperties(): Promise<Property[]> {
   const rows = await db
     .select()
     .from(properties)
-    .orderBy(asc(properties.code), asc(properties.name))
+    .orderBy(
+      asc(properties.sortOrder),
+      asc(properties.code),
+      asc(properties.name)
+    )
   return rows.map(mapDbProperty)
 }
 
@@ -71,6 +84,7 @@ export async function insertProperty(prop: Property): Promise<Property> {
       mortgageLender: prop.mortgageLender ?? "",
       mortgageAmountMinorGbp: prop.mortgageAmountMinorGbp ?? 0,
       mortgageTerm: prop.mortgageTerm ?? "",
+      sortOrder: prop.sortOrder ?? 0,
       notes: prop.notes,
       createdBy: prop.createdBy ?? "system",
       updatedBy: prop.updatedBy ?? prop.createdBy ?? "system",
@@ -99,6 +113,7 @@ export async function updatePropertyFields(
   if (patch.mortgageTerm !== undefined) {
     updateData.mortgageTerm = patch.mortgageTerm
   }
+  if (patch.sortOrder !== undefined) updateData.sortOrder = patch.sortOrder
   if (patch.notes !== undefined) updateData.notes = patch.notes
   if (patch.updatedBy !== undefined) updateData.updatedBy = patch.updatedBy
   if (Object.keys(updateData).length === 0) return null
@@ -125,7 +140,7 @@ export async function findAllUnits(): Promise<RentalUnit[]> {
   const rows = await db
     .select()
     .from(rentalUnits)
-    .orderBy(asc(rentalUnits.displayName))
+    .orderBy(asc(rentalUnits.sortOrder), asc(rentalUnits.displayName))
   return rows.map(mapDbUnit)
 }
 
@@ -150,6 +165,7 @@ export async function insertUnit(unit: RentalUnit): Promise<RentalUnit> {
       unitType: unit.unitType,
       floor: unit.floor,
       weeklyRentMinorGbp: unit.weeklyRentMinorGbp,
+      sortOrder: unit.sortOrder ?? 0,
       notes: unit.notes,
       createdBy: unit.createdBy ?? "system",
       updatedBy: unit.updatedBy ?? unit.createdBy ?? "system",
@@ -173,6 +189,7 @@ export async function updateUnitFields(
   if (patch.weeklyRentMinorGbp !== undefined) {
     updateData.weeklyRentMinorGbp = patch.weeklyRentMinorGbp
   }
+  if (patch.sortOrder !== undefined) updateData.sortOrder = patch.sortOrder
   if (patch.notes !== undefined) updateData.notes = patch.notes
   if (patch.updatedBy !== undefined) updateData.updatedBy = patch.updatedBy
   if (Object.keys(updateData).length === 0) return null
@@ -192,4 +209,120 @@ export async function deleteUnitById(unitId: string): Promise<boolean> {
     .where(eq(rentalUnits.id, unitId))
     .returning({ id: rentalUnits.id })
   return deleted.length > 0
+}
+
+export async function reorderPropertiesTx(
+  orderedIds: string[],
+  updatedBy: string
+): Promise<void> {
+  const db = getDb()
+  await db.transaction(async (tx) => {
+    for (const [idx, id] of orderedIds.entries()) {
+      await tx
+        .update(properties)
+        .set({ sortOrder: idx + 1, updatedBy })
+        .where(eq(properties.id, id))
+    }
+  })
+}
+
+export async function reorderUnitsInPropertyTx(
+  propertyId: string,
+  orderedUnitIds: string[],
+  updatedBy: string
+): Promise<void> {
+  const db = getDb()
+  await db.transaction(async (tx) => {
+    for (const [idx, id] of orderedUnitIds.entries()) {
+      await tx
+        .update(rentalUnits)
+        .set({ sortOrder: idx + 1, updatedBy })
+        .where(
+          and(eq(rentalUnits.id, id), eq(rentalUnits.propertyId, propertyId))
+        )
+    }
+  })
+}
+
+export async function getPropertyDeleteBlockers(
+  propertyId: string
+): Promise<DeleteBlockerCounts> {
+  const db = getDb()
+  const unitRows = await db
+    .select({ id: rentalUnits.id })
+    .from(rentalUnits)
+    .where(eq(rentalUnits.propertyId, propertyId))
+  const unitIds = unitRows.map((u) => u.id)
+
+  const [
+    tenanciesCountRow,
+    incomeCountRow,
+    [{ cnt: expensesCount }],
+    [{ cnt: complianceCount }],
+  ] = await Promise.all([
+    unitIds.length > 0
+      ? db
+          .select({ cnt: sql<number>`count(*)::int` })
+          .from(tenancies)
+          .where(inArray(tenancies.unitId, unitIds))
+      : Promise.resolve([{ cnt: 0 }]),
+    unitIds.length > 0
+      ? db
+          .select({ cnt: sql<number>`count(*)::int` })
+          .from(rentPayments)
+          .where(inArray(rentPayments.unitId, unitIds))
+      : Promise.resolve([{ cnt: 0 }]),
+    db
+      .select({ cnt: sql<number>`count(*)::int` })
+      .from(operationalEntries)
+      .where(eq(operationalEntries.propertyId, propertyId)),
+    db
+      .select({ cnt: sql<number>`count(*)::int` })
+      .from(complianceRecords)
+      .where(eq(complianceRecords.propertyId, propertyId)),
+  ])
+
+  return {
+    unitsCount: unitIds.length,
+    tenanciesCount: tenanciesCountRow[0]?.cnt ?? 0,
+    incomeCount: incomeCountRow[0]?.cnt ?? 0,
+    expensesCount,
+    complianceCount,
+  }
+}
+
+export async function getUnitDeleteBlockers(
+  unitId: string
+): Promise<DeleteBlockerCounts> {
+  const db = getDb()
+  const [
+    [{ cnt: tenanciesCount }],
+    [{ cnt: incomeCount }],
+    [{ cnt: expensesCount }],
+    [{ cnt: complianceCount }],
+  ] = await Promise.all([
+    db
+      .select({ cnt: sql<number>`count(*)::int` })
+      .from(tenancies)
+      .where(eq(tenancies.unitId, unitId)),
+    db
+      .select({ cnt: sql<number>`count(*)::int` })
+      .from(rentPayments)
+      .where(eq(rentPayments.unitId, unitId)),
+    db
+      .select({ cnt: sql<number>`count(*)::int` })
+      .from(operationalEntries)
+      .where(eq(operationalEntries.unitId, unitId)),
+    db
+      .select({ cnt: sql<number>`count(*)::int` })
+      .from(complianceRecords)
+      .where(eq(complianceRecords.unitId, unitId)),
+  ])
+
+  return {
+    tenanciesCount,
+    incomeCount,
+    expensesCount,
+    complianceCount,
+  }
 }

@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { useRouter } from "next/navigation"
-import { Trash2 } from "lucide-react"
+import { AlertTriangle, Lock, Trash2 } from "lucide-react"
 
 import { deleteOperationalEntryAction } from "@/features/arpms/actions/compliance.actions"
 import { deleteRentPaymentAction } from "@/features/arpms/actions/payment.actions"
@@ -17,11 +17,15 @@ export function PmsDeleteButton({
   entityType,
   entityId,
   label = "DELETE",
+  blockedReason,
+  onWarning,
 }: {
   entityType:
     "property" | "unit" | "tenancy" | "rent_payment" | "operational_entry"
   entityId: string
   label?: string
+  blockedReason?: string
+  onWarning?: (message: string) => void
 }) {
   const router = useRouter()
   const [confirming, setConfirming] = React.useState(false)
@@ -43,12 +47,45 @@ export function PmsDeleteButton({
     startDelete(async () => {
       const res = await runDeleteAction()
       if (!res.ok) {
-        setErrorMsg(res.message)
+        if (onWarning) {
+          setConfirming(false)
+          onWarning(res.message)
+        } else {
+          setErrorMsg(res.message)
+        }
         return
       }
       setConfirming(false)
       router.refresh()
     })
+  }
+
+  if (blockedReason) {
+    return (
+      <div className="inline-flex flex-col items-end gap-1">
+        <button
+          type="button"
+          title={blockedReason}
+          onClick={() => {
+            if (onWarning) {
+              onWarning(blockedReason)
+            } else {
+              setErrorMsg((prev) => (prev ? null : blockedReason))
+            }
+          }}
+          className="inline-flex h-10 items-center gap-1.5 border-2 border-amber-500 bg-amber-50 px-3 text-xs font-bold text-amber-900 transition-colors hover:bg-amber-100 lg:px-3.5 lg:text-sm"
+        >
+          <Lock className="size-4 shrink-0" />
+          {label}
+        </button>
+        {!onWarning && errorMsg ? (
+          <div className="flex max-w-xs items-start gap-1.5 border-2 border-amber-500 bg-amber-50 p-2 text-left text-xs font-bold text-amber-950">
+            <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-700" />
+            <span>{errorMsg}</span>
+          </div>
+        ) : null}
+      </div>
+    )
   }
 
   if (!confirming) {
@@ -59,7 +96,7 @@ export function PmsDeleteButton({
           setErrorMsg(null)
           setConfirming(true)
         }}
-        className="inline-flex h-10 items-center gap-1.5 bg-red-700 px-3.5 text-sm font-bold text-white transition-colors hover:bg-red-800"
+        className="inline-flex h-10 items-center gap-1.5 bg-red-700 px-3 text-xs font-bold text-white transition-colors hover:bg-red-800 lg:px-3.5 lg:text-sm"
       >
         <Trash2 className="size-4" />
         {label}

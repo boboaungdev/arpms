@@ -17,8 +17,12 @@ import {
   findAllUnits,
   findPropertyById,
   findUnitById,
+  getPropertyDeleteBlockers,
+  getUnitDeleteBlockers,
   insertProperty,
   insertUnit,
+  reorderPropertiesTx,
+  reorderUnitsInPropertyTx,
   updatePropertyFields,
   updateUnitFields,
 } from "@/features/arpms/repositories/properties.repository"
@@ -65,6 +69,8 @@ import type {
 import type {
   CreatePropertyInput,
   CreateUnitInput,
+  ReorderPropertiesInput,
+  ReorderUnitsInput,
   UpdatePropertyInput,
   UpdateUnitInput,
 } from "@/features/arpms/schemas/property.schema"
@@ -82,6 +88,7 @@ import {
 } from "@/lib/format/date"
 import { formatMoneyFromGbp, parseMajorToMinor } from "@/lib/format/money"
 import { createId } from "@/lib/utils"
+import { formatDeleteBlockerWarning } from "./delete-guard"
 import { getActiveTenancyForUnit } from "./ledger-math.service"
 
 function buildUnitDisplayName(propertyName: string, unitLabel: string): string {
@@ -331,6 +338,10 @@ export async function createPropertyService(
   const existing = await findAllProperties()
   const propId = createId("prop")
   const code = `PROP-${String(existing.length + 1).padStart(2, "0")}`
+  const maxOrder = existing.reduce(
+    (max, item) => Math.max(max, item.sortOrder ?? 0),
+    0
+  )
 
   const street = input.street ?? ""
   const city = input.city ?? ""
@@ -346,6 +357,7 @@ export async function createPropertyService(
     mortgageLender: input.mortgageLender ?? "",
     mortgageAmountMinorGbp: parseMajorToMinor(input.mortgageAmountMajor ?? 0),
     mortgageTerm: input.mortgageTerm ?? "",
+    sortOrder: maxOrder + 1,
     notes: input.notes ?? "",
     createdBy: actor.username,
     updatedBy: actor.username,
@@ -436,6 +448,12 @@ export async function deletePropertyService(
   const existing = await findPropertyById(propertyId)
   if (!existing) return { ok: false, message: "Property not found." }
 
+  const blockers = await getPropertyDeleteBlockers(propertyId)
+  const warning = formatDeleteBlockerWarning(existing.name, blockers)
+  if (warning) {
+    return { ok: false, message: warning }
+  }
+
   const deleted = await deletePropertyById(propertyId)
   if (!deleted) return { ok: false, message: "Property not found." }
 
@@ -445,12 +463,12 @@ export async function deletePropertyService(
     entityType: "property",
     entityId: existing.id,
     entityLabel: existing.name,
-    summary: `Deleted property "${existing.name}" (${existing.code}) and linked units/tenancies`,
+    summary: `Deleted property "${existing.name}" (${existing.code})`,
   })
 
   return {
     ok: true,
-    message: "Removed property and all associated units and tenancies.",
+    message: `Removed property "${existing.name}".`,
   }
 }
 
@@ -458,8 +476,15 @@ export async function createUnitService(
   input: CreateUnitInput,
   actor: AuthUserDto
 ): Promise<ActionResult> {
-  const property = await findPropertyById(input.propertyId)
+  const [property, allUnits] = await Promise.all([
+    findPropertyById(input.propertyId),
+    findAllUnits(),
+  ])
   if (!property) return { ok: false, message: "Property not found." }
+
+  const maxOrder = allUnits
+    .filter((u) => u.propertyId === property.id)
+    .reduce((max, item) => Math.max(max, item.sortOrder ?? 0), 0)
 
   const { weeklyMinor: weeklyRentMinorGbp, monthlyMinor } =
     resolveUnitRentMinor(input)
@@ -474,6 +499,7 @@ export async function createUnitService(
     unitType: input.unitType,
     floor: input.floor,
     weeklyRentMinorGbp,
+    sortOrder: maxOrder + 1,
     notes: input.notes ?? "",
     createdBy: actor.username,
     updatedBy: actor.username,
@@ -545,6 +571,12 @@ export async function deleteUnitService(
   const existing = await findUnitById(unitId)
   if (!existing) return { ok: false, message: "Unit not found." }
 
+  const blockers = await getUnitDeleteBlockers(unitId)
+  const warning = formatDeleteBlockerWarning(existing.displayName, blockers)
+  if (warning) {
+    return { ok: false, message: warning }
+  }
+
   const deleted = await deleteUnitById(unitId)
   if (!deleted) return { ok: false, message: "Unit not found." }
 
@@ -554,13 +586,93 @@ export async function deleteUnitService(
     entityType: "unit",
     entityId: existing.id,
     entityLabel: existing.displayName,
-    summary: `Deleted unit "${existing.displayName}" and associated tenancy/ledger records`,
+    summary: `Deleted unit "${existing.displayName}"`,
   })
 
   return {
     ok: true,
-    message: "Removed rental unit and linked tenancy/ledger records.",
+    message: `Removed flat "${existing.unitLabel}".`,
   }
+}
+
+export async function reorderPropertiesService(
+  input: ReorderPropertiesInput,
+  actor: AuthUserDto
+): Promise<ActionResult> {
+  const existing = await findAllProperties()
+  const existingIds = new Set(existing.map((p) => p.id))
+  const seen = new Set<string>()
+  const cleanOrder: string[] = []
+  for (const id of input.orderedIds) {
+    if (existingIds.has(id) && !seen.has(id)) {
+      seen.add(id)
+      cleanOrder.push(id)
+    }
+  }
+  for (const p of existing) {
+    if (!seen.has(p.id)) cleanOrder.push(p.id)
+  }
+
+  if (cleanOrder.length === 0) {
+    return { ok: false, message: "No valid properties found to reorder." }
+  }
+
+  await reorderPropertiesTx(cleanOrder, actor.username)
+
+  await recordAuditLog({
+    actor,
+    action: "update",
+    entityType: "property",
+    entityId: "portfolio-order",
+    entityLabel: "Property Order",
+    summary: `Updated display order for ${cleanOrder.length} properties`,
+    metadata: { orderedIds: cleanOrder },
+  })
+
+  return { ok: true, message: "Saved property order." }
+}
+
+export async function reorderUnitsService(
+  input: ReorderUnitsInput,
+  actor: AuthUserDto
+): Promise<ActionResult> {
+  const [property, allUnits] = await Promise.all([
+    findPropertyById(input.propertyId),
+    findAllUnits(),
+  ])
+  if (!property) return { ok: false, message: "Property not found." }
+
+  const propUnits = allUnits.filter((u) => u.propertyId === property.id)
+  const validIds = new Set(propUnits.map((u) => u.id))
+  const seen = new Set<string>()
+  const cleanOrder: string[] = []
+  for (const id of input.orderedUnitIds) {
+    if (validIds.has(id) && !seen.has(id)) {
+      seen.add(id)
+      cleanOrder.push(id)
+    }
+  }
+  for (const u of propUnits) {
+    if (!seen.has(u.id)) cleanOrder.push(u.id)
+  }
+
+  if (cleanOrder.length === 0) {
+    return { ok: false, message: "No valid flats found to reorder." }
+  }
+
+  await reorderUnitsInPropertyTx(property.id, cleanOrder, actor.username)
+
+  await recordAuditLog({
+    actor,
+    action: "update",
+    entityType: "unit",
+    entityId: property.id,
+    entityLabel: property.name,
+    summary: `Reordered ${cleanOrder.length} flats inside "${property.name}"`,
+    metadata: { propertyId: property.id, orderedUnitIds: cleanOrder },
+  })
+
+  return { ok: true, message: `Saved flat order for ${property.name}.` }
 }
 
 export async function moveInTenancyService(

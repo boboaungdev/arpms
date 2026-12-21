@@ -7,6 +7,8 @@ import {
   createUnitSchema,
   deletePropertySchema,
   deleteUnitSchema,
+  reorderPropertiesSchema,
+  reorderUnitsSchema,
   updatePropertySchema,
   updateUnitSchema,
 } from "@/features/arpms/schemas/property.schema"
@@ -15,6 +17,8 @@ import {
   createUnitService,
   deletePropertyService,
   deleteUnitService,
+  reorderPropertiesService,
+  reorderUnitsService,
   updatePropertyService,
   updateUnitService,
 } from "@/features/arpms/services/mutations.service"
@@ -196,6 +200,43 @@ export async function deleteUnitAction(unitId: string): Promise<ActionResult> {
   }
 
   const res = await deleteUnitService(parsed.data.unitId, auth.user)
+  if (res.ok) invalidateArpmsCaches({ portfolio: true, audit: true })
+  return res
+}
+
+export async function reorderPropertiesAction(
+  orderedIds: string[]
+): Promise<ActionResult> {
+  const auth = await requireAdminActionSession()
+  if (!auth.ok) return { ok: false, message: auth.message }
+  const parsed = reorderPropertiesSchema.safeParse({ orderedIds })
+  if (!parsed.success) {
+    return {
+      ok: false,
+      message: parsed.error.issues[0]?.message ?? "Invalid property order.",
+    }
+  }
+
+  const res = await reorderPropertiesService(parsed.data, auth.user)
+  if (res.ok) invalidateArpmsCaches({ portfolio: true, audit: true })
+  return res
+}
+
+export async function reorderUnitsAction(
+  propertyId: string,
+  orderedUnitIds: string[]
+): Promise<ActionResult> {
+  const auth = await requireAdminActionSession()
+  if (!auth.ok) return { ok: false, message: auth.message }
+  const parsed = reorderUnitsSchema.safeParse({ propertyId, orderedUnitIds })
+  if (!parsed.success) {
+    return {
+      ok: false,
+      message: parsed.error.issues[0]?.message ?? "Invalid flat order.",
+    }
+  }
+
+  const res = await reorderUnitsService(parsed.data, auth.user)
   if (res.ok) invalidateArpmsCaches({ portfolio: true, audit: true })
   return res
 }

@@ -14,7 +14,7 @@ export const automationRules = pgTable("automation_rules", {
     .default(true),
   taxRateBps: integer("tax_rate_bps").notNull().default(0),
   lastRunAt: text("last_run_at"),
-})
+}).enableRLS()
 
 export const companyProfiles = pgTable("company_profiles", {
   id: text("id").primaryKey(),
@@ -31,4 +31,4 @@ export const companyProfiles = pgTable("company_profiles", {
     .default(1000),
   updatedBy: text("updated_by"),
   updatedAt: text("updated_at"),
-})
+}).enableRLS()

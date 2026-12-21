@@ -45,6 +45,8 @@ export interface ArpmsSearchParams {
   editProperty?: string | string[]
   editUnit?: string | string[]
   editTenant?: string | string[]
+  propertyId?: string | string[]
+  unitId?: string | string[]
 }
 
 export function pickParam(value?: string | string[]): string | undefined {

@@ -23,40 +23,57 @@ import {
   verifyDummyPassword,
   verifyPassword,
 } from "./password.service"
+import { getClientIpFromHeaders } from "./rate-limit.service"
 import {
   clearCurrentSession,
   issueSingleDeviceSession,
   setSessionCookieFromPayload,
 } from "./session.service"
 
-async function getClientIp(): Promise<string | null> {
-  try {
-    const hdrs = await headers()
-    const forwardedFor = hdrs.get("x-forwarded-for")
-    if (forwardedFor) {
-      const firstIp = forwardedFor.split(",")[0]?.trim()
-      if (firstIp) return firstIp
-    }
-    const realIp = hdrs.get("x-real-ip")?.trim()
-    return realIp || null
-  } catch {
-    return null
-  }
-}
-
 function formatLockoutMessage(retryAfterSeconds: number): string {
   if (retryAfterSeconds >= 60) {
     const minutes = Math.ceil(retryAfterSeconds / 60)
-    return `Too many failed sign-in attempts. Try again in ${minutes} minute${minutes === 1 ? "" : "s"}.`
+    return `Too many failed attempts. Try again in ${minutes} minute${minutes === 1 ? "" : "s"}.`
   }
-  return `Too many failed sign-in attempts. Try again in ${retryAfterSeconds} second${retryAfterSeconds === 1 ? "" : "s"}.`
+  return `Too many failed attempts. Try again in ${retryAfterSeconds} second${retryAfterSeconds === 1 ? "" : "s"}.`
+}
+
+async function verifyCurrentPasswordWithLockout(
+  userId: string,
+  currentPassword: string,
+  passwordHash: string
+): Promise<AuthActionResult | null> {
+  const rateKeys = [`pwcheck:${userId}`]
+  const lockout = await getLoginLockoutStatus(rateKeys)
+  if (lockout.locked) {
+    return {
+      ok: false,
+      message: formatLockoutMessage(lockout.retryAfterSeconds),
+    }
+  }
+
+  const matches = await verifyPassword(currentPassword, passwordHash)
+  if (!matches) {
+    const afterFailure = await recordFailedLoginAttempt(rateKeys)
+    if (afterFailure.locked) {
+      return {
+        ok: false,
+        message: formatLockoutMessage(afterFailure.retryAfterSeconds),
+      }
+    }
+    return { ok: false, message: "Current password is incorrect." }
+  }
+
+  await clearLoginAttempts(rateKeys)
+  return null
 }
 
 export async function loginWithCredentialsService(
   input: LoginInput
 ): Promise<AuthActionResult> {
   const normalizedUsername = input.username.trim().toLowerCase()
-  const clientIp = await getClientIp()
+  const resolvedIp = getClientIpFromHeaders(await headers())
+  const clientIp = resolvedIp !== "unknown" ? resolvedIp : null
   const rateLimitKeys = [
     `user:${normalizedUsername}`,
     ...(clientIp ? [`ip:${clientIp}`] : []),
@@ -128,10 +145,12 @@ export async function changePasswordService(
     return { ok: false, message: "Account not found." }
   }
 
-  const matches = await verifyPassword(input.currentPassword, user.passwordHash)
-  if (!matches) {
-    return { ok: false, message: "Current password is incorrect." }
-  }
+  const passwordErr = await verifyCurrentPasswordWithLockout(
+    user.id,
+    input.currentPassword,
+    user.passwordHash
+  )
+  if (passwordErr) return passwordErr
 
   const newHash = await hashPassword(input.newPassword)
   const rotatedSessionId = randomUUID()
@@ -181,10 +200,12 @@ export async function changeOwnUsernameService(
     return { ok: false, message: "Account not found." }
   }
 
-  const matches = await verifyPassword(input.currentPassword, user.passwordHash)
-  if (!matches) {
-    return { ok: false, message: "Current password is incorrect." }
-  }
+  const passwordErr = await verifyCurrentPasswordWithLockout(
+    user.id,
+    input.currentPassword,
+    user.passwordHash
+  )
+  if (passwordErr) return passwordErr
 
   const nextUsername = input.newUsername.trim().toLowerCase()
   if (nextUsername === user.username) {

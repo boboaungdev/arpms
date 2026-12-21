@@ -42,7 +42,7 @@ export const tenancies = pgTable("tenancies", {
     .notNull()
     .defaultNow()
     .$onUpdate(() => new Date()),
-})
+}).enableRLS()
 
 export const tenanciesRelations = relations(tenancies, ({ one }) => ({
   unit: one(rentalUnits, {

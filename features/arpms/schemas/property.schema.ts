@@ -82,7 +82,22 @@ export const deleteUnitSchema = z.object({
   unitId: z.string().trim().min(1, "Unit ID is required.").max(128),
 })
 
+export const reorderPropertiesSchema = z.object({
+  orderedIds: z
+    .array(z.string().trim().min(1, "Invalid property ID.").max(128))
+    .min(1, "Provide at least one property to reorder."),
+})
+
+export const reorderUnitsSchema = z.object({
+  propertyId: z.string().trim().min(1, "Property ID is required.").max(128),
+  orderedUnitIds: z
+    .array(z.string().trim().min(1, "Invalid unit ID.").max(128))
+    .min(1, "Provide at least one flat to reorder."),
+})
+
 export type CreatePropertyInput = z.infer<typeof createPropertySchema>
 export type UpdatePropertyInput = z.infer<typeof updatePropertySchema>
 export type CreateUnitInput = z.infer<typeof createUnitSchema>
 export type UpdateUnitInput = z.infer<typeof updateUnitSchema>
+export type ReorderPropertiesInput = z.infer<typeof reorderPropertiesSchema>
+export type ReorderUnitsInput = z.infer<typeof reorderUnitsSchema>
