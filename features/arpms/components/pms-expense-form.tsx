@@ -389,7 +389,7 @@ export function PmsExpenseForm({
             </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <PmsFieldLabel
                 htmlFor="pms-exp-date"
@@ -430,7 +430,9 @@ export function PmsExpenseForm({
                 }))}
               />
             </div>
+          </div>
 
+          <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <PmsFieldLabel
                 htmlFor="pms-exp-amt"
@@ -452,9 +454,7 @@ export function PmsExpenseForm({
                 className="mt-1.5 h-12 w-full border-2 border-slate-400 bg-white px-3 font-mono text-xl font-bold text-red-700"
               />
             </div>
-          </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <PmsFieldLabel
                 htmlFor="pms-exp-title"
@@ -475,7 +475,9 @@ export function PmsExpenseForm({
                 className="mt-1.5 h-12 w-full border-2 border-slate-400 bg-white px-3 text-base font-medium text-slate-900"
               />
             </div>
+          </div>
 
+          <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <PmsFieldLabel
                 htmlFor="pms-exp-vendor"
@@ -509,25 +511,25 @@ export function PmsExpenseForm({
                 />
               ) : null}
             </div>
-          </div>
 
-          <div>
-            <PmsFieldLabel
-              htmlFor="pms-exp-notes"
-              icon={FileText}
-              iconClassName="text-slate-600"
-            >
-              Notes
-            </PmsFieldLabel>
-            <input
-              id="pms-exp-notes"
-              name="notes"
-              type="text"
-              maxLength={2000}
-              defaultValue={existingEntry?.notes ?? ""}
-              placeholder="Optional notes"
-              className="mt-1.5 h-12 w-full border-2 border-slate-400 bg-white px-3 text-base text-slate-900"
-            />
+            <div>
+              <PmsFieldLabel
+                htmlFor="pms-exp-notes"
+                icon={FileText}
+                iconClassName="text-slate-600"
+              >
+                Notes
+              </PmsFieldLabel>
+              <input
+                id="pms-exp-notes"
+                name="notes"
+                type="text"
+                maxLength={2000}
+                defaultValue={existingEntry?.notes ?? ""}
+                placeholder="Optional notes"
+                className="mt-1.5 h-12 w-full border-2 border-slate-400 bg-white px-3 text-base text-slate-900"
+              />
+            </div>
           </div>
 
           {state?.message && !state.ok ? (
