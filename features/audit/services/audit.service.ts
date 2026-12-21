@@ -45,6 +45,8 @@ const fetchAuditLogsCached = unstable_cache(
     entityType: string,
     action: string,
     query: string,
+    startDate: string,
+    endDate: string,
     limit: number
   ): Promise<AuditLogDto[]> => {
     return findAuditLogs({
@@ -52,6 +54,8 @@ const fetchAuditLogsCached = unstable_cache(
       entityType: (entityType || undefined) as AuditEntityType | undefined,
       action: (action || undefined) as AuditAction | undefined,
       query: query || undefined,
+      startDate: startDate || undefined,
+      endDate: endDate || undefined,
       limit,
     })
   },
@@ -67,6 +71,8 @@ export async function listAuditLogsService(
     filter?.entityType ?? "",
     filter?.action ?? "",
     filter?.query ?? "",
+    filter?.startDate ?? "",
+    filter?.endDate ?? "",
     filter?.limit ?? 120
   )
 }

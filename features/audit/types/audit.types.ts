@@ -42,5 +42,7 @@ export interface AuditLogFilter {
   entityType?: AuditEntityType
   action?: AuditAction
   query?: string
+  startDate?: string
+  endDate?: string
   limit?: number
 }

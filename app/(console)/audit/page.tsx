@@ -16,7 +16,10 @@ import type {
 import { requireAdminSession } from "@/features/auth/services/session.service"
 import { listAuthUsersService } from "@/features/auth/services/user-management.service"
 import { isOwnerRole } from "@/features/auth/types/auth.types"
-import { formatDisplayDateTimeSeconds } from "@/lib/format/date"
+import {
+  formatDisplayDateTimeSeconds,
+  resolvePeriodRange,
+} from "@/lib/format/date"
 import { buildConsoleHref } from "@/lib/format/url"
 
 function actionBadgeClass(action: AuditAction): string {
@@ -41,6 +44,11 @@ export default async function AuditLogPage({
     action?: string | string[]
     q?: string | string[]
     page?: string | string[]
+    mode?: string | string[]
+    month?: string | string[]
+    from?: string | string[]
+    to?: string | string[]
+    custom?: string | string[]
   }>
 }) {
   const session = await requireAdminSession()
@@ -53,6 +61,14 @@ export default async function AuditLogPage({
   const activeEntity = pickParam(sp.entity) ?? ""
   const activeAction = pickParam(sp.action) ?? ""
   const activeQuery = pickParam(sp.q) ?? ""
+  const customParam = pickParam(sp.custom) === "1"
+
+  const period = resolvePeriodRange({
+    mode: pickParam(sp.mode) ?? "all",
+    month: pickParam(sp.month),
+    from: pickParam(sp.from),
+    to: pickParam(sp.to),
+  })
 
   const [logs, users] = await Promise.all([
     listAuditLogsService({
@@ -60,7 +76,9 @@ export default async function AuditLogPage({
       entityType: (activeEntity || undefined) as AuditEntityType | undefined,
       action: (activeAction || undefined) as AuditAction | undefined,
       query: activeQuery || undefined,
-      limit: 500,
+      startDate: period.mode !== "all" ? period.startDate : undefined,
+      endDate: period.mode !== "all" ? period.endDate : undefined,
+      limit: 1000,
     }),
     isOwner ? listAuthUsersService() : Promise.resolve([]),
   ])
@@ -93,20 +111,25 @@ export default async function AuditLogPage({
         </h1>
       </div>
 
-      {isOwner ? (
-        <AuditLogFilters
-          usernames={usernames}
-          activeActor={activeActor}
-          activeEntity={activeEntity}
-          activeAction={activeAction}
-          activeQuery={activeQuery}
-        />
-      ) : null}
+      <AuditLogFilters
+        showActorFilter={isOwner}
+        usernames={usernames}
+        activeActor={activeActor}
+        activeEntity={activeEntity}
+        activeAction={activeAction}
+        activeQuery={activeQuery}
+        period={period}
+      />
 
       <div className="border-2 border-indigo-700 bg-white">
-        <div className="flex items-center gap-2 border-b-2 border-slate-200 bg-slate-100 px-4 py-3 text-lg font-bold text-slate-900">
-          <History className="size-5 text-indigo-700" />
-          ACTIVITY LOG ({logs.length})
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-slate-200 bg-slate-100 px-4 py-3 text-lg font-bold text-slate-900">
+          <div className="flex items-center gap-2">
+            <History className="size-5 text-indigo-700" />
+            <span>ACTIVITY LOG ({logs.length})</span>
+          </div>
+          <span className="font-mono text-xs font-bold text-slate-600 uppercase">
+            {period.label} · TH (UTC+7)
+          </span>
         </div>
 
         {/* Mobile Cards */}
@@ -146,7 +169,7 @@ export default async function AuditLogPage({
             <thead>
               <tr className="border-b-2 border-slate-300 bg-slate-50">
                 <th className="p-2.5 text-xs font-bold text-slate-900 uppercase lg:p-3 lg:text-sm">
-                  DATE &amp; TIME
+                  DATE &amp; TIME (TH)
                 </th>
                 <th className="p-2.5 text-xs font-bold text-slate-900 uppercase lg:p-3 lg:text-sm">
                   USER
@@ -213,10 +236,15 @@ export default async function AuditLogPage({
           itemLabel="logs"
           buildPageHref={(nextPage) =>
             buildConsoleHref("/audit", {
-              actor: activeActor || undefined,
+              actor: isOwner && activeActor ? activeActor : undefined,
               entity: activeEntity || undefined,
               action: activeAction || undefined,
               q: activeQuery || undefined,
+              mode: period.mode !== "all" ? period.mode : undefined,
+              month: period.mode === "monthly" ? period.yearMonth : undefined,
+              from: period.mode === "custom" ? period.startDate : undefined,
+              to: period.mode === "custom" ? period.endDate : undefined,
+              custom: customParam ? "1" : undefined,
               page: String(nextPage),
             })
           }

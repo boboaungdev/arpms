@@ -1,4 +1,4 @@
-import { and, desc, eq, ilike, or, type SQL } from "drizzle-orm"
+import { and, desc, eq, gte, ilike, lte, or, type SQL } from "drizzle-orm"
 
 import type {
   AuditAction,
@@ -9,6 +9,7 @@ import type {
 import type { UserRole } from "@/features/auth/types/auth.types"
 import { getDb } from "@/lib/db/client"
 import { auditLogs } from "@/lib/db/schemas/audit"
+import { isValidIsoDate } from "@/lib/format/date"
 
 function toIso(val: Date | string): string {
   return val instanceof Date ? val.toISOString() : String(val)
@@ -81,8 +82,20 @@ export async function findAuditLogs(
     )
     if (searchCond) conditions.push(searchCond)
   }
+  if (filter?.startDate && isValidIsoDate(filter.startDate)) {
+    const startUtc = new Date(`${filter.startDate}T00:00:00.000+07:00`)
+    if (!Number.isNaN(startUtc.getTime())) {
+      conditions.push(gte(auditLogs.createdAt, startUtc))
+    }
+  }
+  if (filter?.endDate && isValidIsoDate(filter.endDate)) {
+    const endUtc = new Date(`${filter.endDate}T23:59:59.999+07:00`)
+    if (!Number.isNaN(endUtc.getTime())) {
+      conditions.push(lte(auditLogs.createdAt, endUtc))
+    }
+  }
 
-  const limit = Math.min(250, Math.max(10, filter?.limit ?? 120))
+  const limit = Math.min(1000, Math.max(10, filter?.limit ?? 120))
   const rows = await db
     .select()
     .from(auditLogs)
