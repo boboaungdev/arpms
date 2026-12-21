@@ -34,7 +34,7 @@ const DEFAULT_COMPANY_PROFILE: CompanyProfile = {
   registrationNumber: "",
   addressLine: "",
   phone: "",
-  email: "",
+  email: APP_CONSTANTS.DEFAULT_COMPANY_EMAIL,
   defaultApprovedBy: "Director",
   defaultCommissionBps: DEFAULT_COMMISSION_BPS,
 }
@@ -126,7 +126,7 @@ function mapCompanyProfileRow(
     registrationNumber: row.registrationNumber,
     addressLine: row.addressLine,
     phone: row.phone,
-    email: row.email,
+    email: row.email || APP_CONSTANTS.DEFAULT_COMPANY_EMAIL,
     defaultApprovedBy: row.defaultApprovedBy,
     defaultCommissionBps: row.defaultCommissionBps ?? DEFAULT_COMMISSION_BPS,
     updatedBy: row.updatedBy ?? undefined,

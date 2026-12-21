@@ -1,5 +1,6 @@
 import Image from "next/image"
 
+import { APP_CONSTANTS } from "@/constants/app"
 import {
   ArpmsReportToolbar,
   type PrintRecordType,
@@ -187,7 +188,7 @@ export default async function ReportsPage({
   const companyContactLine = [
     companyProfile.addressLine,
     companyProfile.phone,
-    companyProfile.email,
+    companyProfile.email || APP_CONSTANTS.DEFAULT_COMPANY_EMAIL,
   ]
     .filter(Boolean)
     .join(" · ")

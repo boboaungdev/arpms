@@ -24,7 +24,7 @@ export const companyProfiles = pgTable("company_profiles", {
   registrationNumber: text("registration_number").notNull().default(""),
   addressLine: text("address_line").notNull().default(""),
   phone: text("phone").notNull().default(""),
-  email: text("email").notNull().default(""),
+  email: text("email").notNull().default("info@21stcenturygroup.org"),
   defaultApprovedBy: text("default_approved_by").notNull().default("Director"),
   defaultCommissionBps: integer("default_commission_bps")
     .notNull()
