@@ -121,36 +121,36 @@ export default async function SetupPropertiesPage({
   return (
     <div className="space-y-6">
       {/* Top Action Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
           <Link
             href="/"
-            className="inline-flex h-10 items-center gap-2 border-2 border-slate-400 bg-white px-4 text-sm font-bold text-slate-900 hover:bg-slate-100 sm:h-11 sm:px-5 sm:text-base"
+            className="inline-flex h-10 shrink-0 items-center gap-2 border-2 border-slate-400 bg-white px-4 text-sm font-bold text-slate-900 hover:bg-slate-100 sm:h-11 sm:px-5 sm:text-base"
           >
             <ArrowLeft className="size-4 sm:size-5" />
             HOME
           </Link>
-          <h1 className="text-xl font-bold text-slate-900 sm:text-2xl">
+          <h1 className="text-xl font-bold whitespace-nowrap text-slate-900 sm:text-2xl">
             PROPERTIES &amp; FLATS
           </h1>
         </div>
 
-        <div className="grid w-full grid-cols-1 gap-2 min-[460px]:grid-cols-3 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
+        <div className="grid w-full grid-cols-1 gap-2 min-[480px]:grid-cols-3 lg:flex lg:w-auto lg:flex-wrap lg:items-center">
           <Link
             href="/properties?add=property"
-            className="inline-flex h-10 items-center justify-center gap-1.5 bg-amber-600 px-3 text-sm font-bold text-white hover:bg-amber-700 sm:h-11 sm:px-5 sm:text-base"
+            className="inline-flex h-10 items-center justify-center gap-1.5 bg-amber-600 px-3 text-sm font-bold whitespace-nowrap text-white hover:bg-amber-700 sm:h-11 sm:px-4 sm:text-base"
           >
             <PlusCircle className="size-4 shrink-0 sm:size-5" />+ ADD PROPERTY
           </Link>
           <Link
             href="/properties?add=unit"
-            className="inline-flex h-10 items-center justify-center gap-1.5 bg-blue-700 px-3 text-sm font-bold text-white hover:bg-blue-800 sm:h-11 sm:px-5 sm:text-base"
+            className="inline-flex h-10 items-center justify-center gap-1.5 bg-blue-700 px-3 text-sm font-bold whitespace-nowrap text-white hover:bg-blue-800 sm:h-11 sm:px-4 sm:text-base"
           >
             <DoorOpen className="size-4 shrink-0 sm:size-5" />+ ADD FLAT
           </Link>
           <Link
             href="/properties?add=tenant"
-            className="inline-flex h-10 items-center justify-center gap-1.5 bg-emerald-700 px-3 text-sm font-bold text-white hover:bg-emerald-800 sm:h-11 sm:px-5 sm:text-base"
+            className="inline-flex h-10 items-center justify-center gap-1.5 bg-emerald-700 px-3 text-sm font-bold whitespace-nowrap text-white hover:bg-emerald-800 sm:h-11 sm:px-4 sm:text-base"
           >
             <UserPlus className="size-4 shrink-0 sm:size-5" />+ ADD TENANT
           </Link>
