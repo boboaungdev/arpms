@@ -12,27 +12,82 @@ import {
   Wallet,
 } from "lucide-react"
 
+import { PmsHomeFilter } from "@/features/arpms/components/pms-home-filter"
 import { getPortfolioDataset } from "@/features/arpms/repositories/settings.repository"
+import {
+  pickParam,
+  type ArpmsSearchParams,
+} from "@/features/arpms/services/context.service"
 import { requireSession } from "@/features/auth/services/session.service"
 import { isOwnerRole } from "@/features/auth/types/auth.types"
+import {
+  formatMonthYear,
+  getCurrentYearMonth,
+  isValidYearMonth,
+} from "@/lib/format/date"
 import { formatMoneyFromGbp } from "@/lib/format/money"
+import { buildConsoleHref } from "@/lib/format/url"
 
 function formatPctLabel(bps: number): string {
   const pct = bps / 100
   return Number.isInteger(pct) ? String(pct) : String(Number(pct.toFixed(2)))
 }
 
-export default async function PmsHomePage() {
-  const [session, dataset] = await Promise.all([
+export default async function PmsHomePage({
+  searchParams,
+}: {
+  searchParams: Promise<ArpmsSearchParams>
+}) {
+  const [sp, session, dataset] = await Promise.all([
+    searchParams,
     requireSession(),
     getPortfolioDataset(),
   ])
 
   const isOwner = isOwnerRole(session.user.role)
-  const payments = dataset.allRentPayments
-  const expenses = dataset.operationalEntries.filter(
+  const allPayments = dataset.allRentPayments
+  const allExpenses = dataset.operationalEntries.filter(
     (e) => e.kind === "expense"
   )
+
+  const currentYm = getCurrentYearMonth()
+  const dataMonths = [
+    ...allPayments.map((p) => p.paymentDate.slice(0, 7)),
+    ...allExpenses.map((e) => e.entryDate.slice(0, 7)),
+  ].filter(isValidYearMonth)
+
+  const uniqueDataMonths = Array.from(new Set(dataMonths)).sort((a, b) =>
+    b.localeCompare(a)
+  )
+  const latestDataMonth = uniqueDataMonths[0] ?? currentYm
+
+  const rawMode = pickParam(sp.mode)
+  const activeMode: "monthly" | "all" = rawMode === "all" ? "all" : "monthly"
+
+  const rawMonth = pickParam(sp.month)
+  const activeMonth =
+    rawMonth && isValidYearMonth(rawMonth) ? rawMonth : latestDataMonth
+
+  const availableMonths = Array.from(
+    new Set([currentYm, activeMonth, ...uniqueDataMonths])
+  )
+    .filter(isValidYearMonth)
+    .sort((a, b) => b.localeCompare(a))
+
+  const monthOptions = availableMonths.map((ym) => ({
+    value: ym,
+    label: formatMonthYear(ym),
+  }))
+
+  const payments =
+    activeMode === "all"
+      ? allPayments
+      : allPayments.filter((p) => p.paymentDate.slice(0, 7) === activeMonth)
+
+  const expenses =
+    activeMode === "all"
+      ? allExpenses
+      : allExpenses.filter((e) => e.entryDate.slice(0, 7) === activeMonth)
 
   const totalIncomeMinor = payments.reduce((s, p) => s + p.amountMinorGbp, 0)
   const totalCommissionMinor = payments.reduce(
@@ -46,12 +101,30 @@ export default async function PmsHomePage() {
     dataset.companyProfile.defaultCommissionBps
   )
 
+  const activePeriodLabel =
+    activeMode === "all" ? "All Dates" : formatMonthYear(activeMonth)
+
+  const ledgerCardHref = (type: "income" | "commission" | "expense" | "all") =>
+    buildConsoleHref("/ledger", {
+      type,
+      mode: activeMode,
+      month: activeMode === "monthly" ? activeMonth : undefined,
+    })
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
+      {/* Period Filter Bar (Default: Latest Month | All Dates) */}
+      <PmsHomeFilter
+        mode={activeMode}
+        month={activeMonth}
+        monthOptions={monthOptions}
+        activeLabel={activePeriodLabel}
+      />
+
       {/* 4 Big Clickable Summary Boxes */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
         <Link
-          href="/ledger?type=income"
+          href={ledgerCardHref("income")}
           prefetch
           className="block border-2 border-emerald-700 bg-white p-4 transition-colors hover:bg-emerald-50/50 sm:p-5"
         >
@@ -70,7 +143,7 @@ export default async function PmsHomePage() {
         </Link>
 
         <Link
-          href="/ledger?type=commission"
+          href={ledgerCardHref("commission")}
           prefetch
           className="block border-2 border-amber-600 bg-white p-4 transition-colors hover:bg-amber-50/50 sm:p-5"
         >
@@ -89,7 +162,7 @@ export default async function PmsHomePage() {
         </Link>
 
         <Link
-          href="/ledger?type=expense"
+          href={ledgerCardHref("expense")}
           prefetch
           className="block border-2 border-red-700 bg-white p-4 transition-colors hover:bg-red-50/50 sm:p-5"
         >
@@ -108,7 +181,7 @@ export default async function PmsHomePage() {
         </Link>
 
         <Link
-          href="/ledger?type=all"
+          href={ledgerCardHref("all")}
           prefetch
           className="block border-2 border-blue-700 bg-white p-4 transition-colors hover:bg-blue-50/50 sm:p-5"
         >
@@ -117,7 +190,9 @@ export default async function PmsHomePage() {
               <Wallet className="size-4 text-blue-700" />
               Nett
             </span>
-            <span className="font-mono text-xs text-slate-500">ALL</span>
+            <span className="font-mono text-xs text-slate-500">
+              {activeMode === "all" ? "ALL" : activeMonth}
+            </span>
           </div>
           <div
             className={`mt-1 font-mono text-2xl font-bold tabular-nums sm:text-3xl ${
@@ -164,7 +239,7 @@ export default async function PmsHomePage() {
               RECORD LIST
             </span>
             <span className="font-mono text-base font-bold opacity-90 sm:text-lg">
-              ({payments.length + expenses.length})
+              ({allPayments.length + allExpenses.length})
             </span>
           </div>
         </Link>
