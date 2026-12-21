@@ -148,8 +148,9 @@
 }
 
 .a4-sheet {
-  width: 210mm;
-  min-height: 297mm;
+  width: 100%;
+  max-width: 210mm;
+  min-height: auto;
   background: #ffffff;
   color: #111827;
   color-scheme: light;
@@ -160,8 +161,16 @@
   --muted: #ffffff;
   --muted-foreground: #404040;
   --border: #a3a3a3;
-  padding: 13mm 14mm;
+  padding: 16px;
   box-shadow: 0 12px 36px rgba(15, 23, 42, 0.12), 0 0 0 1px rgba(15, 23, 42, 0.08);
+}
+
+@media (min-width: 1024px) {
+  .a4-sheet {
+    width: 210mm;
+    min-height: 297mm;
+    padding: 13mm 14mm;
+  }
 }
 
 .a4-sheet-landscape {

@@ -98,15 +98,15 @@ export default async function AuditLogPage({
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
         <Link
           href="/"
-          className="inline-flex h-11 items-center gap-2 border-2 border-slate-400 bg-white px-5 text-base font-bold text-slate-900 hover:bg-slate-100"
+          className="inline-flex h-10 items-center gap-2 border-2 border-slate-400 bg-white px-4 text-sm font-bold text-slate-900 hover:bg-slate-100 sm:h-11 sm:px-5 sm:text-base"
         >
-          <ArrowLeft className="size-5" />
+          <ArrowLeft className="size-4 sm:size-5" />
           HOME
         </Link>
-        <h1 className="text-2xl font-bold text-slate-900">
+        <h1 className="text-xl font-bold text-slate-900 sm:text-2xl">
           {isOwner ? "ALL LOGS (OWNER VIEW)" : "MY LOG"}
         </h1>
       </div>

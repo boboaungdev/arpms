@@ -172,12 +172,12 @@ export default async function RecordsListPage({
   return (
     <div className="space-y-5">
       {/* Top Action Bar */}
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
         <Link
           href="/"
-          className="inline-flex h-11 items-center gap-2 border-2 border-slate-400 bg-white px-4 text-base font-bold text-slate-900 hover:bg-slate-100 sm:px-5"
+          className="inline-flex h-10 items-center gap-2 border-2 border-slate-400 bg-white px-4 text-sm font-bold text-slate-900 hover:bg-slate-100 sm:h-11 sm:px-5 sm:text-base"
         >
-          <ArrowLeft className="size-5" />
+          <ArrowLeft className="size-4 sm:size-5" />
           HOME
         </Link>
         <h1 className="text-xl font-bold text-slate-900 sm:text-2xl">
@@ -202,35 +202,35 @@ export default async function RecordsListPage({
       />
 
       {/* 4 Big Totals */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="border-2 border-emerald-700 bg-white p-4">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
+        <div className="border-2 border-emerald-700 bg-white p-3.5 sm:p-4">
           <div className="text-xs font-bold text-slate-600 uppercase">
             Income ({incomeRows.length})
           </div>
-          <div className="mt-1 font-mono text-2xl font-bold text-emerald-700 tabular-nums sm:text-3xl">
+          <div className="mt-1 font-mono text-xl font-bold text-emerald-700 tabular-nums sm:text-3xl">
             {formatMoneyFromGbp(totalIncomeMinor)}
           </div>
         </div>
-        <div className="border-2 border-amber-600 bg-white p-4">
+        <div className="border-2 border-amber-600 bg-white p-3.5 sm:p-4">
           <div className="text-xs font-bold text-slate-600 uppercase">
             Commission
           </div>
-          <div className="mt-1 font-mono text-2xl font-bold text-amber-700 tabular-nums sm:text-3xl">
+          <div className="mt-1 font-mono text-xl font-bold text-amber-700 tabular-nums sm:text-3xl">
             {formatMoneyFromGbp(totalCommissionMinor)}
           </div>
         </div>
-        <div className="border-2 border-red-700 bg-white p-4">
+        <div className="border-2 border-red-700 bg-white p-3.5 sm:p-4">
           <div className="text-xs font-bold text-slate-600 uppercase">
             Expense ({expenseRows.length})
           </div>
-          <div className="mt-1 font-mono text-2xl font-bold text-red-700 tabular-nums sm:text-3xl">
+          <div className="mt-1 font-mono text-xl font-bold text-red-700 tabular-nums sm:text-3xl">
             {formatMoneyFromGbp(totalExpenseMinor)}
           </div>
         </div>
-        <div className="border-2 border-blue-700 bg-white p-4">
+        <div className="border-2 border-blue-700 bg-white p-3.5 sm:p-4">
           <div className="text-xs font-bold text-slate-600 uppercase">Nett</div>
           <div
-            className={`mt-1 font-mono text-2xl font-bold tabular-nums sm:text-3xl ${
+            className={`mt-1 font-mono text-xl font-bold tabular-nums sm:text-3xl ${
               totalNettMinor >= 0 ? "text-blue-700" : "text-red-700"
             }`}
           >

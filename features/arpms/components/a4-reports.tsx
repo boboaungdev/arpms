@@ -115,13 +115,13 @@ export function ArpmsReportToolbar({
 
       {/* Non-Print Header */}
       <div className="no-print space-y-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-          <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
             <Link
               href="/"
-              className="inline-flex h-11 items-center gap-2 border-2 border-slate-400 bg-white px-4 text-base font-bold text-slate-900 hover:bg-slate-100 sm:px-5"
+              className="inline-flex h-10 items-center gap-2 border-2 border-slate-400 bg-white px-4 text-sm font-bold text-slate-900 hover:bg-slate-100 sm:h-11 sm:px-5 sm:text-base"
             >
-              <ArrowLeft className="size-5" />
+              <ArrowLeft className="size-4 sm:size-5" />
               HOME
             </Link>
             <h1 className="text-xl font-bold text-slate-900 sm:text-2xl">
@@ -130,21 +130,21 @@ export function ArpmsReportToolbar({
           </div>
 
           {canPrint ? (
-            <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center">
+            <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
               <a
                 href={exportHref}
                 download
-                className="inline-flex h-11 items-center justify-center gap-2 border-2 border-slate-400 bg-white px-4 text-sm font-bold text-slate-900 hover:bg-slate-100 sm:text-base"
+                className="inline-flex h-10 items-center justify-center gap-2 border-2 border-slate-400 bg-white px-4 text-sm font-bold text-slate-900 hover:bg-slate-100 sm:h-11 sm:text-base"
               >
-                <Download className="size-5" />
+                <Download className="size-4 sm:size-5" />
                 CSV
               </a>
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="inline-flex h-11 items-center justify-center gap-2 bg-slate-900 px-6 text-base font-bold text-white hover:bg-slate-800"
+                className="inline-flex h-10 items-center justify-center gap-2 bg-slate-900 px-5 text-sm font-bold text-white hover:bg-slate-800 sm:h-11 sm:px-6 sm:text-base"
               >
-                <Printer className="size-5" />
+                <Printer className="size-4 sm:size-5" />
                 PRINT
               </button>
             </div>
@@ -167,9 +167,11 @@ export function ArpmsReportToolbar({
         />
       </div>
 
-      {/* A4 White Paper Preview */}
-      <div className="a4-stage print-reset-layout flex justify-center overflow-x-auto bg-slate-200/70 py-4 print:block print:overflow-visible print:bg-white print:p-0">
-        <div className="print-reset-layout a4-zoom-frame">{children}</div>
+      {/* White Paper Preview */}
+      <div className="a4-stage print-reset-layout bg-slate-200/70 p-2 sm:p-4 lg:flex lg:justify-center print:block print:overflow-visible print:bg-white print:p-0">
+        <div className="print-reset-layout a4-zoom-frame mx-auto w-full lg:w-auto">
+          {children}
+        </div>
       </div>
     </div>
   )

@@ -164,7 +164,7 @@ export function TeamManagementCard({
                 key={u.id}
                 className="flex flex-wrap items-center justify-between gap-3 p-4"
               >
-                <div className="flex flex-wrap items-center gap-3">
+                <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
                   <div>
                     <div className="font-mono text-lg font-bold text-slate-900">
                       {u.username}{" "}
@@ -189,7 +189,7 @@ export function TeamManagementCard({
                       handleRoleChange(u.id, val as UserRole)
                     }
                     size="pms-sm"
-                    wrapperClassName="w-32"
+                    wrapperClassName="w-full sm:w-32"
                     triggerClassName="uppercase"
                     options={[
                       {

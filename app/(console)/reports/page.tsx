@@ -223,8 +223,8 @@ export default async function ReportsPage({
       <article className="a4-sheet flex flex-col justify-between bg-white text-xs leading-normal text-neutral-950">
         <div className="space-y-5">
           {/* Simple Classic Letterhead Header */}
-          <header className="flex items-start justify-between gap-4 border-b-2 border-neutral-900 pb-4">
-            <div className="flex items-start gap-3.5">
+          <header className="flex flex-col gap-3 border-b-2 border-neutral-900 pb-4 sm:flex-row sm:items-start sm:justify-between print:flex-row print:items-start print:justify-between">
+            <div className="flex items-start gap-3 sm:gap-3.5">
               <Image
                 src="/logo.png"
                 alt={companyProfile.companyName}
@@ -232,10 +232,10 @@ export default async function ReportsPage({
                 height={56}
                 priority
                 unoptimized
-                className="size-14 shrink-0 bg-white object-contain"
+                className="size-12 shrink-0 bg-white object-contain sm:size-14 print:size-14"
               />
-              <div>
-                <div className="text-lg font-bold tracking-tight text-neutral-950 uppercase">
+              <div className="min-w-0">
+                <div className="text-base font-bold tracking-tight text-neutral-950 uppercase sm:text-lg print:text-lg">
                   {companyProfile.companyName}
                 </div>
                 {companyProfile.tagline ? (
@@ -244,15 +244,15 @@ export default async function ReportsPage({
                   </div>
                 ) : null}
                 {companyContactLine ? (
-                  <div className="mt-0.5 text-[11px] text-neutral-700">
+                  <div className="mt-0.5 text-[11px] break-all text-neutral-700 sm:break-normal">
                     {companyContactLine}
                   </div>
                 ) : null}
               </div>
             </div>
 
-            <div className="shrink-0 text-right">
-              <div className="text-base font-bold text-neutral-950 uppercase">
+            <div className="text-left sm:shrink-0 sm:text-right print:shrink-0 print:text-right">
+              <div className="text-sm font-bold text-neutral-950 uppercase sm:text-base print:text-base">
                 {reportTitle}
               </div>
               <div className="mt-1 text-[11px] text-neutral-800">
@@ -270,7 +270,7 @@ export default async function ReportsPage({
 
           {/* Clean Classic Summary Boxes */}
           {recordType === "all" ? (
-            <div className="a4-avoid-break grid grid-cols-4 gap-2.5">
+            <div className="a4-avoid-break grid grid-cols-2 gap-2.5 sm:grid-cols-4 print:grid-cols-4">
               <div className="border-2 border-neutral-800 bg-white p-3">
                 <div className="text-[10px] font-bold text-neutral-700 uppercase">
                   Income ({incomeRows.length})
@@ -311,7 +311,7 @@ export default async function ReportsPage({
               </div>
             </div>
           ) : recordType === "income" ? (
-            <div className="a4-avoid-break grid grid-cols-3 gap-3">
+            <div className="a4-avoid-break grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 print:grid-cols-3">
               <div className="border-2 border-neutral-800 bg-white p-3">
                 <div className="text-[10px] font-bold text-neutral-700 uppercase">
                   Collected ({incomeRows.length})
@@ -338,7 +338,7 @@ export default async function ReportsPage({
               </div>
             </div>
           ) : recordType === "commission" ? (
-            <div className="a4-avoid-break grid grid-cols-3 gap-3">
+            <div className="a4-avoid-break grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 print:grid-cols-3">
               <div className="border-2 border-neutral-900 bg-white p-3">
                 <div className="text-[10px] font-bold text-neutral-700 uppercase">
                   Total Commission
@@ -386,7 +386,7 @@ export default async function ReportsPage({
           )}
 
           {/* One Clean Statement Table */}
-          <div>
+          <div className="overflow-x-auto print:overflow-visible">
             {recordType === "expense" ? (
               <table className="a4-table w-full border-collapse border-2 border-neutral-800 bg-white text-xs">
                 <thead>
@@ -606,15 +606,15 @@ export default async function ReportsPage({
         </div>
 
         {/* Simple Classic Footer */}
-        <footer className="a4-avoid-break mt-8 flex items-end justify-between border-t-2 border-neutral-800 pt-4 text-xs text-neutral-800">
+        <footer className="a4-avoid-break mt-8 flex flex-wrap items-end justify-between gap-4 border-t-2 border-neutral-800 pt-4 text-xs text-neutral-800">
           <div>
             <strong>Printed by:</strong>{" "}
             <span className="font-mono font-bold">{session.user.username}</span>
           </div>
-          <div className="text-right">
+          <div className="text-left sm:text-right print:text-right">
             <div>
               <strong>Approved by ({companyProfile.defaultApprovedBy}):</strong>{" "}
-              <span className="inline-block w-44 border-b border-neutral-700" />
+              <span className="inline-block w-36 border-b border-neutral-700 sm:w-44 print:w-44" />
             </div>
           </div>
         </footer>

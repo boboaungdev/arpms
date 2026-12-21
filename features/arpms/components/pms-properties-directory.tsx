@@ -467,22 +467,22 @@ export function PmsPropertiesDirectory({
     <div className="space-y-4">
       {/* Portfolio Summary & Category Filter Bar */}
       <div className="border-2 border-slate-300 bg-white">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-slate-300 bg-slate-100 px-4 py-3">
-          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-            <span className="inline-flex items-center gap-1.5 border border-slate-300 bg-white px-3 py-1 text-sm font-bold text-slate-900">
+        <div className="flex flex-col gap-3 border-b-2 border-slate-300 bg-slate-100 px-3 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-4">
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
+            <span className="inline-flex items-center justify-center gap-1.5 border border-slate-300 bg-white px-2.5 py-1 text-xs font-bold text-slate-900 sm:justify-start sm:px-3 sm:text-sm">
               <Building2 className="size-4 text-amber-600" />
               {orderedProperties.length} PROPERTIES
             </span>
-            <span className="inline-flex items-center gap-1.5 border border-slate-300 bg-white px-3 py-1 text-sm font-bold text-slate-900">
+            <span className="inline-flex items-center justify-center gap-1.5 border border-slate-300 bg-white px-2.5 py-1 text-xs font-bold text-slate-900 sm:justify-start sm:px-3 sm:text-sm">
               <DoorOpen className="size-4 text-blue-700" />
               {totalUnitsCount} FLATS
             </span>
-            <span className="inline-flex items-center gap-1.5 border border-emerald-300 bg-emerald-50 px-3 py-1 text-sm font-bold text-emerald-800">
+            <span className="inline-flex items-center justify-center gap-1.5 border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-800 sm:justify-start sm:px-3 sm:text-sm">
               <UserCheck className="size-4" />
               {totalOccupiedCount} OCCUPIED
             </span>
             <span
-              className={`inline-flex items-center gap-1.5 border px-3 py-1 text-sm font-bold ${
+              className={`inline-flex items-center justify-center gap-1.5 border px-2.5 py-1 text-xs font-bold sm:justify-start sm:px-3 sm:text-sm ${
                 totalEmptyCount > 0
                   ? "border-amber-400 bg-amber-50 text-amber-900"
                   : "border-slate-300 bg-white text-slate-600"
@@ -493,12 +493,12 @@ export function PmsPropertiesDirectory({
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
             <button
               type="button"
               onClick={toggleCollapseAll}
               disabled={orderedProperties.length === 0}
-              className="inline-flex h-10 items-center gap-1.5 border-2 border-slate-400 bg-white px-3.5 text-sm font-bold text-slate-900 hover:bg-slate-200 disabled:opacity-50"
+              className="inline-flex h-10 items-center justify-center gap-1.5 border-2 border-slate-400 bg-white px-3 text-xs font-bold text-slate-900 hover:bg-slate-200 disabled:opacity-50 sm:px-3.5 sm:text-sm"
             >
               <ChevronsUpDown className="size-4" />
               {allCollapsed ? "EXPAND ALL" : "COLLAPSE ALL"}
@@ -508,7 +508,7 @@ export function PmsPropertiesDirectory({
               type="button"
               onClick={() => setReorderMode((v) => !v)}
               disabled={orderedProperties.length === 0}
-              className={`inline-flex h-10 items-center gap-1.5 border-2 px-4 text-sm font-bold transition-colors ${
+              className={`inline-flex h-10 items-center justify-center gap-1.5 border-2 px-3 text-xs font-bold transition-colors sm:px-4 sm:text-sm ${
                 reorderMode
                   ? "border-blue-800 bg-blue-700 text-white hover:bg-blue-800"
                   : "border-blue-700 bg-white text-blue-800 hover:bg-blue-50"
