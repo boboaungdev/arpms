@@ -58,6 +58,7 @@ export default async function AddExpensePage({
         existingEntry={editingEntry}
         properties={dataset.properties}
         units={dataset.units}
+        existingEntries={dataset.operationalEntries}
         defaultUnitId={selectedUnitId || undefined}
         cancelHref={editingEntry ? "/ledger?type=expense" : "/"}
         successRedirectHref="/ledger?type=expense"

@@ -4,6 +4,7 @@ import * as React from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import {
+  AlertTriangle,
   Banknote,
   Building2,
   Calendar,
@@ -23,7 +24,10 @@ import {
   updateOperationalEntryAction,
 } from "@/features/arpms/actions/compliance.actions"
 import { useActionToast } from "@/features/arpms/components/action-toast"
-import { AppSelect } from "@/features/arpms/components/app-select"
+import {
+  AppSelect,
+  type AppSelectGroup,
+} from "@/features/arpms/components/app-select"
 import { PmsDateInput } from "@/features/arpms/components/pms-date-input"
 import { PmsFieldLabel } from "@/features/arpms/components/pms-field-label"
 import type { ActionResult } from "@/features/arpms/types/actions"
@@ -32,8 +36,10 @@ import type {
   Property,
   RentalUnit,
 } from "@/features/arpms/types/domain"
-import { getReferenceTodayIso } from "@/lib/format/date"
-import { formatMajorInput } from "@/lib/format/money"
+import { formatDisplayDate, getReferenceTodayIso } from "@/lib/format/date"
+import { formatMajorInput, formatMoneyFromGbp } from "@/lib/format/money"
+
+const OTHER_PAYEE_SENTINEL = "__other__"
 
 const EXPENSE_CATEGORIES = [
   { value: "repairs", label: "Repairs" },
@@ -55,6 +61,7 @@ export function PmsExpenseForm({
   existingEntry,
   properties,
   units,
+  existingEntries = [],
   defaultPropertyId,
   defaultUnitId,
   cancelHref = "/ledger?type=expense",
@@ -64,6 +71,7 @@ export function PmsExpenseForm({
   existingEntry?: OperationalEntry
   properties: Property[]
   units: RentalUnit[]
+  existingEntries?: OperationalEntry[]
   defaultPropertyId?: string
   defaultUnitId?: string
   cancelHref?: string
@@ -72,7 +80,11 @@ export function PmsExpenseForm({
   const router = useRouter()
   const { showToast } = useActionToast()
 
-  const initialPropertyId = existingEntry?.propertyId ?? defaultPropertyId ?? ""
+  const defaultUnitPropId = defaultUnitId
+    ? units.find((u) => u.id === defaultUnitId)?.propertyId
+    : undefined
+  const initialPropertyId =
+    existingEntry?.propertyId ?? defaultPropertyId ?? defaultUnitPropId ?? ""
   const initialUnitChoice = existingEntry
     ? existingEntry.unitId || "WHOLE"
     : defaultUnitId
@@ -90,7 +102,74 @@ export function PmsExpenseForm({
   )
   const [titleVal, setTitleVal] = React.useState(existingEntry?.title ?? "")
 
+  const { payeeGroups, matchedInitialPayee } = React.useMemo(() => {
+    const presetMap = new Map<string, string>(
+      APP_CONSTANTS.EXPENSE_PAYEE_PRESETS.map((p) => [p.toLowerCase(), p])
+    )
+    const savedPayees: string[] = []
+    const seenSaved = new Set<string>()
+
+    const sources = existingEntry?.holderOrVendor
+      ? [...existingEntries, existingEntry]
+      : existingEntries
+
+    for (const entry of sources) {
+      const raw = entry.holderOrVendor?.trim()
+      if (!raw) continue
+      const lower = raw.toLowerCase()
+      if (presetMap.has(lower) || seenSaved.has(lower)) continue
+      seenSaved.add(lower)
+      savedPayees.push(raw)
+    }
+    savedPayees.sort((a, b) => a.localeCompare(b))
+
+    const groups: AppSelectGroup[] = [
+      {
+        label: "Common Payees",
+        options: APP_CONSTANTS.EXPENSE_PAYEE_PRESETS.map((name) => ({
+          value: name,
+          label: name,
+        })),
+      },
+    ]
+
+    if (savedPayees.length > 0) {
+      groups.push({
+        label: "Saved Payees",
+        options: savedPayees.map((name) => ({ value: name, label: name })),
+      })
+    }
+
+    groups.push({
+      label: "Custom",
+      options: [
+        { value: OTHER_PAYEE_SENTINEL, label: "+ Other (Type Custom Name)" },
+      ],
+    })
+
+    const initialRaw = existingEntry?.holderOrVendor?.trim() ?? ""
+    const initialLower = initialRaw.toLowerCase()
+    const resolvedInitial = initialRaw
+      ? (presetMap.get(initialLower) ?? initialRaw)
+      : ""
+
+    return {
+      payeeGroups: groups,
+      matchedInitialPayee: resolvedInitial,
+    }
+  }, [existingEntries, existingEntry])
+
+  const [payeeChoice, setPayeeChoice] = React.useState(matchedInitialPayee)
+  const [customPayee, setCustomPayee] = React.useState("")
+  const resolvedPayee =
+    payeeChoice === OTHER_PAYEE_SENTINEL ? customPayee.trim() : payeeChoice
+
   const propertyUnits = units.filter((u) => u.propertyId === selectedPropertyId)
+  const selectedProperty = properties.find((p) => p.id === selectedPropertyId)
+  const selectedUnit =
+    unitChoice && unitChoice !== "WHOLE"
+      ? units.find((u) => u.id === unitChoice)
+      : undefined
 
   function handlePropertyChange(nextPropId: string) {
     setSelectedPropertyId(nextPropId)
@@ -101,13 +180,35 @@ export function PmsExpenseForm({
   }
 
   const todayIso = getReferenceTodayIso()
+  const hasValidEntryDate = /^\d{4}-\d{2}-\d{2}$/.test(entryDate)
+
+  const sameDateMatches =
+    mode === "create" && selectedPropertyId && unitChoice && hasValidEntryDate
+      ? existingEntries.filter(
+          (e) =>
+            e.kind === "expense" &&
+            e.entryDate === entryDate &&
+            e.propertyId === selectedPropertyId &&
+            (unitChoice === "WHOLE" ? !e.unitId : e.unitId === unitChoice)
+        )
+      : []
+  const sameDateExistingMinor = sameDateMatches.reduce(
+    (s, e) => s + e.amountMinorGbp,
+    0
+  )
+  const singleMatch =
+    sameDateMatches.length === 1 ? sameDateMatches[0] : undefined
+  const locationLabel =
+    unitChoice === "WHOLE"
+      ? `${selectedProperty?.name ?? "Property"} (Whole Property)`
+      : `${selectedUnit?.unitLabel ?? "Flat"} (${selectedProperty?.name ?? ""})`
 
   const parsedAmt = Number(amountVal)
   const validationError = !selectedPropertyId
     ? "Please choose a property address."
     : !unitChoice
       ? "Please choose a flat."
-      : !/^\d{4}-\d{2}-\d{2}$/.test(entryDate)
+      : !hasValidEntryDate
         ? "Please choose a valid date."
         : entryDate > todayIso
           ? "Future dates are not allowed."
@@ -165,11 +266,75 @@ export function PmsExpenseForm({
             name="unitId"
             value={unitChoice === "WHOLE" ? "" : unitChoice}
           />
+          <input type="hidden" name="holderOrVendor" value={resolvedPayee} />
           <input
             type="hidden"
             name="paymentMethod"
             value={existingEntry?.paymentMethod ?? "bank_transfer"}
           />
+
+          {sameDateMatches.length > 0 ? (
+            <div
+              role="alert"
+              className="flex items-start gap-2 border-2 border-amber-500 bg-amber-50 p-3 text-base font-semibold text-amber-900"
+            >
+              <AlertTriangle className="mt-0.5 size-5 shrink-0 text-amber-600" />
+              <div className="space-y-1">
+                {singleMatch ? (
+                  <>
+                    <div>
+                      Already recorded{" "}
+                      {formatMoneyFromGbp(sameDateExistingMinor)} for{" "}
+                      {locationLabel} on {formatDisplayDate(entryDate)}.
+                    </div>
+                    <div className="text-sm font-medium text-amber-800">
+                      Description: {singleMatch.title}
+                      {singleMatch.holderOrVendor
+                        ? ` · Paid to: ${singleMatch.holderOrVendor}`
+                        : ""}
+                      {singleMatch.notes?.trim()
+                        ? ` · Note: ${singleMatch.notes.trim()}`
+                        : ""}
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div>
+                      {sameDateMatches.length} expenses totaling{" "}
+                      {formatMoneyFromGbp(sameDateExistingMinor)} already saved
+                      for {locationLabel} on {formatDisplayDate(entryDate)}:
+                    </div>
+                    <ul className="list-disc space-y-0.5 pl-5 text-sm font-medium text-amber-900">
+                      {sameDateMatches.map((entry) => {
+                        const note = entry.notes?.trim()
+                        return (
+                          <li key={entry.id}>
+                            <span className="font-mono font-bold">
+                              {formatMoneyFromGbp(entry.amountMinorGbp)}
+                            </span>
+                            {" — "}
+                            {entry.title}
+                            {entry.holderOrVendor ? (
+                              <span className="text-amber-800">
+                                {" "}
+                                ({entry.holderOrVendor})
+                              </span>
+                            ) : null}
+                            {note ? (
+                              <span className="text-amber-800">
+                                {" "}
+                                · Note: {note}
+                              </span>
+                            ) : null}
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  </>
+                )}
+              </div>
+            </div>
+          ) : null}
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
@@ -319,14 +484,30 @@ export function PmsExpenseForm({
               >
                 Paid To / Supplier (Optional)
               </PmsFieldLabel>
-              <input
+              <AppSelect
                 id="pms-exp-vendor"
-                name="holderOrVendor"
-                defaultValue={existingEntry?.holderOrVendor ?? ""}
-                placeholder="Optional"
-                maxLength={140}
-                className="mt-1.5 h-12 w-full border-2 border-slate-400 bg-white px-3 text-base font-medium text-slate-900"
+                value={payeeChoice}
+                onValueChange={(next) => {
+                  setPayeeChoice(next)
+                  if (next !== OTHER_PAYEE_SENTINEL) setCustomPayee("")
+                }}
+                size="pms"
+                placeholder="-- Choose Paid To (Optional) --"
+                wrapperClassName="mt-1.5"
+                options={[{ value: "", label: "None (Leave Blank)" }]}
+                groups={payeeGroups}
               />
+              {payeeChoice === OTHER_PAYEE_SENTINEL ? (
+                <input
+                  id="pms-exp-vendor-custom"
+                  type="text"
+                  value={customPayee}
+                  onChange={(e) => setCustomPayee(e.target.value)}
+                  placeholder="Type person or company name"
+                  maxLength={140}
+                  className="mt-2 h-12 w-full border-2 border-slate-400 bg-white px-3 text-base font-medium text-slate-900"
+                />
+              ) : null}
             </div>
           </div>
 
@@ -338,14 +519,14 @@ export function PmsExpenseForm({
             >
               Notes
             </PmsFieldLabel>
-            <textarea
+            <input
               id="pms-exp-notes"
               name="notes"
-              rows={2}
+              type="text"
               maxLength={2000}
               defaultValue={existingEntry?.notes ?? ""}
-              placeholder="Optional note..."
-              className="mt-1.5 w-full border-2 border-slate-400 bg-white p-3 text-base text-slate-900"
+              placeholder="Optional notes"
+              className="mt-1.5 h-12 w-full border-2 border-slate-400 bg-white px-3 text-base text-slate-900"
             />
           </div>
 
