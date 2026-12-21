@@ -66,6 +66,7 @@ export function PmsIncomeForm({
     unitId: string
     paymentDate: string
     amountMinorGbp: number
+    notes?: string
   }>
   defaultCommissionBps?: number
   defaultUnitId?: string
@@ -95,14 +96,19 @@ export function PmsIncomeForm({
       (t.status === "active" || t.status === "notice_given")
   )
   const hasValidPaymentDate = /^\d{4}-\d{2}-\d{2}$/.test(paymentDate)
-  const sameDateExistingMinor =
+  const sameDateMatches =
     mode === "create" && selectedUnit && hasValidPaymentDate
-      ? existingPayments
-          .filter(
-            (p) => p.unitId === selectedUnit.id && p.paymentDate === paymentDate
-          )
-          .reduce((s, p) => s + p.amountMinorGbp, 0)
-      : 0
+      ? existingPayments.filter(
+          (p) => p.unitId === selectedUnit.id && p.paymentDate === paymentDate
+        )
+      : []
+  const sameDateExistingMinor = sameDateMatches.reduce(
+    (s, p) => s + p.amountMinorGbp,
+    0
+  )
+  const sameDateNotes = sameDateMatches
+    .map((p) => p.notes?.trim() ?? "")
+    .filter(Boolean)
 
   const todayIso = getReferenceTodayIso()
 
@@ -217,13 +223,21 @@ export function PmsIncomeForm({
           {sameDateExistingMinor > 0 ? (
             <div
               role="alert"
-              className="flex items-center gap-2 border-2 border-amber-500 bg-amber-50 p-3 text-base font-semibold text-amber-900"
+              className="flex items-start gap-2 border-2 border-amber-500 bg-amber-50 p-3 text-base font-semibold text-amber-900"
             >
-              <AlertTriangle className="size-5 shrink-0 text-amber-600" />
-              <span>
-                Already recorded {formatMoneyFromGbp(sameDateExistingMinor)} for{" "}
-                {selectedUnit?.unitLabel} on {formatDisplayDate(paymentDate)}.
-              </span>
+              <AlertTriangle className="mt-0.5 size-5 shrink-0 text-amber-600" />
+              <div className="space-y-0.5">
+                <div>
+                  Already recorded {formatMoneyFromGbp(sameDateExistingMinor)}{" "}
+                  for {selectedUnit?.unitLabel} on{" "}
+                  {formatDisplayDate(paymentDate)}.
+                </div>
+                {sameDateNotes.length > 0 ? (
+                  <div className="text-sm font-medium text-amber-800">
+                    Note: {sameDateNotes.join(" · ")}
+                  </div>
+                ) : null}
+              </div>
             </div>
           ) : null}
 
