@@ -205,7 +205,7 @@ export function PmsPropertiesDirectory({
     React.useState<OccupancyFilter>("all")
   const [searchQuery, setSearchQuery] = React.useState("")
   const [reorderMode, setReorderMode] = React.useState(false)
-  const [collapsedPropIds, setCollapsedPropIds] = React.useState<Set<string>>(
+  const [expandedPropIds, setExpandedPropIds] = React.useState<Set<string>>(
     () => new Set()
   )
   const [dragState, setDragState] = React.useState<DragState>(null)
@@ -246,12 +246,12 @@ export function PmsPropertiesDirectory({
     normalizedSearch !== ""
   const canDragDrop = !isFiltered && !isSavingOrder
 
-  const allCollapsed =
+  const allExpanded =
     orderedProperties.length > 0 &&
-    orderedProperties.every((p) => collapsedPropIds.has(p.id))
+    orderedProperties.every((p) => expandedPropIds.has(p.id))
 
-  function toggleCollapseProperty(propertyId: string) {
-    setCollapsedPropIds((prev) => {
+  function toggleExpandProperty(propertyId: string) {
+    setExpandedPropIds((prev) => {
       const next = new Set(prev)
       if (next.has(propertyId)) next.delete(propertyId)
       else next.add(propertyId)
@@ -259,11 +259,11 @@ export function PmsPropertiesDirectory({
     })
   }
 
-  function toggleCollapseAll() {
-    if (allCollapsed) {
-      setCollapsedPropIds(new Set())
+  function toggleExpandAll() {
+    if (allExpanded) {
+      setExpandedPropIds(new Set())
     } else {
-      setCollapsedPropIds(new Set(orderedProperties.map((p) => p.id)))
+      setExpandedPropIds(new Set(orderedProperties.map((p) => p.id)))
     }
   }
 
@@ -506,12 +506,12 @@ export function PmsPropertiesDirectory({
           <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
             <button
               type="button"
-              onClick={toggleCollapseAll}
+              onClick={toggleExpandAll}
               disabled={orderedProperties.length === 0}
               className="inline-flex h-10 items-center justify-center gap-1.5 border-2 border-slate-400 bg-white px-3 text-xs font-bold text-slate-900 hover:bg-slate-200 disabled:opacity-50 sm:px-3.5 sm:text-sm"
             >
               <ChevronsUpDown className="size-4" />
-              {allCollapsed ? "EXPAND ALL" : "COLLAPSE ALL"}
+              {allExpanded ? "COLLAPSE ALL" : "EXPAND ALL"}
             </button>
 
             <button
@@ -681,7 +681,7 @@ export function PmsPropertiesDirectory({
               emptyCount,
               totalMonthlyMinor,
             }) => {
-              const isCollapsed = collapsedPropIds.has(property.id)
+              const isExpanded = isFiltered || expandedPropIds.has(property.id)
               const propHover = hoverTargetKey === `prop:${property.id}`
               const isDraggingThisProp =
                 dragState?.kind === "property" && dragState.id === property.id
@@ -730,7 +730,13 @@ export function PmsPropertiesDirectory({
                   } ${isDraggingThisProp ? "opacity-55" : ""}`}
                 >
                   {/* Property Category Header */}
-                  <div className="flex flex-col gap-3 border-b-2 border-slate-300 bg-slate-100 px-3 py-3 sm:px-4 lg:flex-row lg:items-center lg:justify-between">
+                  <div
+                    className={`flex flex-col gap-3 bg-slate-100 px-3 py-3 sm:px-4 lg:flex-row lg:items-center lg:justify-between ${
+                      isExpanded || deleteWarning?.propertyId === property.id
+                        ? "border-b-2 border-slate-300"
+                        : ""
+                    }`}
+                  >
                     <div className="flex min-w-0 items-start gap-2 sm:items-center sm:gap-2.5 lg:flex-1">
                       {/* Mouse Drag Grip Handle (always active unless filtered) */}
                       <button
@@ -758,43 +764,56 @@ export function PmsPropertiesDirectory({
                         <GripVertical className="size-4" />
                       </button>
 
-                      {/* Order Badge */}
-                      <span className="inline-flex h-7 min-w-8 shrink-0 items-center justify-center bg-slate-900 px-2 font-mono text-xs font-bold text-white">
-                        #{propertyOrderIndex + 1}
-                      </span>
+                      {/* Clickable Property Title & Summary to Show/Hide Flats */}
+                      <button
+                        type="button"
+                        onClick={() => toggleExpandProperty(property.id)}
+                        aria-expanded={isExpanded}
+                        title={
+                          isExpanded
+                            ? `Click to hide flats in ${property.name}`
+                            : `Click to show flats in ${property.name}`
+                        }
+                        className="flex min-w-0 flex-1 cursor-pointer items-start gap-2 p-1 text-left transition-colors hover:bg-slate-200/70 sm:items-center sm:gap-2.5"
+                      >
+                        {/* Order Badge */}
+                        <span className="inline-flex h-7 min-w-8 shrink-0 items-center justify-center bg-slate-900 px-2 font-mono text-xs font-bold text-white">
+                          #{propertyOrderIndex + 1}
+                        </span>
 
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                          <div className="flex items-center gap-1.5">
-                            <Building2 className="size-5 shrink-0 text-amber-600" />
-                            <h2 className="text-lg font-bold text-slate-900 sm:text-xl">
-                              {property.name}
-                            </h2>
-                          </div>
-                          <span className="font-mono text-sm font-bold whitespace-nowrap text-slate-700">
-                            {formatMoneyFromGbp(totalMonthlyMinor)}/mo
-                          </span>
-                        </div>
-                        <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                          <span className="border border-slate-300 bg-white px-2 py-0.5 text-xs font-bold whitespace-nowrap text-slate-800">
-                            {allUnits.length}{" "}
-                            {allUnits.length === 1 ? "FLAT" : "FLATS"}
-                          </span>
-                          <span className="border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-xs font-bold whitespace-nowrap text-emerald-800">
-                            {occupiedCount} OCCUPIED
-                          </span>
-                          {emptyCount > 0 ? (
-                            <span className="border border-amber-400 bg-amber-100 px-2 py-0.5 text-xs font-bold whitespace-nowrap text-amber-900">
-                              {emptyCount} EMPTY
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                            <div className="flex items-center gap-1.5">
+                              <Building2 className="size-5 shrink-0 text-amber-600" />
+                              <h2 className="text-lg font-bold text-slate-900 sm:text-xl">
+                                {property.name}
+                              </h2>
+                            </div>
+                            <span className="font-mono text-sm font-bold whitespace-nowrap text-slate-700">
+                              {formatMoneyFromGbp(totalMonthlyMinor)}/mo
                             </span>
+                          </div>
+                          <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                            <span className="border border-slate-300 bg-white px-2 py-0.5 text-xs font-bold whitespace-nowrap text-slate-800">
+                              {allUnits.length}{" "}
+                              {allUnits.length === 1 ? "FLAT" : "FLATS"}
+                            </span>
+                            <span className="border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-xs font-bold whitespace-nowrap text-emerald-800">
+                              {occupiedCount} OCCUPIED
+                            </span>
+                            {emptyCount > 0 ? (
+                              <span className="border border-amber-400 bg-amber-100 px-2 py-0.5 text-xs font-bold whitespace-nowrap text-amber-900">
+                                {emptyCount} EMPTY
+                              </span>
+                            ) : null}
+                          </div>
+                          {property.notes ? (
+                            <p className="mt-1 text-sm text-slate-600">
+                              Notes: {property.notes}
+                            </p>
                           ) : null}
                         </div>
-                        {property.notes ? (
-                          <p className="mt-1 text-sm text-slate-600">
-                            Notes: {property.notes}
-                          </p>
-                        ) : null}
-                      </div>
+                      </button>
                     </div>
 
                     {/* Category Controls & Reorder Strip */}
@@ -855,20 +874,20 @@ export function PmsPropertiesDirectory({
 
                         <button
                           type="button"
-                          onClick={() => toggleCollapseProperty(property.id)}
-                          aria-expanded={!isCollapsed}
+                          onClick={() => toggleExpandProperty(property.id)}
+                          aria-expanded={isExpanded}
                           aria-label={
-                            isCollapsed
-                              ? `Show flats in ${property.name}`
-                              : `Hide flats in ${property.name}`
+                            isExpanded
+                              ? `Hide flats in ${property.name}`
+                              : `Show flats in ${property.name}`
                           }
-                          title={isCollapsed ? "Show flats" : "Hide flats"}
+                          title={isExpanded ? "Hide flats" : "Show flats"}
                           className="inline-flex h-10 w-10 shrink-0 items-center justify-center border-2 border-slate-400 bg-white text-slate-900 hover:bg-slate-200"
                         >
-                          {isCollapsed ? (
-                            <ChevronDown className="size-5" />
-                          ) : (
+                          {isExpanded ? (
                             <ChevronUp className="size-5" />
+                          ) : (
+                            <ChevronDown className="size-5" />
                           )}
                         </button>
                       </div>
@@ -896,7 +915,7 @@ export function PmsPropertiesDirectory({
                   ) : null}
 
                   {/* Flats & Tenants Inside This Property Category */}
-                  {isCollapsed ? null : visibleUnits.length === 0 ? (
+                  {!isExpanded ? null : visibleUnits.length === 0 ? (
                     <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-5 text-sm text-slate-600">
                       <span>No flats added inside {property.name} yet.</span>
                       <Link
