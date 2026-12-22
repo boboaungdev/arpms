@@ -60,6 +60,13 @@ function moveItemByIndex<T>(items: T[], fromIdx: number, toIdx: number): T[] {
   return next
 }
 
+function getUnitMonthlyMinor(unit: RentalUnit, tenancy?: Tenancy): number {
+  return (
+    tenancy?.agreedPcmMinorGbp ??
+    Math.round((unit.weeklyRentMinorGbp * 52) / 12)
+  )
+}
+
 function buildUnitsByPropertyMap(
   properties: Property[],
   units: RentalUnit[]
@@ -365,7 +372,10 @@ export function PmsPropertiesDirectory({
       let totalMonthlyMinor = 0
 
       for (const u of propUnits) {
-        totalMonthlyMinor += Math.round((u.weeklyRentMinorGbp * 52) / 12)
+        totalMonthlyMinor += getUnitMonthlyMinor(
+          u,
+          activeTenancyByUnit.get(u.id)
+        )
         if (activeTenancyByUnit.has(u.id)) occupiedCount += 1
       }
       const emptyCount = propUnits.length - occupiedCount
@@ -905,9 +915,7 @@ export function PmsPropertiesDirectory({
                             (item) => item.id === u.id
                           )
                           const tenancy = activeTenancyByUnit.get(u.id)
-                          const monthlyMinor = Math.round(
-                            (u.weeklyRentMinorGbp * 52) / 12
-                          )
+                          const monthlyMinor = getUnitMonthlyMinor(u, tenancy)
 
                           return (
                             <div key={u.id} className="space-y-2.5 p-3.5">
@@ -1054,8 +1062,9 @@ export function PmsPropertiesDirectory({
                                 (item) => item.id === u.id
                               )
                               const tenancy = activeTenancyByUnit.get(u.id)
-                              const monthlyMinor = Math.round(
-                                (u.weeklyRentMinorGbp * 52) / 12
+                              const monthlyMinor = getUnitMonthlyMinor(
+                                u,
+                                tenancy
                               )
                               const unitHover =
                                 hoverTargetKey === `unit:${u.id}`
