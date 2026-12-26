@@ -1,3 +1,4 @@
+import { APP_CONSTANTS } from "@/constants/app"
 import { CATEGORY_LABELS } from "@/features/arpms/types/categories"
 import type { CompanyProfile } from "@/features/arpms/types/domain"
 import type {
@@ -31,7 +32,7 @@ export function buildCashbookCsv(params: {
   const { pnl, scopeLabel, companyProfile } = params
   const rows = params.rows ?? pnl.transactions
   const companyLabel = [
-    companyProfile?.companyName || "21 Century Co., Ltd",
+    companyProfile?.companyName || APP_CONSTANTS.DEFAULT_COMPANY_NAME,
     companyProfile?.registrationNumber,
   ]
     .filter(Boolean)

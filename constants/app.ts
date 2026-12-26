@@ -1,7 +1,7 @@
 export const APP_CONSTANTS = {
   NAME: "ARPMS",
   FULL_NAME: "Automated Rental Property Management Systems",
-  DEFAULT_COMPANY_NAME: "21 Century Co., Ltd",
+  DEFAULT_COMPANY_NAME: "21 Century Property",
   DEFAULT_COMPANY_SHORT_CODE: "21C",
   DEFAULT_COMPANY_EMAIL: "info@21stcenturygroup.org",
   CURRENCY_CODE: "GBP",

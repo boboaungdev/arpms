@@ -30,6 +30,7 @@ export function buildGroupedUnitSelectGroups(
       options: propUnits.map((u) => ({
         value: u.id,
         label: labelFor(u),
+        selectedLabel: `${u.unitLabel} (${prop.name})`,
         icon: unitIcon,
       })),
     })

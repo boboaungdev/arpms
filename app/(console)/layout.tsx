@@ -1,3 +1,4 @@
+import { APP_CONSTANTS } from "@/constants/app"
 import { ActionToastProvider } from "@/features/arpms/components/action-toast"
 import {
   ConsoleMainStage,
@@ -14,7 +15,9 @@ async function PmsHeaderLoader({ currentUser }: { currentUser: AuthUserDto }) {
   const dataset = await getPortfolioDataset()
   return (
     <PmsHeader
-      companyName={dataset.companyProfile.companyName || "21 Century Co., Ltd"}
+      companyName={
+        dataset.companyProfile.companyName || APP_CONSTANTS.DEFAULT_COMPANY_NAME
+      }
       currentUser={currentUser}
     />
   )

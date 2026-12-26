@@ -217,7 +217,7 @@ export function PmsFilterBar({
             size="pms-sm"
             placeholder="All Flats"
             leadingIcon={<DoorOpen className="size-4 text-slate-600" />}
-            wrapperClassName="w-full sm:w-auto sm:min-w-48"
+            wrapperClassName="w-full sm:w-auto sm:min-w-56"
             options={[
               {
                 value: "",

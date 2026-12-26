@@ -803,7 +803,7 @@ async function main() {
       propIdx: 4,
       date: "2026-11-24",
       category: "corporation_tax",
-      title: "Corporation Tax Instalment — 21 Century Co., Ltd",
+      title: "Corporation Tax Instalment — 21 Century Property",
       amountMinor: 115000,
       authority: "HM Revenue & Customs (HMRC)",
       ref: "HMRC-CT-2611",

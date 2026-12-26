@@ -28,7 +28,7 @@ const DEFAULT_COMMISSION_BPS = APP_CONSTANTS.DEFAULT_COMMISSION_PCT * 100
 
 const DEFAULT_COMPANY_PROFILE: CompanyProfile = {
   id: "default",
-  companyName: "21 Century Co., Ltd",
+  companyName: APP_CONSTANTS.DEFAULT_COMPANY_NAME,
   shortCode: "21C",
   tagline: "Property Management & Accounts",
   registrationNumber: "",

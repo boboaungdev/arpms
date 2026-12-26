@@ -18,7 +18,7 @@ export const automationRules = pgTable("automation_rules", {
 
 export const companyProfiles = pgTable("company_profiles", {
   id: text("id").primaryKey(),
-  companyName: text("company_name").notNull().default("21 Century Co., Ltd"),
+  companyName: text("company_name").notNull().default("21 Century Property"),
   shortCode: text("short_code").notNull().default("21C"),
   tagline: text("tagline").notNull().default("Property Management & Accounts"),
   registrationNumber: text("registration_number").notNull().default(""),
