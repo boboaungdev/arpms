@@ -26,9 +26,11 @@ Note: [CLAUDE.md](CLAUDE.md) imports this file (`@AGENTS.md`). Keep all project 
 
 ```text
 app/
+  not-found.tsx, error.tsx  # Root PMS 404 & error recovery pages
   (auth)/login/          # Login page & LoginSkeleton loading state
   (console)/             # Authenticated PMS UI:
-    page.tsx             # Home dashboard (4 totals + big colorful action tiles)
+    page.tsx             # Home dashboard (current calendar month 4 totals + action tiles)
+    not-found.tsx, error.tsx  # Console-scoped PMS 404 & error recovery pages
     ledger/              # Record List + /add-income + /add-expense
     properties/          # Property, Flat & Tenant setup
     reports/             # Printable A4 statement toolbar & paper layout
@@ -67,11 +69,13 @@ components/ui/           # Shared UI primitives
 3. **Strict Form Defaults & Validation:**
    - Add Income / Add Expense forms must NOT pre-select a default flat, date, or non-zero amount (`""` initial state).
    - Validate all inputs on both client and server (Zod schemas in `features/*/schemas/`), and disable inputs/buttons while server actions are pending.
-   - Use `AppSelect` with `buildGroupedUnitSelectGroups` (custom scrollable dropdowns via `ScrollArea` / `ScrollBar`, no native `<select>`) for property-grouped flat and all other select dropdowns, and `PmsPagination` (`Prev / 1 / 2 / 3 / Next`, `APP_CONSTANTS.DEFAULT_PAGE_SIZE = 25`) on long lists.
-   - Show custom date range inputs in `PmsFilterBar` only when `custom` period mode is selected.
+   - Use `AppSelect` with `buildGroupedUnitSelectGroups` (custom scrollable dropdowns via `ScrollArea` / `ScrollBar`, no native `<select>`) for property-grouped flat (`Flat (Property)` selected label) and all other select dropdowns, and `PmsPagination` (`Prev / 1 / 2 / 3 / Next`, `APP_CONSTANTS.DEFAULT_PAGE_SIZE = 25`) on long lists.
+   - Show custom date range inputs in `PmsFilterBar` only when `custom` period mode is selected; include `APP_CONSTANTS.NON_PROPERTY_SCOPE_ID` (`Business / Non-Property`) in the flat filter alongside property-grouped flats.
 4. **Money & Commission:**
    - Store currency as integer minor GBP units (pence, `amountMinorGbp`) and format via `formatMoneyFromGbp` (`lib/format/money.ts`).
    - Add Income accepts only the `Amount (£)` input and shows read-only calculated Commission & Nett displays; default commission is `10%` (`company_profiles.default_commission_bps = 1000`, `APP_CONSTANTS.DEFAULT_COMMISSION_PCT`, presets `[0, 10, 12, 15]`) and is configurable by the `owner` role in `/settings`.
+   - Non-property / business income (`Director's Loan`, `Utility In`, `Misc`, stored in `operational_entries` with `kind = "income"` and `property_id = null`) always has `0%` commission (`£0.00`).
+   - `operational_entries.property_id` is nullable to support business-wide/shared expenses (`Tax (Business)`, `Bank Expenses`, `Misc Expenses`, `Director's Loan Repaid`) and non-property income; `compliance_records.property_id` remains required.
 5. **Auth & Single-Device Enforcement:**
    - Roles are `owner` and `admin` only (`userRoleEnum` in `lib/db/schemas/enums.ts`).
    - Every authenticated request checks `auth_users.activeSessionId` against the signed `arpms_session` cookie (`features/auth/services/session.service.ts`); signing in on another device invalidates the previous device session (`/login?reason=session_replaced`).
