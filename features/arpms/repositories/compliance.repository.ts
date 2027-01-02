@@ -44,7 +44,7 @@ function mapDbOperationalEntry(
 ): OperationalEntry {
   return {
     id: row.id,
-    propertyId: row.propertyId,
+    propertyId: row.propertyId ?? undefined,
     unitId: row.unitId ?? undefined,
     tenancyId: row.tenancyId ?? undefined,
     entryDate: row.entryDate,
@@ -208,7 +208,7 @@ export async function insertOperationalEntry(
     .insert(operationalEntries)
     .values({
       id: entry.id,
-      propertyId: entry.propertyId,
+      propertyId: entry.propertyId ?? null,
       unitId: entry.unitId ?? null,
       tenancyId: entry.tenancyId ?? null,
       entryDate: entry.entryDate,
@@ -231,7 +231,7 @@ export async function insertOperationalEntry(
 export async function updateOperationalEntryFields(
   entryId: string,
   patch: {
-    propertyId: string
+    propertyId: string | null
     unitId: string | null
     entryDate: string
     kind: OperationalEntry["kind"]

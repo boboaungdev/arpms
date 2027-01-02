@@ -83,8 +83,14 @@ export default async function RecordsListPage({
     ctx.period.mode === "all" ||
     (isoDate >= ctx.period.startDate && isoDate <= ctx.period.endDate)
 
-  const incomeRows: LedgerListRow[] = dataset.allRentPayments
-    .filter((p) => !selectedUnitId || p.unitId === selectedUnitId)
+  const isNonPropertyFilter =
+    selectedUnitId === APP_CONSTANTS.NON_PROPERTY_SCOPE_ID
+
+  const rentIncomeRows: LedgerListRow[] = dataset.allRentPayments
+    .filter(
+      (p) =>
+        !isNonPropertyFilter && (!selectedUnitId || p.unitId === selectedUnitId)
+    )
     .filter((p) => inPeriod(p.paymentDate))
     .map((p) => {
       const unit = unitMap.get(p.unitId)
@@ -108,17 +114,57 @@ export default async function RecordsListPage({
       }
     })
 
-  const expenseRows: LedgerListRow[] = dataset.operationalEntries
-    .filter((e) => e.kind === "expense")
-    .filter((e) => !selectedUnitId || e.unitId === selectedUnitId)
+  const opIncomeRows: LedgerListRow[] = dataset.operationalEntries
+    .filter((e) => e.kind === "income")
+    .filter((e) =>
+      isNonPropertyFilter
+        ? !e.propertyId && !e.unitId
+        : !selectedUnitId || e.unitId === selectedUnitId
+    )
     .filter((e) => inPeriod(e.entryDate))
     .map((e) => {
-      const prop = propMap.get(e.propertyId)
+      const prop = e.propertyId ? propMap.get(e.propertyId) : undefined
+      const unit = e.unitId ? unitMap.get(e.unitId) : undefined
+      const locLabel = e.propertyId
+        ? unit
+          ? `${unit.unitLabel} · ${prop?.name ?? ""}`
+          : (prop?.name ?? "Property")
+        : APP_CONSTANTS.NON_PROPERTY_LABEL
+      return {
+        id: e.id,
+        kind: "income",
+        entityType: "operational_entry",
+        entryDate: e.entryDate,
+        createdAt: e.createdAt,
+        title: CATEGORY_LABELS[e.category] ?? e.title,
+        subtitle: locLabel,
+        notes: e.notes,
+        amountMinorGbp: e.amountMinorGbp,
+        commissionMinorGbp: 0,
+        netMinorGbp: e.amountMinorGbp,
+        editHref: `/ledger/add-income?editEntry=${e.id}`,
+      }
+    })
+
+  const incomeRows: LedgerListRow[] = [...rentIncomeRows, ...opIncomeRows]
+
+  const expenseRows: LedgerListRow[] = dataset.operationalEntries
+    .filter((e) => e.kind === "expense")
+    .filter((e) =>
+      isNonPropertyFilter
+        ? !e.propertyId && !e.unitId
+        : !selectedUnitId || e.unitId === selectedUnitId
+    )
+    .filter((e) => inPeriod(e.entryDate))
+    .map((e) => {
+      const prop = e.propertyId ? propMap.get(e.propertyId) : undefined
       const unit = e.unitId ? unitMap.get(e.unitId) : undefined
       const catLabel = CATEGORY_LABELS[e.category] ?? "Expense"
-      const locLabel = unit
-        ? `${unit.unitLabel} · ${prop?.name ?? ""}`
-        : (prop?.name ?? "Property")
+      const locLabel = e.propertyId
+        ? unit
+          ? `${unit.unitLabel} · ${prop?.name ?? ""}`
+          : (prop?.name ?? "Property")
+        : APP_CONSTANTS.NON_PROPERTY_LABEL
       return {
         id: e.id,
         kind: "expense",

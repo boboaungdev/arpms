@@ -40,9 +40,9 @@ export const complianceRecords = pgTable("compliance_records", {
 
 export const operationalEntries = pgTable("operational_entries", {
   id: text("id").primaryKey(),
-  propertyId: text("property_id")
-    .notNull()
-    .references(() => properties.id, { onDelete: "cascade" }),
+  propertyId: text("property_id").references(() => properties.id, {
+    onDelete: "cascade",
+  }),
   unitId: text("unit_id").references(() => rentalUnits.id, {
     onDelete: "set null",
   }),

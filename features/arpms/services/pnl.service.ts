@@ -1,3 +1,4 @@
+import { APP_CONSTANTS } from "@/constants/app"
 import { getPortfolioDataset } from "@/features/arpms/repositories/settings.repository"
 import { CATEGORY_LABELS } from "@/features/arpms/types/categories"
 import type {
@@ -46,7 +47,7 @@ export function buildAllBusinessLedgerRows(params: {
   }>
   operationalEntries: Array<{
     id: string
-    propertyId: string
+    propertyId?: string
     unitId?: string
     entryDate: string
     kind: OperationalEntryKind
@@ -120,12 +121,12 @@ export function buildAllBusinessLedgerRows(params: {
     if (
       !entry.unitId &&
       allowedPropIds &&
-      !allowedPropIds.has(entry.propertyId)
+      (!entry.propertyId || !allowedPropIds.has(entry.propertyId))
     ) {
       continue
     }
-    const prop = propMap.get(entry.propertyId)
-    if (!prop) continue
+    const prop = entry.propertyId ? propMap.get(entry.propertyId) : undefined
+    if (entry.propertyId && !prop) continue
     const unit = entry.unitId ? unitMap.get(entry.unitId) : undefined
 
     rows.push({
@@ -135,10 +136,10 @@ export function buildAllBusinessLedgerRows(params: {
       kind: entry.kind,
       category: entry.category,
       title: entry.title,
-      propertyId: prop.id,
-      propertyName: prop.name,
+      propertyId: prop?.id ?? "",
+      propertyName: prop?.name ?? APP_CONSTANTS.NON_PROPERTY_LABEL,
       unitId: unit?.id,
-      unitLabel: unit?.unitLabel,
+      unitLabel: unit?.unitLabel ?? (prop ? undefined : "Misc / Business"),
       paymentMethod: entry.paymentMethod,
       referenceNo: entry.referenceNo ?? "",
       party: entry.holderOrVendor ?? "",

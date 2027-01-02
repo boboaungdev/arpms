@@ -13,7 +13,11 @@ import { requireSession } from "@/features/auth/services/session.service"
 export default async function AddIncomePage({
   searchParams,
 }: {
-  searchParams: Promise<ArpmsSearchParams>
+  searchParams: Promise<
+    ArpmsSearchParams & {
+      editEntry?: string | string[]
+    }
+  >
 }) {
   const sp = await searchParams
   const [, ctx] = await Promise.all([
@@ -27,9 +31,17 @@ export default async function AddIncomePage({
   const dataset = await getPortfolioDataset(ctx.taxYear.id)
   const selectedUnitId = pickParam(sp.unit) || ""
   const editPaymentId = pickParam(sp.edit) || ""
+  const editEntryId = pickParam(sp.editEntry) || ""
   const editingPayment = editPaymentId
     ? dataset.allRentPayments.find((p) => p.id === editPaymentId)
     : undefined
+  const operationalIncomes = dataset.operationalEntries.filter(
+    (e) => e.kind === "income"
+  )
+  const editingIncomeEntry = editEntryId
+    ? operationalIncomes.find((e) => e.id === editEntryId)
+    : undefined
+  const isEditing = Boolean(editingPayment || editingIncomeEntry)
 
   return (
     <div className="space-y-5">
@@ -43,7 +55,7 @@ export default async function AddIncomePage({
             HOME
           </Link>
           <h1 className="text-xl font-bold text-slate-900 sm:text-2xl">
-            {editingPayment ? "EDIT INCOME" : "+ ADD INCOME"}
+            {isEditing ? "EDIT INCOME" : "+ ADD INCOME"}
           </h1>
         </div>
 
@@ -57,16 +69,18 @@ export default async function AddIncomePage({
       </div>
 
       <PmsIncomeForm
-        mode={editingPayment ? "edit" : "create"}
+        mode={isEditing ? "edit" : "create"}
         taxYearId={ctx.taxYear.id}
         existingPayment={editingPayment}
+        existingIncomeEntry={editingIncomeEntry}
         properties={dataset.properties}
         units={dataset.units}
         tenancies={dataset.tenancies}
         existingPayments={dataset.allRentPayments}
+        existingOperationalIncomes={operationalIncomes}
         defaultCommissionBps={dataset.companyProfile.defaultCommissionBps}
         defaultUnitId={selectedUnitId || undefined}
-        cancelHref={editingPayment ? "/ledger?type=income" : "/"}
+        cancelHref={isEditing ? "/ledger?type=income" : "/"}
         successRedirectHref="/ledger?type=income"
       />
     </div>

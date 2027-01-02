@@ -888,6 +888,9 @@ export async function createComplianceRecordService(
     input.unitId
   )
   if (!scopeCheck.ok) return { ok: false, message: scopeCheck.message }
+  if (!scopeCheck.propertyId) {
+    return { ok: false, message: "Property is required for certificates." }
+  }
 
   const costMinorGbp = parseMajorToMinor(input.costMajor)
   const recId = createId("comp")
@@ -933,6 +936,9 @@ export async function updateComplianceRecordService(
     input.unitId
   )
   if (!scopeCheck.ok) return { ok: false, message: scopeCheck.message }
+  if (!scopeCheck.propertyId) {
+    return { ok: false, message: "Property is required for certificates." }
+  }
 
   const costMinorGbp = parseMajorToMinor(input.costMajor)
   const updated = await updateComplianceRecordFields(existing.id, {
@@ -1018,12 +1024,21 @@ export async function deleteComplianceRecordService(
 }
 
 async function resolvePropertyAndUnitForEntry(
-  propertyId: string,
+  propertyId?: string,
   unitId?: string
 ): Promise<
-  | { ok: true; propertyId: string; unitId?: string }
+  | { ok: true; propertyId?: string; unitId?: string }
   | { ok: false; message: string }
 > {
+  if (!propertyId) {
+    if (unitId) {
+      return {
+        ok: false,
+        message: "Choose a property before selecting a flat.",
+      }
+    }
+    return { ok: true, propertyId: undefined, unitId: undefined }
+  }
   const property = await findPropertyById(propertyId)
   if (!property) {
     return { ok: false, message: "Selected property does not exist." }
@@ -1116,7 +1131,7 @@ export async function updateOperationalEntryService(
     input.kind === "note" ? 0 : parseMajorToMinor(input.amountMajor)
 
   const updated = await updateOperationalEntryFields(existing.id, {
-    propertyId: scopeCheck.propertyId,
+    propertyId: scopeCheck.propertyId ?? null,
     unitId: scopeCheck.unitId ?? null,
     entryDate: input.entryDate,
     kind: input.kind,

@@ -97,8 +97,14 @@ export default async function ReportsPage({
     ctx.period.mode === "all" ||
     (isoDate >= ctx.period.startDate && isoDate <= ctx.period.endDate)
 
-  const incomeRows: PrintStatementRow[] = dataset.allRentPayments
-    .filter((p) => !selectedUnitId || p.unitId === selectedUnitId)
+  const isNonPropertyFilter =
+    selectedUnitId === APP_CONSTANTS.NON_PROPERTY_SCOPE_ID
+
+  const rentIncomeRows: PrintStatementRow[] = dataset.allRentPayments
+    .filter(
+      (p) =>
+        !isNonPropertyFilter && (!selectedUnitId || p.unitId === selectedUnitId)
+    )
     .filter((p) => inPeriod(p.paymentDate))
     .map((p) => {
       const unit = unitMap.get(p.unitId)
@@ -120,17 +126,55 @@ export default async function ReportsPage({
       }
     })
 
-  const expenseRows: PrintStatementRow[] = dataset.operationalEntries
-    .filter((e) => e.kind === "expense")
-    .filter((e) => !selectedUnitId || e.unitId === selectedUnitId)
+  const opIncomeRows: PrintStatementRow[] = dataset.operationalEntries
+    .filter((e) => e.kind === "income")
+    .filter((e) =>
+      isNonPropertyFilter
+        ? !e.propertyId && !e.unitId
+        : !selectedUnitId || e.unitId === selectedUnitId
+    )
     .filter((e) => inPeriod(e.entryDate))
     .map((e) => {
-      const prop = propMap.get(e.propertyId)
+      const prop = e.propertyId ? propMap.get(e.propertyId) : undefined
+      const unit = e.unitId ? unitMap.get(e.unitId) : undefined
+      const location = e.propertyId
+        ? unit
+          ? `${unit.unitLabel} · ${prop?.name ?? ""}`
+          : (prop?.name ?? "Property")
+        : APP_CONSTANTS.NON_PROPERTY_LABEL
+      return {
+        id: e.id,
+        kind: "income",
+        entryDate: e.entryDate,
+        createdAt: e.createdAt,
+        location,
+        title: CATEGORY_LABELS[e.category] ?? e.title,
+        notes: e.notes,
+        amountMinorGbp: e.amountMinorGbp,
+        commissionMinorGbp: 0,
+        netMinorGbp: e.amountMinorGbp,
+      }
+    })
+
+  const incomeRows: PrintStatementRow[] = [...rentIncomeRows, ...opIncomeRows]
+
+  const expenseRows: PrintStatementRow[] = dataset.operationalEntries
+    .filter((e) => e.kind === "expense")
+    .filter((e) =>
+      isNonPropertyFilter
+        ? !e.propertyId && !e.unitId
+        : !selectedUnitId || e.unitId === selectedUnitId
+    )
+    .filter((e) => inPeriod(e.entryDate))
+    .map((e) => {
+      const prop = e.propertyId ? propMap.get(e.propertyId) : undefined
       const unit = e.unitId ? unitMap.get(e.unitId) : undefined
       const catLabel = CATEGORY_LABELS[e.category] ?? "Expense"
-      const location = unit
-        ? `${unit.unitLabel} · ${prop?.name ?? ""}`
-        : (prop?.name ?? "Property")
+      const location = e.propertyId
+        ? unit
+          ? `${unit.unitLabel} · ${prop?.name ?? ""}`
+          : (prop?.name ?? "Property")
+        : APP_CONSTANTS.NON_PROPERTY_LABEL
       return {
         id: e.id,
         kind: "expense",
@@ -208,7 +252,11 @@ export default async function ReportsPage({
       ? "All Dates"
       : `${formatDisplayDate(ctx.period.startDate)} to ${formatDisplayDate(ctx.period.endDate)}`
 
-  const flatScopeText = selectedUnit ? selectedUnit.displayName : "All Flats"
+  const flatScopeText = isNonPropertyFilter
+    ? APP_CONSTANTS.NON_PROPERTY_LABEL
+    : selectedUnit
+      ? selectedUnit.displayName
+      : "All Flats"
   const printedDateText = formatDisplayDateTime(new Date())
 
   return (

@@ -15,11 +15,7 @@ import {
 import { getPortfolioDataset } from "@/features/arpms/repositories/settings.repository"
 import { requireSession } from "@/features/auth/services/session.service"
 import { isOwnerRole } from "@/features/auth/types/auth.types"
-import {
-  formatMonthYear,
-  getCurrentYearMonth,
-  isValidYearMonth,
-} from "@/lib/format/date"
+import { formatMonthYear, getCurrentYearMonth } from "@/lib/format/date"
 import { formatMoneyFromGbp } from "@/lib/format/money"
 import { buildConsoleHref } from "@/lib/format/url"
 
@@ -36,29 +32,28 @@ export default async function PmsHomePage() {
 
   const isOwner = isOwnerRole(session.user.role)
   const allPayments = dataset.allRentPayments
+  const allOpIncomes = dataset.operationalEntries.filter(
+    (e) => e.kind === "income"
+  )
   const allExpenses = dataset.operationalEntries.filter(
     (e) => e.kind === "expense"
   )
 
-  const currentYm = getCurrentYearMonth()
-  const dataMonths = [
-    ...allPayments.map((p) => p.paymentDate.slice(0, 7)),
-    ...allExpenses.map((e) => e.entryDate.slice(0, 7)),
-  ].filter(isValidYearMonth)
-
-  const uniqueDataMonths = Array.from(new Set(dataMonths)).sort((a, b) =>
-    b.localeCompare(a)
-  )
-  const activeMonth = uniqueDataMonths[0] ?? currentYm
+  const activeMonth = getCurrentYearMonth()
 
   const payments = allPayments.filter(
     (p) => p.paymentDate.slice(0, 7) === activeMonth
+  )
+  const opIncomes = allOpIncomes.filter(
+    (e) => e.entryDate.slice(0, 7) === activeMonth
   )
   const expenses = allExpenses.filter(
     (e) => e.entryDate.slice(0, 7) === activeMonth
   )
 
-  const totalIncomeMinor = payments.reduce((s, p) => s + p.amountMinorGbp, 0)
+  const totalIncomeMinor =
+    payments.reduce((s, p) => s + p.amountMinorGbp, 0) +
+    opIncomes.reduce((s, e) => s + e.amountMinorGbp, 0)
   const totalCommissionMinor = payments.reduce(
     (s, p) => s + (p.commissionMinorGbp ?? 0),
     0
@@ -92,7 +87,7 @@ export default async function PmsHomePage() {
               Income
             </span>
             <span className="font-mono text-xs text-slate-500">
-              {payments.length}
+              {payments.length + opIncomes.length}
             </span>
           </div>
           <div className="mt-1 font-mono text-xl font-bold text-emerald-700 tabular-nums sm:text-3xl">
@@ -197,7 +192,7 @@ export default async function PmsHomePage() {
               RECORD LIST
             </span>
             <span className="font-mono text-xs font-bold opacity-90 sm:text-lg">
-              ({allPayments.length + allExpenses.length})
+              ({allPayments.length + allOpIncomes.length + allExpenses.length})
             </span>
           </div>
         </Link>

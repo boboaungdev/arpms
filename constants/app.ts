@@ -12,7 +12,12 @@ export const APP_CONSTANTS = {
   NIGHT_START_HOUR: 18,
   DEFAULT_COMMISSION_PCT: 10,
   COMMISSION_PRESET_PCTS: [0, 10, 12, 15] as const,
+  NON_PROPERTY_SCOPE_ID: "__non_property__",
+  NON_PROPERTY_LABEL: "Business / Non-Property",
   EXPENSE_PAYEE_PRESETS: [
+    "HMRC / Tax",
+    "Bank",
+    "Director",
     "Agent",
     "Plumber",
     "Electrician",

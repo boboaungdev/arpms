@@ -4,6 +4,7 @@ import * as React from "react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import {
+  Briefcase,
   Calendar,
   Check,
   DoorOpen,
@@ -12,6 +13,8 @@ import {
   Percent,
   PlusCircle,
 } from "lucide-react"
+
+import { APP_CONSTANTS } from "@/constants/app"
 
 import { AppSelect } from "@/features/arpms/components/app-select"
 import { buildGroupedUnitSelectGroups } from "@/features/arpms/components/grouped-unit-options"
@@ -223,6 +226,11 @@ export function PmsFilterBar({
                 value: "",
                 label: "All Flats",
                 icon: <DoorOpen className="size-4 text-slate-600" />,
+              },
+              {
+                value: APP_CONSTANTS.NON_PROPERTY_SCOPE_ID,
+                label: APP_CONSTANTS.NON_PROPERTY_LABEL,
+                icon: <Briefcase className="size-4 text-blue-700" />,
               },
             ]}
             groups={buildGroupedUnitSelectGroups(

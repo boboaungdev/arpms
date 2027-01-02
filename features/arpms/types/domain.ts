@@ -35,6 +35,9 @@ export type OperationalCategory =
   | "parking_storage"
   | "deposit_retained"
   | "other_income"
+  | "directors_loan"
+  | "utility_in"
+  | "misc_income"
   | "repairs"
   | "maintenance"
   | "cleaning_gardening"
@@ -46,6 +49,10 @@ export type OperationalCategory =
   | "management_fee"
   | "accounting_admin"
   | "legal_police"
+  | "business_tax"
+  | "bank_expenses"
+  | "misc_expenses"
+  | "directors_loan_repaid"
   | "corporation_tax"
   | "income_tax"
   | "council_tax"
@@ -176,7 +183,7 @@ export interface ComplianceRecord {
 
 export interface OperationalEntry {
   id: string
-  propertyId: string
+  propertyId?: string
   unitId?: string
   tenancyId?: string
   entryDate: string // YYYY-MM-DD

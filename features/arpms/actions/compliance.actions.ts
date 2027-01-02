@@ -145,7 +145,7 @@ export async function createOperationalEntryAction(
   const auth = await requireAdminActionSession()
   if (!auth.ok) return { ok: false, message: auth.message }
   const parsed = createOperationalEntrySchema.safeParse({
-    propertyId: cleanStr(formData.get("propertyId")),
+    propertyId: cleanStr(formData.get("propertyId")) || undefined,
     unitId: cleanStr(formData.get("unitId")) || undefined,
     entryDate: normalizeDateInputToIso(cleanStr(formData.get("entryDate"))),
     kind: cleanStr(formData.get("kind")) || "expense",
@@ -178,7 +178,7 @@ export async function updateOperationalEntryAction(
   if (!auth.ok) return { ok: false, message: auth.message }
   const parsed = updateOperationalEntrySchema.safeParse({
     entryId: cleanStr(formData.get("entryId")),
-    propertyId: cleanStr(formData.get("propertyId")),
+    propertyId: cleanStr(formData.get("propertyId")) || undefined,
     unitId: cleanStr(formData.get("unitId")) || undefined,
     entryDate: normalizeDateInputToIso(cleanStr(formData.get("entryDate"))),
     kind: cleanStr(formData.get("kind")) || "expense",

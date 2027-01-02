@@ -6,6 +6,9 @@ export const CATEGORY_LABELS: Record<OperationalCategory, string> = {
   parking_storage: "Parking, Garage & Storage",
   deposit_retained: "Retained Deposit",
   other_income: "Other Property Income",
+  directors_loan: "Director's Loan",
+  utility_in: "Utility In",
+  misc_income: "Misc Income",
   repairs: "Repairs & Callouts",
   maintenance: "Planned Maintenance",
   cleaning_gardening: "Cleaning & Grounds",
@@ -17,6 +20,10 @@ export const CATEGORY_LABELS: Record<OperationalCategory, string> = {
   management_fee: "Letting & Management Fee",
   accounting_admin: "Accountant & Office Costs",
   legal_police: "Legal, Eviction & Notice Costs",
+  business_tax: "Tax (Business)",
+  bank_expenses: "Bank Expenses",
+  misc_expenses: "Misc Expenses",
+  directors_loan_repaid: "Director's Loan Repaid",
   corporation_tax: "Corporation Tax",
   income_tax: "Income / Self-Assessment Tax",
   council_tax: "Council Tax (Vacant / Landlord)",
@@ -32,6 +39,9 @@ export const CATEGORY_OPTIONS_BY_KIND: Record<
   Array<{ value: OperationalCategory; label: string }>
 > = {
   income: [
+    { value: "directors_loan", label: "Director's Loan" },
+    { value: "utility_in", label: "Utility In" },
+    { value: "misc_income", label: "Misc Income" },
     { value: "rent", label: "Monthly Rent (PCM) / Additional Rent" },
     { value: "service_charge", label: "Service Charge" },
     { value: "parking_storage", label: "Parking, Garage & Storage" },
@@ -39,6 +49,10 @@ export const CATEGORY_OPTIONS_BY_KIND: Record<
     { value: "other_income", label: "Other Property Income" },
   ],
   expense: [
+    { value: "business_tax", label: "Tax (Business)" },
+    { value: "bank_expenses", label: "Bank Expenses" },
+    { value: "misc_expenses", label: "Misc Expenses" },
+    { value: "directors_loan_repaid", label: "Director's Loan Repaid" },
     { value: "repairs", label: "Repairs & Callouts" },
     { value: "maintenance", label: "Planned Maintenance" },
     { value: "cleaning_gardening", label: "Cleaning & Grounds" },
@@ -90,6 +104,34 @@ export const CATEGORY_PLACEHOLDERS: Partial<
   deposit_retained: {
     title: "e.g. End-of-Tenancy Cleaning Deduction",
     party: "Deposit Scheme (DPS / TDS)",
+  },
+  directors_loan: {
+    title: "e.g. Director's Loan Received",
+    party: "Director",
+  },
+  utility_in: {
+    title: "e.g. Utility Refund / Contribution",
+    party: "Utility Supplier / Tenant",
+  },
+  misc_income: {
+    title: "e.g. Misc Business Income",
+    party: "Payer",
+  },
+  business_tax: {
+    title: "e.g. Business Tax Payment",
+    party: "HMRC / Tax",
+  },
+  bank_expenses: {
+    title: "e.g. Monthly Bank Fee / Charges",
+    party: "Bank",
+  },
+  misc_expenses: {
+    title: "e.g. Shared cost — Properties 115 & 93",
+    party: "Supplier / Vendor",
+  },
+  directors_loan_repaid: {
+    title: "e.g. Director's Loan Repayment",
+    party: "Director",
   },
   repairs: {
     title: "e.g. Emergency Plumbing / Boiler Callout",

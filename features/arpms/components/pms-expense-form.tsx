@@ -6,12 +6,14 @@ import { useRouter } from "next/navigation"
 import {
   AlertTriangle,
   Armchair,
+  ArrowUpRight,
   Banknote,
   Briefcase,
   Building2,
   Calendar,
   Check,
   ClipboardList,
+  CreditCard,
   DoorOpen,
   FileCheck,
   FileText,
@@ -54,8 +56,31 @@ import { formatDisplayDate, getReferenceTodayIso } from "@/lib/format/date"
 import { formatMajorInput, formatMoneyFromGbp } from "@/lib/format/money"
 
 const OTHER_PAYEE_SENTINEL = "__other__"
+const NON_PROPERTY_SENTINEL = APP_CONSTANTS.NON_PROPERTY_SCOPE_ID
+const WHOLE_PROPERTY_SENTINEL = "WHOLE"
+const MISC_FLAT_SENTINEL = "MISC"
 
 const EXPENSE_CATEGORIES = [
+  {
+    value: "business_tax",
+    label: "Tax (Business)",
+    icon: <Landmark className="size-4 text-red-700" />,
+  },
+  {
+    value: "bank_expenses",
+    label: "Bank Expenses",
+    icon: <CreditCard className="size-4 text-blue-700" />,
+  },
+  {
+    value: "misc_expenses",
+    label: "Misc Expenses",
+    icon: <Tag className="size-4 text-slate-700" />,
+  },
+  {
+    value: "directors_loan_repaid",
+    label: "Director's Loan Repaid",
+    icon: <ArrowUpRight className="size-4 text-purple-700" />,
+  },
   {
     value: "repairs",
     label: "Repairs",
@@ -119,6 +144,10 @@ const EXPENSE_CATEGORIES = [
 ] as const
 
 function getPayeePresetIcon(name: string): React.ReactNode {
+  if (name === "HMRC / Tax") return <Landmark className="size-4 text-red-700" />
+  if (name === "Bank") return <CreditCard className="size-4 text-blue-700" />
+  if (name === "Director")
+    return <UserCheck className="size-4 text-purple-700" />
   if (name === "Agent") return <UserCheck className="size-4 text-blue-700" />
   if (name === "Plumber" || name === "Hardware / Supplies") {
     return <Wrench className="size-4 text-amber-700" />
@@ -177,10 +206,13 @@ export function PmsExpenseForm({
   const defaultUnitPropId = defaultUnitId
     ? units.find((u) => u.id === defaultUnitId)?.propertyId
     : undefined
-  const initialPropertyId =
-    existingEntry?.propertyId ?? defaultPropertyId ?? defaultUnitPropId ?? ""
+  const initialPropertyId = existingEntry
+    ? (existingEntry.propertyId ?? NON_PROPERTY_SENTINEL)
+    : (defaultPropertyId ?? defaultUnitPropId ?? "")
   const initialUnitChoice = existingEntry
-    ? existingEntry.unitId || "WHOLE"
+    ? existingEntry.propertyId
+      ? existingEntry.unitId || WHOLE_PROPERTY_SENTINEL
+      : MISC_FLAT_SENTINEL
     : defaultUnitId
       ? defaultUnitId
       : ""
@@ -273,12 +305,19 @@ export function PmsExpenseForm({
 
   function handlePropertyChange(nextPropId: string) {
     setSelectedPropertyId(nextPropId)
+    if (nextPropId === NON_PROPERTY_SENTINEL) {
+      setUnitChoice(MISC_FLAT_SENTINEL)
+      return
+    }
     const stillValid = units.some(
       (u) => u.id === unitChoice && u.propertyId === nextPropId
     )
-    if (!stillValid) setUnitChoice("")
+    if (!stillValid && unitChoice !== WHOLE_PROPERTY_SENTINEL) {
+      setUnitChoice("")
+    }
   }
 
+  const isNonProperty = selectedPropertyId === NON_PROPERTY_SENTINEL
   const todayIso = getReferenceTodayIso()
   const hasValidEntryDate = /^\d{4}-\d{2}-\d{2}$/.test(entryDate)
 
@@ -287,19 +326,18 @@ export function PmsExpenseForm({
       ? existingEntries
           .filter((e) => e.kind === "expense" && e.entryDate === entryDate)
           .sort((a, b) => {
-            const aMatch =
-              a.propertyId === selectedPropertyId
-                ? (unitChoice === "WHOLE" ? !a.unitId : a.unitId === unitChoice)
-                  ? 2
-                  : 1
-                : 0
-            const bMatch =
-              b.propertyId === selectedPropertyId
-                ? (unitChoice === "WHOLE" ? !b.unitId : b.unitId === unitChoice)
-                  ? 2
-                  : 1
-                : 0
-            return bMatch - aMatch
+            const score = (e: OperationalEntry) => {
+              if (isNonProperty) return !e.propertyId && !e.unitId ? 2 : 0
+              if (e.propertyId !== selectedPropertyId) return 0
+              if (
+                unitChoice === WHOLE_PROPERTY_SENTINEL ||
+                unitChoice === MISC_FLAT_SENTINEL
+              ) {
+                return !e.unitId ? 2 : 1
+              }
+              return e.unitId === unitChoice ? 2 : 1
+            }
+            return score(b) - score(a)
           })
       : []
   const sameDateExistingMinor = sameDateMatches.reduce(
@@ -367,8 +405,19 @@ export function PmsExpenseForm({
           <input type="hidden" name="kind" value="expense" />
           <input
             type="hidden"
+            name="propertyId"
+            value={isNonProperty ? "" : selectedPropertyId}
+          />
+          <input
+            type="hidden"
             name="unitId"
-            value={unitChoice === "WHOLE" ? "" : unitChoice}
+            value={
+              isNonProperty ||
+              unitChoice === WHOLE_PROPERTY_SENTINEL ||
+              unitChoice === MISC_FLAT_SENTINEL
+                ? ""
+                : unitChoice
+            }
           />
           <input type="hidden" name="holderOrVendor" value={resolvedPayee} />
           <input
@@ -391,13 +440,17 @@ export function PmsExpenseForm({
                 </div>
                 <ul className="list-disc space-y-0.5 pl-5 text-sm font-medium text-amber-900">
                   {sameDateMatches.map((entry) => {
-                    const prop = propMap.get(entry.propertyId)
+                    const prop = entry.propertyId
+                      ? propMap.get(entry.propertyId)
+                      : undefined
                     const unit = entry.unitId
                       ? unitMap.get(entry.unitId)
                       : undefined
-                    const entryLoc = `${prop?.name ?? "Property"} · ${
-                      unit ? unit.unitLabel : "Whole Property"
-                    }`
+                    const entryLoc = entry.propertyId
+                      ? `${prop?.name ?? "Property"} · ${
+                          unit ? unit.unitLabel : "Whole Property"
+                        }`
+                      : APP_CONSTANTS.NON_PROPERTY_LABEL
                     const note = entry.notes?.trim()
                     return (
                       <li key={entry.id}>
@@ -439,7 +492,6 @@ export function PmsExpenseForm({
               </PmsFieldLabel>
               <AppSelect
                 id="pms-exp-prop"
-                name="propertyId"
                 value={selectedPropertyId}
                 onValueChange={handlePropertyChange}
                 required
@@ -447,14 +499,21 @@ export function PmsExpenseForm({
                 placeholder="-- Choose Address --"
                 leadingIcon={<Building2 className="size-4 text-red-700" />}
                 wrapperClassName="mt-1.5"
-                options={properties.map((p) => ({
-                  value: p.id,
-                  label:
-                    p.street && p.street !== p.name
-                      ? `${p.name} — ${p.street}`
-                      : p.name,
-                  icon: <Building2 className="size-4 text-amber-600" />,
-                }))}
+                options={[
+                  {
+                    value: NON_PROPERTY_SENTINEL,
+                    label: "Business / Non-Property (Misc / Shared)",
+                    icon: <Briefcase className="size-4 text-blue-700" />,
+                  },
+                  ...properties.map((p) => ({
+                    value: p.id,
+                    label:
+                      p.street && p.street !== p.name
+                        ? `${p.name} — ${p.street}`
+                        : p.name,
+                    icon: <Building2 className="size-4 text-amber-600" />,
+                  })),
+                ]}
               />
             </div>
 
@@ -476,18 +535,33 @@ export function PmsExpenseForm({
                 placeholder="-- Choose Flat --"
                 leadingIcon={<DoorOpen className="size-4 text-red-700" />}
                 wrapperClassName="mt-1.5"
-                options={[
-                  {
-                    value: "WHOLE",
-                    label: "Whole Property (All Flats)",
-                    icon: <Building2 className="size-4 text-amber-600" />,
-                  },
-                  ...propertyUnits.map((u) => ({
-                    value: u.id,
-                    label: u.unitLabel,
-                    icon: <DoorOpen className="size-4 text-red-700" />,
-                  })),
-                ]}
+                options={
+                  isNonProperty
+                    ? [
+                        {
+                          value: MISC_FLAT_SENTINEL,
+                          label: "Misc (Non-Property / Business-Wide)",
+                          icon: <Tag className="size-4 text-blue-700" />,
+                        },
+                      ]
+                    : [
+                        {
+                          value: WHOLE_PROPERTY_SENTINEL,
+                          label: "Whole Property (All Flats)",
+                          icon: <Building2 className="size-4 text-amber-600" />,
+                        },
+                        {
+                          value: MISC_FLAT_SENTINEL,
+                          label: "Misc (Not Flat-Specific)",
+                          icon: <Tag className="size-4 text-slate-600" />,
+                        },
+                        ...propertyUnits.map((u) => ({
+                          value: u.id,
+                          label: u.unitLabel,
+                          icon: <DoorOpen className="size-4 text-red-700" />,
+                        })),
+                      ]
+                }
               />
             </div>
           </div>

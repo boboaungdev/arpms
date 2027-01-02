@@ -89,12 +89,17 @@ export function buildOperationalEntryViewsFromData(params: {
   return params.operationalEntries
     .filter((entry) => {
       if (entry.unitId && unitSet && !unitSet.has(entry.unitId)) return false
-      if (allowedPropIds && !allowedPropIds.has(entry.propertyId)) return false
+      if (
+        allowedPropIds &&
+        (!entry.propertyId || !allowedPropIds.has(entry.propertyId))
+      ) {
+        return false
+      }
       return true
     })
     .map((entry) => ({
       entry,
-      property: propMap.get(entry.propertyId)!,
+      property: entry.propertyId ? propMap.get(entry.propertyId) : undefined,
       unit: entry.unitId ? unitMap.get(entry.unitId) : undefined,
     }))
     .sort((a, b) => b.entry.entryDate.localeCompare(a.entry.entryDate))

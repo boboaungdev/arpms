@@ -15,6 +15,6 @@ export interface ComplianceView {
 
 export interface OperationalEntryView {
   entry: OperationalEntry
-  property: Property
+  property?: Property
   unit?: RentalUnit
 }

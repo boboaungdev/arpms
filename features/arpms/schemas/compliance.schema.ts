@@ -16,6 +16,9 @@ export const OPERATIONAL_CATEGORY_VALUES = [
   "parking_storage",
   "deposit_retained",
   "other_income",
+  "directors_loan",
+  "utility_in",
+  "misc_income",
   "repairs",
   "maintenance",
   "cleaning_gardening",
@@ -27,6 +30,10 @@ export const OPERATIONAL_CATEGORY_VALUES = [
   "management_fee",
   "accounting_admin",
   "legal_police",
+  "business_tax",
+  "bank_expenses",
+  "misc_expenses",
+  "directors_loan_repaid",
   "corporation_tax",
   "income_tax",
   "council_tax",
@@ -94,7 +101,7 @@ export const deleteComplianceRecordSchema = z.object({
 })
 
 const operationalEntryBaseSchema = z.object({
-  propertyId: z.string().trim().min(1, "Property is required.").max(128),
+  propertyId: z.string().trim().max(128).optional(),
   unitId: z.string().trim().max(128).optional(),
   entryDate: z
     .string()
